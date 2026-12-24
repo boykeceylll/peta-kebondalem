@@ -13,11 +13,14 @@ mode lapangan.
 
 ## Fitur
 
-1. **Peta dasar**: Jalan, Satelit, Terang, Gelap (dropdown "Peta dasar").
+1. **Peta dasar**: Jalan, Satelit, Terang, Gelap (pilihan di tombol "Lapisan"
+   di atas peta).
 2. **Rute**: tombol "Rute" di tiap fasilitas menghitung jarak & perkiraan waktu
    tempuh kendaraan dari lokasi Anda (tekan "Terdekat" di bilah bawah dulu) atau
    dari pusat Kebondalem, lalu menggambar garis rute di peta.
-3. **Multi-layer**:
+3. **Multi-layer**: kontrol lapisan dibuka lewat tombol **Lapisan** di atas peta;
+   teks bantuan ada di tombol **Info**. Atribusi © OpenStreetMap contributors
+   selalu terlihat di pojok peta.
    - Sungai (110 garis) & jalan utama (83 garis) dari OSM — bisa dimatikan/dinyalakan.
    - Batas perkiraan Kebondalem: lingkaran putus-putus radius 1 km
      (**perkiraan**, karena OSM belum memiliki batas resmi kelurahan).

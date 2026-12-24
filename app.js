@@ -45,7 +45,7 @@
       pitch: 0,
       bearing: 0,
       maxPitch: 70,
-      attributionControl: { compact: true },
+      attributionControl: { compact: false },
     });
   } catch (err) {
     document.getElementById('map').innerHTML =
@@ -1145,6 +1145,19 @@
   $('emergencySheet').addEventListener('click', function (event) {
     if (event.target === event.currentTarget) closeSheet(event.currentTarget);
   });
+  [['btnLayers', 'layerSheet', 'layerClose'], ['btnInfo', 'infoDialog', 'infoClose']].forEach(
+    function (ids) {
+      $(ids[0]).addEventListener('click', function () {
+        openSheet($(ids[1]));
+      });
+      $(ids[2]).addEventListener('click', function () {
+        closeSheet($(ids[1]));
+      });
+      $(ids[1]).addEventListener('click', function (event) {
+        if (event.target === event.currentTarget) closeSheet(event.currentTarget);
+      });
+    }
+  );
 
   $('basemap').addEventListener('change', function (event) {
     setBasemap(event.target.value);

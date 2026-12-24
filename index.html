@@ -30,26 +30,12 @@
       <p class="hint" id="offlineNote" hidden>Anda sedang offline: daftar &amp; data tetap tersedia dari cache; peta, tile, dan rute butuh internet.</p>
     </div>
 
-    <div class="card" style="padding:8px;">
-      <div id="map" role="application" aria-label="Peta fasilitas umum Kebondalem"></div>
-      <p class="hint" id="mapHint" style="padding:0 4px;">Mode 2D aktif. Tekan "Tampilan 3D" untuk melihat bangunan timbul dan memiringkan peta. Butuh koneksi internet dan browser dengan WebGL.</p>
-
-      <div class="layer-controls">
-        <label>Peta dasar
-          <select id="basemap" aria-label="Pilih peta dasar">
-            <option value="jalan">Jalan</option>
-            <option value="satelit">Satelit</option>
-            <option value="terang">Terang</option>
-            <option value="gelap">Gelap</option>
-          </select>
-        </label>
-        <label><input type="checkbox" id="layerSungai" checked> Sungai</label>
-        <label><input type="checkbox" id="layerJalan" checked> Jalan utama</label>
-        <label><input type="checkbox" id="layerBatas" checked> Batas perkiraan</label>
-        <label><input type="checkbox" id="layerTerrain"> Terrain bukit (3D)</label>
+    <div class="card map-card" style="padding:8px;">
+      <div class="map-toolbar" role="toolbar" aria-label="Kontrol peta">
+        <button type="button" id="btnLayers" class="map-tool" aria-haspopup="dialog" aria-controls="layerSheet">Lapisan</button>
+        <button type="button" id="btnInfo" class="map-tool" aria-haspopup="dialog" aria-controls="infoDialog">Info</button>
       </div>
-      <p class="hint" style="padding:0 4px;">Lapisan sungai &amp; jalan utama dari OpenStreetMap. Garis putus-putus = batas perkiraan radius 1 km (belum ada batas resmi di OSM). Terrain memakai data elevasi gratis AWS Terrain Tiles.</p>
-
+      <div id="map" role="application" aria-label="Peta fasilitas umum Kebondalem"></div>
       <div id="routeBox" class="route-box" hidden></div>
     </div>
 
@@ -124,6 +110,42 @@
     <div class="dialog-actions">
       <button type="button" id="cameraClose">Tutup</button>
     </div>
+  </dialog>
+
+  <!-- Bottom sheet lapisan peta -->
+  <dialog id="layerSheet" class="bottom-sheet" aria-labelledby="layerTitle">
+    <div class="sheet-head">
+      <h2 id="layerTitle">Lapisan peta</h2>
+      <button type="button" id="layerClose" class="sheet-close">Tutup</button>
+    </div>
+    <div class="layer-controls">
+      <label class="field-label" for="basemap">Peta dasar</label>
+      <select id="basemap" aria-label="Pilih peta dasar">
+        <option value="jalan">Jalan</option>
+        <option value="satelit">Satelit</option>
+        <option value="terang">Terang</option>
+        <option value="gelap">Gelap</option>
+      </select>
+      <div class="layer-toggles">
+        <label><input type="checkbox" id="layerSungai" checked> Sungai</label>
+        <label><input type="checkbox" id="layerJalan" checked> Jalan utama</label>
+        <label><input type="checkbox" id="layerBatas" checked> Batas perkiraan</label>
+        <label><input type="checkbox" id="layerTerrain"> Terrain bukit (3D)</label>
+      </div>
+    </div>
+    <p class="hint">Lapisan sungai &amp; jalan utama dari OpenStreetMap. Garis putus-putus = batas perkiraan radius 1 km (belum ada batas resmi di OSM). Terrain memakai data elevasi gratis AWS Terrain Tiles.</p>
+  </dialog>
+
+  <!-- Dialog info & bantuan -->
+  <dialog id="infoDialog" class="bottom-sheet" aria-labelledby="infoTitle">
+    <div class="sheet-head">
+      <h2 id="infoTitle">Info peta</h2>
+      <button type="button" id="infoClose" class="sheet-close">Tutup</button>
+    </div>
+    <p class="hint" id="mapHint">Mode 2D aktif. Tekan "Tampilan 3D" untuk melihat bangunan timbul dan memiringkan peta. Butuh koneksi internet dan browser dengan WebGL.</p>
+    <p class="hint">Atur peta dasar serta lapisan sungai, jalan utama, batas perkiraan, dan terrain lewat tombol <b>Lapisan</b> di atas peta. Atribusi data © OpenStreetMap contributors selalu tampil di pojok peta.</p>
+    <p class="hint">Tekan <b>Terdekat</b> di bilah bawah untuk mengambil lokasi Anda dan mengurutkan fasilitas terdekat. Tekan <b>Rute</b> pada kartu fasilitas untuk menghitung jarak dan perkiraan waktu tempuh kendaraan (butuh internet).</p>
+    <p class="hint">Nomor darurat nasional 112/110/113/119 ada di tombol <b>Darurat</b>. Saat menelepon, sebutkan lokasi Anda dengan jelas.</p>
   </dialog>
 
   <!-- Bilah bawah: aksi cepat -->
