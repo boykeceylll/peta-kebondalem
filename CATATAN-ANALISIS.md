@@ -82,9 +82,9 @@ dalam paket/deploy. `*.bak-*` adalah backup lokal dan tidak disertakan.
 - **Atribusi & lisensi**: data OSM wajib © OpenStreetMap contributors (ODbL);
   tile Esri punya atribusi sendiri; cek kelengkapan atribusi di semua basemap.
 - **Service worker**: strategi cache-first untuk same-origin; setiap file
-  runtime berubah harus menaikkan `CACHE_VERSION` di `sw.js`. `data/fasilitas.json`
-  di-fetch dengan `cache: 'no-store'` di app, tetapi SW tetap bisa menyajikan
-  salinan cache lama sampai versi dinaikkan.
+  runtime berubah harus menaikkan `CACHE_VERSION` di `sw.js`. Pengecualian:
+  `data/*.json` dilayani network-first (simpan ke cache saat sukses, fallback
+  cache bila offline/gagal).
 - **Geolocation & PWA** hanya aktif di secure context: `localhost`/`127.0.0.1`
   atau HTTPS (Netlify/Cloudflare/GitHub Pages sudah HTTPS).
 - **Tanpa backend**: laporan warga tidak tersimpan otomatis; pengiriman

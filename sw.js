@@ -61,6 +61,24 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  // Data JSON (fasilitas, kamera): network-first. Selalu coba jaringan dulu
+  // agar data terbaru di server yang dipakai; bila gagal/offline pakai cache.
+  if (/\/data\/[^/]+\.json$/i.test(url.pathname)) {
+    event.respondWith(
+      fetch(req)
+        .then((res) => {
+          if (res && res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE_VERSION).then((cache) => cache.put(req, copy));
+            return res;
+          }
+          return caches.match(req).then((cached) => cached || res);
+        })
+        .catch(() => caches.match(req))
+    );
+    return;
+  }
+
   event.respondWith(
     caches.match(req).then((cached) => {
       if (cached) return cached;

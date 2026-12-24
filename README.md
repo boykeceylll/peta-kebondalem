@@ -120,8 +120,11 @@ Bawaan file berisi `items: []` (belum ada kamera). Contoh format item:
   `python skrip/buat-ikon.py`).
 - `sw.js` menyimpan app shell & semua data ke cache `peta-kebondalem-v<N>`
   (saat ini `peta-kebondalem-v8`).
+- `data/*.json` (fasilitas, kamera) dilayani **network-first**: coba jaringan
+  dulu agar data terbaru dipakai, lalu simpan ke cache; bila offline/gagal,
+  pakai salinan cache. Aset app shell lainnya tetap cache-first.
 - **Setiap kali mengubah file situs**, naikkan `CACHE_VERSION` di `sw.js`
-  (mis. jadi `peta-kebondalem-v8`) agar cache lama diganti.
+  (mis. jadi `peta-kebondalem-v9`) agar cache lama diganti.
 - Tile peta, style OpenFreeMap, dan OSRM tidak di-cache (butuh internet).
 
 ## Tampilan 3D
