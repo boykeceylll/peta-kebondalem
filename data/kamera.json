@@ -1,0 +1,17 @@
+{
+  "meta": {
+    "judul": "Kamera publik resmi",
+    "catatan": "Hanya kamera milik desa/instansi yang resmi dipublikasikan dan boleh disematkan/ditautkan. Jangan menambah CCTV pribadi, stream yang dibobol, atau kamera yang memantau orang tanpa izin.",
+    "format": {
+      "nama": "Nama lokasi kamera (wajib)",
+      "pengelola": "Instansi/desa pemilik kamera",
+      "jenis": "youtube | gambar | tautan",
+      "url": "URL https: YouTube (watch/youtu.be/live/embed), URL gambar snapshot (jpg/png/webp), atau URL halaman resmi untuk jenis tautan",
+      "halaman": "Opsional: URL halaman resmi kamera",
+      "lat": "Opsional: lintang (angka)",
+      "lon": "Opsional: bujur (angka)",
+      "izin": "Opsional: catatan izin/sumber publikasi"
+    }
+  },
+  "items": []
+}

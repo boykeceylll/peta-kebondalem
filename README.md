@@ -1,0 +1,194 @@
+# Peta Fasilitas Umum Kebondalem, Kendal
+
+Website peta statis (gratis, publik, tanpa server/backend) untuk **Kelurahan
+Kebondalem, Kecamatan Kendal, Kabupaten Kendal, Jawa Tengah** dan sekitarnya,
+dengan tampilan 2D/3D, rute, multi-layer, kontribusi warga, PWA offline, dan
+mode lapangan.
+
+- Peta: **MapLibre GL JS 5.24.2** (vendor lokal di `vendor/maplibre/`).
+- Peta dasar: **OpenFreeMap** (Jalan `liberty`, Terang `positron`, Gelap `dark`;
+  gratis tanpa API key) dan **Esri World Imagery** (satelit, dengan atribusi).
+- Data fasilitas: **OpenStreetMap** via Overpass API (© OpenStreetMap contributors, ODbL 1.0).
+- Rute: **OSRM** (default server demo publik `router.project-osrm.org`).
+
+## Fitur
+
+1. **Peta dasar**: Jalan, Satelit, Terang, Gelap (dropdown "Peta dasar").
+2. **Rute**: tombol "Rute" di tiap fasilitas menghitung jarak & perkiraan waktu
+   tempuh kendaraan dari lokasi Anda (tekan "Lokasi saya" dulu) atau dari pusat
+   Kebondalem, lalu menggambar garis rute di peta.
+3. **Multi-layer**:
+   - Sungai (110 garis) & jalan utama (83 garis) dari OSM — bisa dimatikan/dinyalakan.
+   - Batas perkiraan Kebondalem: lingkaran putus-putus radius 1 km
+     (**perkiraan**, karena OSM belum memiliki batas resmi kelurahan).
+   - Layer tematik = filter kategori fasilitas (kesehatan, pendidikan, ibadah, dll.).
+4. **Kontribusi warga**: tombol "Usul / Laporkan" membuka formulir yang membuat
+   laporan siap kirim. Tanpa server: arahkan ke **GitHub Issues**, **email**,
+   atau **Google Form** lewat `config.js`.
+5. **PWA/offline**: bisa di-install ke Home Screen (manifest + ikon), service
+   worker menyimpan halaman & data JSON/GeoJSON di cache. Saat offline, daftar
+   fasilitas tetap muncul; peta/tile/rute tetap butuh internet.
+6. **Mode lapangan**: tombol "Mode lapangan" memperbesar font/tombol dan
+   menampilkan bilah cepat bawah: "Lokasi & terdekat", Telepon 112/113/110/119.
+7. Fitur sebelumnya: pencarian, filter kategori, urutan, penanda berwarna,
+   tombol darurat, tautan rute ke OpenStreetMap, tampilan 3D bangunan.
+8. **Terrain bukit 3D**: checkbox "Terrain bukit (3D)" menambahkan DEM gratis
+   (AWS Terrain Tiles, encoding terrarium, tanpa API key), hillshade, dan
+   `map.setTerrain` (pengangkatan 1,5×); otomatis menyalakan mode 3D.
+9. **Kamera publik resmi**: tombol "Kamera publik" menampilkan kamera dari
+   `data/kamera.json` (YouTube/gambar/tautan). Bawaan kosong; hanya kamera
+   desa/instansi yang resmi dipublikasikan & diizinkan.
+
+## Menjalankan lokal
+
+```bash
+cd ~/peta-kebondalem
+python -m http.server 8080 --bind 127.0.0.1
+# buka http://127.0.0.1:8080
+```
+
+Gunakan `localhost`/HTTPS agar geolocation dan service worker (PWA) aktif.
+
+## Konfigurasi (`config.js`)
+
+```js
+window.PETA_CONFIG = {
+  githubRepo: '',      // mis. 'username/peta-kebondalem' -> laporan jadi GitHub Issue
+  googleFormUrl: '',   // opsional: URL Google Form
+  kontakEmail: '',     // opsional: email pengelola (mailto)
+  osrmUrl: 'https://router.project-osrm.org',
+};
+```
+
+- `githubRepo` terisi: tombol "Buat issue GitHub" otomatis muncul dengan judul
+  dan isi laporan terisi.
+- `kontakEmail` terisi: tombol "Kirim email" (mailto).
+- `googleFormUrl` terisi: tombol "Buka formulir".
+- Semua kosong: laporan tetap bisa disalin dari kotak teks.
+- Jangan menaruh rahasia/API key rahasia di `config.js` (file ini publik).
+
+## Rute (OSRM)
+
+- Server demo `router.project-osrm.org` gratis tanpa key, tetapi **dibatasi
+  untuk pemakaian wajar/demo**. Kalau situs ramai, pasang OSRM sendiri atau
+  pakai layanan routing lain, lalu ubah `osrmUrl` di `config.js`.
+- Profil yang dipakai: `driving` (kendaraan). Jarak/waktu adalah perkiraan.
+
+## Kamera publik resmi (`data/kamera.json`)
+
+Hanya untuk kamera milik desa/instansi yang **resmi dipublikasikan** dan boleh
+disematkan/ditautkan. Jangan menambahkan CCTV pribadi, stream yang dibobol, atau
+kamera yang memantau orang tanpa izin.
+
+Bawaan file berisi `items: []` (belum ada kamera). Contoh format item:
+
+```json
+{
+  "nama": "Simpang Bundaran Kebondalem",
+  "pengelola": "Diskominfo Kab. Kendal",
+  "jenis": "youtube",
+  "url": "https://www.youtube.com/watch?v=VIDEO_ID",
+  "halaman": "https://contoh.go.id/kamera-resmi",
+  "lat": -6.9327,
+  "lon": 110.2056,
+  "izin": "Publikasi resmi instansi"
+}
+```
+
+- `jenis`: `youtube` (iframe youtube-nocookie), `gambar` (snapshot https),
+  atau `tautan` (hanya tautan halaman resmi).
+- Semua URL wajib `https://`.
+- Jika `lat`/`lon` diisi, kamera muncul sebagai penanda 📷 di peta; tombol
+  "Kamera publik" menampilkan daftar + pratinjau.
+
+## PWA & offline
+
+- `manifest.webmanifest` + `icons/icon-{180,192,512}.png` (dibuat dengan
+  `python skrip/buat-ikon.py`).
+- `sw.js` menyimpan app shell & semua data ke cache `peta-kebondalem-v1`.
+- **Setiap kali mengubah file situs**, naikkan `CACHE_VERSION` di `sw.js`
+  (mis. jadi `peta-kebondalem-v2`) agar cache lama diganti.
+- Tile peta, style OpenFreeMap, dan OSRM tidak di-cache (butuh internet).
+
+## Tampilan 3D
+
+- Tombol "Tampilan 3D" memiringkan peta (pitch 60°) dan menampilkan bangunan
+  timbul. Style Liberty sudah punya layer `building-3d`; untuk style Dark/Terang
+  ada layer fallback `fill-extrusion` dari source `openmaptiles`.
+- Peta satelit hanya bisa dimiringkan (tidak ada bangunan 3D).
+- **Terrain bukit 3D** (checkbox di bawah peta): memakai tile elevasi gratis
+  AWS Terrain Tiles (`encoding: 'terrarium'`, tanpa API key) + layer `hillshade`
+  + `map.setTerrain({ exaggeration: 1.5 })`. Otomatis menyalakan mode 3D.
+  Bisa diganti DEM MapTiler/Mapbox bila mau.
+
+## Menghubungkan Maps API lain (opsional)
+
+- **MapTiler**: ganti `STYLE_URL`/style di `app.js` ke
+  `https://api.maptiler.com/maps/streets-v2/style.json?key=KEY_ANDA` (terrain tersedia).
+- **Mapbox**: perlu Mapbox GL JS atau style kompatibel; token `pk.` di klien.
+- **Google Maps**: API berbeda; perlu Google Maps JavaScript API + billing.
+- Pada situs statis API key selalu terlihat di browser: batasi lewat domain/referrer
+  di dashboard penyedia.
+
+## Deploy gratis (publik)
+
+### GitHub Pages (subdomain gratis `username.github.io`)
+
+```bash
+cd ~/peta-kebondalem
+git init -b main
+git add .
+git commit -m "Peta fasilitas umum Kebondalem"
+git remote add origin https://github.com/USERNAME/peta-kebondalem.git
+git push -u origin main
+# Settings -> Pages -> Deploy from a branch: main / (root)
+# URL: https://USERNAME.github.io/peta-kebondalem/
+```
+
+### Cloudflare Pages / Netlify
+
+Hubungkan repo yang sama (build command kosong, output `/`) atau drag-and-drop
+folder; dapat subdomain gratis `*.pages.dev` / `*.netlify.app`.
+
+## Memperbarui data
+
+```bash
+node skrip/segarkan-data.mjs      # fasilitas -> data/fasilitas.json
+node skrip/segarkan-lapisan.mjs   # sungai, jalan utama, batas perkiraan
+python skrip/buat-ikon.py         # buat ulang ikon PWA
+```
+
+Semua butuh internet (Overpass API). Data juga bisa diedit manual.
+
+## Struktur file
+
+```
+peta-kebondalem/
+├── index.html
+├── style.css
+├── app.js
+├── config.js
+├── manifest.webmanifest
+├── sw.js
+├── data/
+│   ├── fasilitas.json
+│   ├── sungai.geojson
+│   ├── jalan-utama.geojson
+│   ├── batas-perkiraan.geojson
+│   └── kamera.json
+├── icons/ (icon-180/192/512.png)
+├── vendor/maplibre/
+├── vendor/leaflet/ (lama, tidak dipakai)
+├── skrip/
+│   ├── segarkan-data.mjs
+│   ├── segarkan-lapisan.mjs
+│   └── buat-ikon.py
+└── README.md
+```
+
+## Catatan & batasan
+
+- Data OSM di Kebondalem belum lengkap; verifikasi lokasi penting.
+- "Batas perkiraan" bukan batas resmi kelurahan.
+- Nomor 112/110/113/119 adalah nomor darurat nasional Indonesia.
+- Data OSM wajib mencantumkan atribusi "© OpenStreetMap contributors".

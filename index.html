@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#1b6fd1">
+  <meta name="description" content="Peta fasilitas umum di Kelurahan Kebondalem, Kecamatan Kendal, Kabupaten Kendal, Jawa Tengah. Data OpenStreetMap, gratis dan terbuka.">
+  <title>Peta Fasilitas Umum Kebondalem, Kendal</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="icon" type="image/png" href="icons/icon-192.png">
+  <link rel="stylesheet" href="vendor/maplibre/maplibre-gl.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>Peta Fasilitas Umum Kebondalem</h1>
+      <p id="subtitle">Kel. Kebondalem, Kec. Kendal, Kab. Kendal, Jawa Tengah</p>
+    </header>
+
+    <div class="card">
+      <div class="topbar" style="margin-top:0;">
+        <button id="btnLocate" class="primary" type="button">Lokasi saya</button>
+        <button id="btn3d" type="button">Tampilan 3D</button>
+        <button id="btnField" type="button">Mode lapangan</button>
+        <button id="btnContrib" type="button">Usul / Laporkan</button>
+        <button id="btnCamera" type="button">Kamera publik</button>
+        <a class="emergency" href="tel:112">Darurat 112</a>
+        <a class="emergency" href="tel:110">Polisi 110</a>
+        <a class="emergency" href="tel:113">Pemadam 113</a>
+        <a class="emergency" href="tel:119">Ambulans 119</a>
+      </div>
+      <p class="hint" id="locNote">Nomor darurat nasional. Saat menelepon, sebutkan lokasi Anda dengan jelas.</p>
+      <p class="hint" id="offlineNote" hidden>Anda sedang offline: daftar &amp; data tetap tersedia dari cache; peta, tile, dan rute butuh internet.</p>
+    </div>
+
+    <div class="card" style="padding:8px;">
+      <div id="map" role="application" aria-label="Peta fasilitas umum Kebondalem"></div>
+      <p class="hint" id="mapHint" style="padding:0 4px;">Mode 2D aktif. Tekan "Tampilan 3D" untuk melihat bangunan timbul dan memiringkan peta. Butuh koneksi internet dan browser dengan WebGL.</p>
+
+      <div class="layer-controls">
+        <label>Peta dasar
+          <select id="basemap" aria-label="Pilih peta dasar">
+            <option value="jalan">Jalan</option>
+            <option value="satelit">Satelit</option>
+            <option value="terang">Terang</option>
+            <option value="gelap">Gelap</option>
+          </select>
+        </label>
+        <label><input type="checkbox" id="layerSungai" checked> Sungai</label>
+        <label><input type="checkbox" id="layerJalan" checked> Jalan utama</label>
+        <label><input type="checkbox" id="layerBatas" checked> Batas perkiraan</label>
+        <label><input type="checkbox" id="layerTerrain"> Terrain bukit (3D)</label>
+      </div>
+      <p class="hint" style="padding:0 4px;">Lapisan sungai &amp; jalan utama dari OpenStreetMap. Garis putus-putus = batas perkiraan radius 1 km (belum ada batas resmi di OSM). Terrain memakai data elevasi gratis AWS Terrain Tiles.</p>
+
+      <div id="routeBox" class="route-box" hidden></div>
+    </div>
+
+    <div class="card">
+      <div class="topbar" style="margin-top:0;">
+        <input id="search" type="search" placeholder="Cari nama fasilitas…" aria-label="Cari fasilitas">
+        <select id="sort" aria-label="Urutkan daftar">
+          <option value="jarak">Terdekat dari pusat Kebondalem</option>
+          <option value="nama">Nama A–Z</option>
+          <option value="kategori">Kategori</option>
+        </select>
+      </div>
+      <div class="chips" id="chips"></div>
+      <p class="hint" id="info">Memuat data…</p>
+      <div class="list" id="list"></div>
+    </div>
+
+    <footer id="footer"></footer>
+  </div>
+
+  <!-- Dialog kontribusi warga (tanpa server: GitHub Issue / email / Google Form) -->
+  <dialog id="contribDialog" class="dialog" aria-labelledby="contribTitle">
+    <form id="contribForm">
+      <h2 id="contribTitle">Usul fasilitas / laporkan data</h2>
+      <label>Jenis laporan
+        <select id="cJenis">
+          <option value="Usul fasilitas baru">Usul fasilitas baru</option>
+          <option value="Laporkan data salah">Laporkan data salah</option>
+        </select>
+      </label>
+      <label>Nama tempat
+        <input id="cNama" required maxlength="120" placeholder="mis. Posyandu RW 1">
+      </label>
+      <label>Kategori
+        <select id="cKategori"></select>
+      </label>
+      <label>Koordinat (lat, lon)
+        <div class="row2">
+          <input id="cLat" inputmode="decimal" placeholder="-6.9327">
+          <input id="cLon" inputmode="decimal" placeholder="110.2056">
+          <button type="button" id="cAmbil">Ambil dari pusat peta</button>
+        </div>
+      </label>
+      <label>Keterangan
+        <textarea id="cKet" rows="3" maxlength="600" placeholder="Detail singkat (alamat, jam buka, apa yang salah)"></textarea>
+      </label>
+      <div class="dialog-actions">
+        <button type="submit" class="primary">Buat laporan</button>
+        <button type="button" id="cTutup">Tutup</button>
+      </div>
+    </form>
+
+    <div id="contribResult" hidden>
+      <p class="hint" style="margin-top:0;">Salin laporan di bawah, atau kirim lewat tombol yang tersedia:</p>
+      <textarea id="contribText" rows="8" readonly></textarea>
+      <div class="dialog-actions">
+        <button type="button" id="contribCopy" class="primary">Salin laporan</button>
+        <a id="contribGithub" class="btn-link" target="_blank" rel="noopener" hidden>Buat issue GitHub</a>
+        <a id="contribMail" class="btn-link" hidden>Kirim email</a>
+        <a id="contribFormLink" class="btn-link" target="_blank" rel="noopener" hidden>Buka formulir</a>
+        <button type="button" id="contribClose2">Tutup</button>
+      </div>
+      <p class="hint" id="contribNote"></p>
+    </div>
+  </dialog>
+
+  <!-- Dialog kamera publik resmi -->
+  <dialog id="cameraDialog" class="dialog" aria-labelledby="cameraTitle">
+    <h2 id="cameraTitle">Kamera publik resmi</h2>
+    <p class="hint" style="margin-top:0;">Hanya kamera milik desa/instansi yang resmi dipublikasikan dan diizinkan. Tidak untuk CCTV pribadi, stream yang dibobol, atau memantau orang.</p>
+    <div id="cameraList"></div>
+    <div class="dialog-actions">
+      <button type="button" id="cameraClose">Tutup</button>
+    </div>
+  </dialog>
+
+  <!-- Bilah cepat mode lapangan -->
+  <div id="fieldBar" class="field-bar">
+    <button type="button" id="fieldNear" class="primary">Lokasi &amp; terdekat</button>
+    <a class="emergency" href="tel:112">Telepon 112</a>
+    <a class="emergency" href="tel:113">Pemadam 113</a>
+    <a class="emergency" href="tel:110">Polisi 110</a>
+    <a class="emergency" href="tel:119">Ambulans 119</a>
+  </div>
+
+  <script src="vendor/maplibre/maplibre-gl.js"></script>
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
