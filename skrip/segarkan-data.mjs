@@ -121,6 +121,12 @@ const res = await fetch(OVERPASS, {
 });
 if (!res.ok) throw new Error(`Overpass HTTP ${res.status}`);
 const raw = await res.json();
+if (raw && Object.prototype.hasOwnProperty.call(raw, 'remark')) {
+  throw new Error(`Overpass mengembalikan remark: ${String(raw.remark).trim()}`);
+}
+if (!raw || !Array.isArray(raw.elements)) {
+  throw new Error('Respons Overpass tidak memuat daftar elements');
+}
 
 const seen = new Set();
 const items = [];

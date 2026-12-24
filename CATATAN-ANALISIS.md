@@ -43,7 +43,7 @@ _headers              Header cache untuk Netlify/Cloudflare Pages
 .github/workflows/pages.yml  Workflow deploy GitHub Pages (Actions)
 skrip/siapkan-deploy.mjs     Salin file runtime ke dist/ + verifikasi aset sw.js
 skrip/buat-paket.py          Pembuat ZIP bersih untuk analisis
-skrip/segarkan-data.mjs      Ambil ulang fasilitas dari Overpass
+skrip/segarkan-data.mjs      Ambil ulang fasilitas dari Overpass (tolak respons ber-remark, tidak menimpa data lama)
 skrip/segarkan-lapisan.mjs   Ambil ulang sungai/jalan + buat batas perkiraan
 skrip/buat-ikon.py           Buat ulang ikon PNG (Pillow)
 ```

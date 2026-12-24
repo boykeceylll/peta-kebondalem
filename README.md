@@ -225,6 +225,8 @@ python skrip/buat-ikon.py         # buat ulang ikon PWA
 ```
 
 Semua butuh internet (Overpass API). Data juga bisa diedit manual.
+`segarkan-data.mjs` menolak menulis bila respons Overpass memuat `remark`
+(mis. query timeout/error) dan mempertahankan `data/fasilitas.json` lama.
 
 ## Struktur file
 
