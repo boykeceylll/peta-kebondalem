@@ -4,7 +4,8 @@ window.PETA_CONFIG = {
   // Repo GitHub (format "username/nama-repo") agar laporan warga bisa langsung
   // dibuat sebagai GitHub Issue gratis: contoh 'budi/peta-kebondalem'.
   githubRepo: '',
-  // Opsional: URL Google Form untuk usulan/laporan.
+  // Jalur utama laporan: URL Google Form (https://forms.gle/... atau
+  // https://docs.google.com/forms/...). Kosong = layanan laporan belum aktif.
   googleFormUrl: '',
   // Opsional: email pengelola untuk menerima laporan (mailto:).
   kontakEmail: '',

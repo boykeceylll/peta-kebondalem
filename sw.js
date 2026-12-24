@@ -2,7 +2,8 @@
  * Naikkan CACHE_VERSION setiap kali file situs diubah agar cache diperbarui.
  * Tile peta, style, dan rute (domain lain) tetap diambil dari internet.
  */
-const CACHE_VERSION = 'peta-kebondalem-v12';
+const CACHE_PREFIX = 'peta-kebondalem-';
+const CACHE_VERSION = CACHE_PREFIX + 'v13';
 const ASSETS = [
   './index.html',
   './style.css',
@@ -16,17 +17,25 @@ const ASSETS = [
   './vendor/maplibre/maplibre-gl.js',
   './vendor/maplibre/maplibre-gl.css',
   './data/fasilitas.json',
+  './data/tambahan.json',
+  './data/verifikasi.json',
   './data/sungai.geojson',
   './data/jalan-utama.geojson',
   './data/batas-perkiraan.geojson',
   './data/kamera.json',
 ];
 
+// Cari hanya di cache versi aktif, bukan di versi lama atau proyek lain.
+function matchCurrent(req) {
+  return caches.open(CACHE_VERSION).then((cache) => cache.match(req));
+}
+
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches
       .open(CACHE_VERSION)
-      .then((cache) => cache.addAll(ASSETS))
+      // cache: 'reload' melewati cache HTTP browser agar semua aset dari deploy yang sama
+      .then((cache) => cache.addAll(ASSETS.map((url) => new Request(url, { cache: 'reload' }))))
       .then(() => self.skipWaiting())
   );
 });
@@ -36,7 +45,12 @@ self.addEventListener('activate', (event) => {
     caches
       .keys()
       .then((keys) =>
-        Promise.all(keys.filter((key) => key !== CACHE_VERSION).map((key) => caches.delete(key)))
+        // Origin github.io dipakai bersama proyek lain: hapus hanya cache milik situs ini
+        Promise.all(
+          keys
+            .filter((key) => key.startsWith(CACHE_PREFIX) && key !== CACHE_VERSION)
+            .map((key) => caches.delete(key))
+        )
       )
       .then(() => self.clients.claim())
   );
@@ -49,17 +63,20 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return; // biarkan internet untuk tile/style/OSRM
 
+  // Halaman utama diambil dari cache versi aktif, sama seperti CSS/JS-nya,
+  // sehingga HTML baru tidak pernah berpasangan dengan JS lama.
+  // Versi baru masuk lewat pemasangan Service Worker baru.
   if (req.mode === 'navigate') {
-    event.respondWith(
-      fetch(req)
-        .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE_VERSION).then((cache) => cache.put(req, copy));
-          return res;
-        })
-        .catch(() => caches.match('./index.html'))
-    );
-    return;
+    const root = new URL('./', self.location.href).pathname;
+    if (url.pathname === root || url.pathname === root + 'index.html') {
+      event.respondWith(
+        caches
+          .open(CACHE_VERSION)
+          .then((cache) => cache.match('./index.html'))
+          .then((cached) => cached || fetch(req))
+      );
+      return;
+    }
   }
 
   // Data JSON (fasilitas, kamera): network-first. Selalu coba jaringan dulu
@@ -73,15 +90,15 @@ self.addEventListener('fetch', (event) => {
             caches.open(CACHE_VERSION).then((cache) => cache.put(req, copy));
             return res;
           }
-          return caches.match(req).then((cached) => cached || res);
+          return matchCurrent(req).then((cached) => cached || res);
         })
-        .catch(() => caches.match(req))
+        .catch(() => matchCurrent(req))
     );
     return;
   }
 
   event.respondWith(
-    caches.match(req).then((cached) => {
+    matchCurrent(req).then((cached) => {
       if (cached) return cached;
       return fetch(req).then((res) => {
         if (res && res.ok) {

@@ -121,7 +121,7 @@ Bawaan file berisi `items: []` (belum ada kamera). Contoh format item:
 - `manifest.webmanifest` + `icons/icon-{180,192,512}.png` (dibuat dengan
   `python skrip/buat-ikon.py`).
 - `sw.js` menyimpan app shell & semua data ke cache `peta-kebondalem-v<N>`
-  (saat ini `peta-kebondalem-v9`).
+  (saat ini `peta-kebondalem-v13`).
 - `data/*.json` (fasilitas, kamera) dilayani **network-first**: coba jaringan
   dulu agar data terbaru dipakai, lalu simpan ke cache; bila offline/gagal,
   pakai salinan cache. Aset app shell lainnya tetap cache-first.
@@ -270,3 +270,11 @@ peta-kebondalem/
 - "Batas perkiraan" bukan batas resmi kelurahan.
 - Nomor 112/110/113/119 adalah nomor darurat nasional Indonesia.
 - Data OSM wajib mencantumkan atribusi "© OpenStreetMap contributors".
+
+## Data tambahan, status verifikasi, dan laporan (v13)
+
+- `data/fasilitas.json`: hasil OSM, ditulis ulang oleh `skrip/segarkan-data.mjs`. Jangan menambah entri manual di sini.
+- `data/tambahan.json`: entri dari sumber resmi non-OSM (wajib `sumber` dan `sumber_url`).
+- `data/verifikasi.json`: `{ "<id>": { "status": "terverifikasi|perlu-diperiksa|belum", "sumber": "", "tanggal": "YYYY-MM-DD", "catatan": "" } }`. Tanpa entri = belum terverifikasi. "terverifikasi" tanpa sumber dan tanggal ditampilkan sebagai "perlu diperiksa".
+- Laporan warga: isi `googleFormUrl` di `config.js` (`https://forms.gle/...` atau `https://docs.google.com/forms/...`).
+- Audit data: `node skrip/audit-data.mjs`.

@@ -1,0 +1,55 @@
+{
+  "meta": {
+    "catatan": "Entri non-OSM dari sumber resmi. Tidak ditimpa skrip/segarkan-data.mjs.",
+    "diambil": "2026-12-24",
+    "cara": "Dibaca dari cuplikan hasil pencarian portal resmi; halaman tidak bisa dibuka langsung. Koordinat belum dicek di lapangan."
+  },
+  "items": [
+    {
+      "id": "npsn/20321770",
+      "nama": "SD Negeri 3 Kebondalem",
+      "kategori": "pendidikan",
+      "jenis": "school",
+      "lat": -6.9363,
+      "lon": 110.21,
+      "alamat": "Jl. Tentara Pelajar No.6, Kebondalem",
+      "sumber": "Data Referensi Kemendikdasmen",
+      "sumber_url": "https://referensi.data.kemendikdasmen.go.id/pendidikan/npsn/20321770",
+      "telepon": "0294383494"
+    },
+    {
+      "id": "npsn/20321905",
+      "nama": "SMP Negeri 1 Kendal",
+      "kategori": "pendidikan",
+      "jenis": "school",
+      "lat": -6.9264,
+      "lon": 110.2042,
+      "alamat": "Jalan Stadion No. 5, Kebondalem",
+      "sumber": "Data Referensi Kemendikdasmen",
+      "sumber_url": "https://referensi.data.kemendikdasmen.go.id/pendidikan/npsn/20321905",
+      "telepon": "0294381521"
+    },
+    {
+      "id": "npsn/70039189",
+      "nama": "SD Karakter Nur Syahad",
+      "kategori": "pendidikan",
+      "jenis": "school",
+      "lat": -6.9373,
+      "lon": 110.2032,
+      "alamat": "Jalan Kersan Nomer 3, Kebondalem",
+      "sumber": "Data Referensi Kemendikdasmen",
+      "sumber_url": "https://referensi.data.kemendikdasmen.go.id/pendidikan/npsn/70039189"
+    },
+    {
+      "id": "npsn/20321975",
+      "nama": "SMA Trisula Kendal",
+      "kategori": "pendidikan",
+      "jenis": "school",
+      "lat": -6.9148,
+      "lon": 110.216,
+      "alamat": "Jl. Waluyo 8, Kebondalem",
+      "sumber": "Data Referensi Kemendikdasmen",
+      "sumber_url": "https://referensi.data.kemendikdasmen.go.id/pendidikan/npsn/20321975"
+    }
+  ]
+}

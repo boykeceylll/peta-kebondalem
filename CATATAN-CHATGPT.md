@@ -37,7 +37,7 @@ dan tidak ada lagi tombol yang diam saat proses berjalan. Contoh arah:
 5. Jangan menambah fitur pelacakan orang/CCTV pribadi. Jangan menyimpan rahasia
    di `config.js` (file publik).
 6. Jika mengubah file app shell (`index.html`, `style.css`, `app.js`, dll.),
-   naikkan `CACHE_VERSION` di `sw.js` (saat ini `peta-kebondalem-v9`) dan
+   naikkan `CACHE_VERSION` di `sw.js` (saat ini `peta-kebondalem-v13`) dan
    perbarui aset bila ada file baru. `data/*.json` sudah network-first.
 7. Tidak ada toolchain wajib: jaga sintaks ES5/ES2015 yang kompatibel dengan
    `app.js` saat ini (IIFE, `var`, `function`) atau jelaskan bila perlu naik.
@@ -124,3 +124,8 @@ dan tidak ada lagi tombol yang diam saat proses berjalan. Contoh arah:
 
 ## Perapian UI (cache v12)
 Blok "Perapian UI v12" di akhir `style.css`: tombol Lainnya di header, target sentuh 44px, chip aktif terisi, peta 40vh di ponsel.
+
+## Tahap 1 (cache v13)
+- `data/tambahan.json` dan `data/verifikasi.json` digabung saat muat di `app.js`; `fasilitas.json` tidak diubah.
+- Cache: aset dipasang dengan `cache: 'reload'`, halaman dibaca dari versi aktif, hanya cache `peta-kebondalem-*` yang dihapus.
+- Aksi pola `skeleton` selalu memakai masukan terbaru; rute baru membatalkan rute yang sedang dihitung.

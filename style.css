@@ -740,3 +740,12 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .maplibregl-ctrl-group button { width: 44px; height: 44px; }
 @media (max-width: 640px) { body:not(.field-mode) #map { height: 40vh; min-height: 260px; } }
 .item .actions a.osm-link { display: inline-flex; align-items: center; justify-content: center; }
+
+/* ---------- Status verifikasi & cakupan (v13) ---------- */
+.verif { display: inline-block; padding: 2px 8px; border: 1px solid; border-radius: 999px; font-size: 12px; font-weight: 600; background: #fff; }
+.verif-terverifikasi { color: #176b45; }
+.verif-perlu-diperiksa { color: #8a4b00; border-style: dashed; }
+.verif-belum { color: #4a5968; border-style: dotted; }
+#coverage { margin: 8px 4px 0; }
+.item .actions { flex-wrap: wrap; }
+#contribDialog [hidden] { display: none !important; }

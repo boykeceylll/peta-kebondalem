@@ -85,6 +85,8 @@
     terrain: false,
     cameras: null,
     cameraMarkers: new Map(),
+    verifikasi: {},
+    jumlahTambahan: 0,
   };
   var userMarker = null;
   var styleReady = false;
@@ -139,7 +141,11 @@
   function runAction(name, options, task) {
     var spec = ACTIONS[name] || ACTIONS.dialog;
     var key = options && options.key ? options.key : name;
-    if (activeActions[key]) return activeActions[key].promise;
+    if (activeActions[key]) {
+      // Filter/pencarian harus selalu memakai masukan terbaru.
+      if (spec.pattern === 'skeleton') task(null);
+      return activeActions[key].promise;
+    }
     var button = options && options.button;
     var mapBusy = spec.pattern === 'map';
     var started = Date.now();
@@ -213,7 +219,7 @@
       if (list) list.classList.remove('list-loading');
       if (options && options.pulse) $('fieldNear').classList.remove('is-pulsing');
       if (options && options.status) actionStatus('');
-      delete activeActions[key];
+      if (activeActions[key] && activeActions[key].promise === promise) delete activeActions[key];
       return value;
     });
     activeActions[key] = { promise: promise, controller: controller };
@@ -334,11 +340,31 @@
   }
   // format-jam:selesai
 
+  var STATUS = {
+    terverifikasi: '✓ Terverifikasi',
+    'perlu-diperiksa': '! Perlu diperiksa',
+    belum: '? Belum terverifikasi',
+  };
+
+  // Data lama tanpa catatan = belum. "Terverifikasi" wajib punya sumber dan tanggal.
+  function verifikasiOf(item) {
+    var v = (state.verifikasi && state.verifikasi[item.id]) || {};
+    var status = Object.prototype.hasOwnProperty.call(STATUS, v.status) ? v.status : 'belum';
+    if (status === 'terverifikasi' && !(v.sumber && v.tanggal)) status = 'perlu-diperiksa';
+    return { status: status, label: STATUS[status], catatan: v.catatan || '', tanggal: v.tanggal || '' };
+  }
+
   function popupHtml(item) {
+    var ver = verifikasiOf(item);
     var cat = categoryById(item.kategori);
     var html = '<h3>' + esc(item.nama) + '</h3>';
     html += '<p><b>' + esc(cat ? cat.label : item.kategori) + '</b> · ' + esc(distanceText(item)) + '</p>';
+    html += '<p><span class="verif verif-' + ver.status + '">' + esc(ver.label) + '</span></p>';
+    if (ver.catatan) html += '<p>' + esc(ver.catatan) + (ver.tanggal ? ' (' + esc(ver.tanggal) + ')' : '') + '</p>';
     if (item.alamat) html += '<p>' + esc(item.alamat) + '</p>';
+    if (item.sumber_url && /^https:\/\//i.test(item.sumber_url)) {
+      html += '<p><a href="' + esc(item.sumber_url) + '" target="_blank" rel="noopener">Sumber: ' + esc(item.sumber) + '</a></p>';
+    }
     if (item.telepon) {
       var tel = String(item.telepon).replace(/[^0-9+]/g, '');
       html += '<p>Telp: <a href="tel:' + esc(tel) + '">' + esc(item.telepon) + '</a></p>';
@@ -674,14 +700,18 @@
       '?overview=full&geometries=geojson&alternatives=false&steps=false';
 
     var routeButton = document.activeElement;
+    if (activeActions.route) {
+      if (activeActions.route.controller) activeActions.route.controller.abort();
+      delete activeActions.route;
+    }
     showRouteBox('Menghitung rute ke ' + item.nama + '…');
     $('routeBox').classList.add('route-loading');
     runAction('route', {
       key: 'route',
       button: routeButton && routeButton.tagName === 'BUTTON' ? routeButton : null,
       onError: function (err) {
-        $('routeBox').classList.remove('route-loading');
         if (err && err.name === 'AbortError') return;
+        $('routeBox').classList.remove('route-loading');
         showRouteBox('Gagal menghitung rute ke ' + item.nama + ': ' + (err.message || err) + '. Coba lagi saat online.');
       }
     }, function (signal) {
@@ -908,6 +938,14 @@
       title.textContent = item.nama;
       card.appendChild(title);
 
+      var ver = verifikasiOf(item);
+      var status = document.createElement('p');
+      var statusBadge = document.createElement('span');
+      statusBadge.className = 'verif verif-' + ver.status;
+      statusBadge.textContent = ver.label;
+      status.appendChild(statusBadge);
+      card.appendChild(status);
+
       if (item.alamat) {
         var addr = document.createElement('p');
         addr.textContent = item.alamat;
@@ -960,6 +998,15 @@
       route.title = 'Buka rute di OpenStreetMap';
       actions.appendChild(route);
 
+      var btnReport = document.createElement('button');
+      btnReport.type = 'button';
+      btnReport.textContent = 'Laporkan';
+      btnReport.setAttribute('aria-label', 'Laporkan data ' + item.nama);
+      btnReport.addEventListener('click', function () {
+        openingContrib(item);
+      });
+      actions.appendChild(btnReport);
+
       card.appendChild(actions);
       list.appendChild(card);
     });
@@ -983,7 +1030,8 @@
     footer.textContent = '';
     footer.appendChild(
       document.createTextNode(
-        'Data © OpenStreetMap contributors (ODbL 1.0) · diambil ' + m.diambil + ' · ' + state.data.items.length + ' fasilitas · '
+        'Data © OpenStreetMap contributors (ODbL 1.0) · diambil ' + m.diambil + ' · ' + state.data.items.length + ' fasilitas' +
+          (state.jumlahTambahan ? ' (' + state.jumlahTambahan + ' dari Kemendikdasmen)' : '') + ' · '
       )
     );
     var link = document.createElement('a');
@@ -1097,8 +1145,14 @@
     sel.appendChild(other);
   }
 
-  function openingContrib() {
+  function syncPerubahan() {
+    $('cPerubahanWrap').hidden = $('cJenis').value !== 'Laporkan data salah';
+  }
+
+  function openingContrib(item) {
     var dlg = $('contribDialog');
+    $('contribForm').reset();
+    $('cError').hidden = true;
     $('contribResult').hidden = true;
     $('contribForm').hidden = false;
     if (!$('cLat').value || !$('cLon').value) {
@@ -1107,6 +1161,18 @@
       $('cLon').value = c.lng.toFixed(5);
     }
     if (!$('cKategori').options.length && state.data) fillCategorySelect();
+    if (item) {
+      var cat = categoryById(item.kategori);
+      $('cJenis').value = 'Laporkan data salah';
+      $('cNama').value = item.nama;
+      $('cKategori').value = cat ? cat.label : 'Lainnya';
+      $('cLat').value = String(item.lat);
+      $('cLon').value = String(item.lon);
+      $('cKategori').dataset.id = item.id;
+    } else {
+      delete $('cKategori').dataset.id;
+    }
+    syncPerubahan();
     if (typeof dlg.showModal === 'function') dlg.showModal();
     else dlg.setAttribute('open', '');
   }
@@ -1124,6 +1190,8 @@
       'Nama: ' + nama,
       'Kategori: ' + kategori,
     ];
+    if (jenis === 'Laporkan data salah') lines.push('Jenis perubahan: ' + $('cPerubahan').value);
+    if ($('cKategori').dataset.id) lines.push('ID data: ' + $('cKategori').dataset.id);
     if (lat && lon) {
       lines.push('Koordinat: ' + lat + ', ' + lon);
       lines.push(
@@ -1172,17 +1240,34 @@
     }
 
     var formLink = $('contribFormLink');
-    if (CFG.googleFormUrl) {
-      formLink.href = CFG.googleFormUrl;
+    var formUrl = googleFormUrl();
+    if (formUrl) {
+      formLink.href = formUrl;
       formLink.hidden = false;
     } else {
       formLink.hidden = true;
     }
 
-    $('contribNote').textContent =
-      CFG.githubRepo || CFG.kontakEmail || CFG.googleFormUrl
-        ? 'Pilih salah satu tombol kirim di atas, atau salin laporannya.'
-        : 'Pengiriman otomatis belum diatur. Salin laporan lalu kirim ke pengelola peta. Isi githubRepo / kontakEmail / googleFormUrl di config.js agar tombol kirim muncul.';
+    $('contribNote').textContent = formUrl
+      ? 'Salin laporan, buka formulir, tempel, lalu tekan Kirim di formulir. Laporan belum terkirim sebelum itu.'
+      : gh.hidden && mail.hidden
+        ? 'Layanan laporan belum diaktifkan. Salin laporan lalu sampaikan sendiri ke pengelola peta.'
+        : 'Google Form belum diaktifkan. Pakai tombol lain atau salin laporan. Laporan belum terkirim sebelum Anda mengirimnya.';
+  }
+
+  function googleFormUrl() {
+    var url = String(CFG.googleFormUrl || '').trim();
+    return /^https:\/\/(forms\.gle\/|docs\.google\.com\/forms\/)[\w\-\/?=&.%+]+$/.test(url) ? url : '';
+  }
+
+  function coordError(lat, lon) {
+    if (!lat && !lon) return '';
+    var a = Number(lat);
+    var b = Number(lon);
+    if (!lat || !lon || !isFinite(a) || !isFinite(b) || Math.abs(a) > 90 || Math.abs(b) > 180) {
+      return 'Koordinat tidak valid. Isi keduanya dengan angka (lat, lon) atau kosongkan keduanya.';
+    }
+    return '';
   }
 
   // ---------- Kamera publik resmi (data/kamera.json) ----------
@@ -1390,7 +1475,7 @@
   $('contribCopy').addEventListener('click', function () {
     var ta = $('contribText');
     var btn = $('contribCopy');
-    runAction('copy', { button: btn, status: true, onError: function (err) { actionStatus(err.message); } }, function () {
+    runAction('copy', { button: btn, onError: function (err) { $('contribNote').textContent = err.message || 'Gagal menyalin.'; } }, function () {
       var copyPromise;
       if (navigator.clipboard && navigator.clipboard.writeText) {
         copyPromise = navigator.clipboard.writeText(ta.value).catch(function () {
@@ -1403,19 +1488,32 @@
         copyPromise = Promise.resolve();
       }
       return copyPromise.then(function () {
-        btn.textContent = 'Tersalin!';
-        setTimeout(function () { if (btn.isConnected) btn.textContent = 'Salin laporan'; }, 1500);
-        actionStatus('Laporan berhasil disalin.');
+        // Status ditulis di dalam dialog agar terbaca pembaca layar.
+        $('contribNote').textContent = 'Laporan disalin. Belum terkirim: tempel di formulir atau pesan Anda.';
       });
     });
   });
   $('contribForm').addEventListener('submit', function (event) {
     event.preventDefault();
+    var error = coordError($('cLat').value.trim(), $('cLon').value.trim());
+    $('cError').textContent = error;
+    $('cError').hidden = !error;
+    if (error) return;
     var report = buildReport();
     $('contribText').value = report.text;
     configureContribLinks(report);
     $('contribForm').hidden = true;
     $('contribResult').hidden = false;
+  });
+
+  $('cJenis').addEventListener('change', syncPerubahan);
+  $('contribFormLink').addEventListener('click', function (event) {
+    if (navigator.onLine === false) {
+      event.preventDefault();
+      $('contribNote').textContent = 'Anda offline. Formulir tidak bisa dibuka; salin laporan dan kirim nanti.';
+      return;
+    }
+    $('contribNote').textContent = 'Formulir diminta terbuka di tab baru. Laporan belum terkirim sebelum Anda menekan Kirim di sana.';
   });
 
   $('fieldNear').addEventListener('click', function () {
@@ -1533,12 +1631,39 @@
 
   loadCameras();
 
-  fetch('data/fasilitas.json', { cache: 'no-store' })
-    .then(function (res) {
+  // File opsional: kegagalannya tidak boleh menggagalkan data utama.
+  function optionalJson(url) {
+    return fetch(url, { cache: 'no-store' })
+      .then(function (res) { return res.ok ? res.json() : null; })
+      .catch(function () { return null; });
+  }
+
+  function gabungTambahan(data, extra) {
+    var ids = new Set(data.items.map(function (i) { return i.id; }));
+    var kategori = new Set(data.kategori.map(function (k) { return k.id; }));
+    var added = ((extra && extra.items) || []).filter(function (i) {
+      var ok = i && i.id && i.nama && kategori.has(i.kategori) && !ids.has(i.id) &&
+        typeof i.lat === 'number' && typeof i.lon === 'number' &&
+        Math.abs(i.lat) <= 90 && Math.abs(i.lon) <= 180;
+      if (ok) ids.add(i.id);
+      return ok;
+    });
+    data.items = data.items.concat(added);
+    return added.length;
+  }
+
+  Promise.all([
+    fetch('data/fasilitas.json', { cache: 'no-store' }).then(function (res) {
       if (!res.ok) throw new Error('HTTP ' + res.status);
       return res.json();
-    })
-    .then(function (data) {
+    }),
+    optionalJson('data/tambahan.json'),
+    optionalJson('data/verifikasi.json'),
+  ])
+    .then(function (results) {
+      var data = results[0];
+      state.jumlahTambahan = gabungTambahan(data, results[1]);
+      state.verifikasi = results[2] || {};
       state.data = data;
       state.byId = new Map(
         data.items.map(function (item) {
@@ -1546,7 +1671,6 @@
         })
       );
       state.active = new Set(allCategoryIds());
-      $('subtitle').textContent = data.meta.wilayah;
       fillCategorySelect();
       renderChips();
       render();
