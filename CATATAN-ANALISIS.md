@@ -23,7 +23,7 @@ memakai path relatif, sehingga bisa di-deploy di subpath (mis. GitHub Pages
 - Terrain 3D: **AWS Terrain Tiles** (`encoding: terrarium`) + `hillshade` +
   `map.setTerrain({ exaggeration: 1.5 })`.
 - PWA: `manifest.webmanifest`, ikon 180/192/512, service worker manual `sw.js`
-  (`CACHE_VERSION = peta-kebondalem-v7`).
+  (`CACHE_VERSION = peta-kebondalem-v8`).
 - Kamera publik: `data/kamera.json` sengaja `items: []`; hanya untuk kamera
   desa/instansi resmi yang diizinkan. Tidak ada CCTV pribadi/stream dibobol.
 
@@ -63,7 +63,8 @@ dalam paket/deploy. `*.bak-*` adalah backup lokal dan tidak disertakan.
    tetap butuh internet.
 6. Bilah bawah selalu tampil: **Terdekat** (geolocation + urutkan jarak) dan
    **Darurat** (bottom sheet 112/110/113/119). Mode lapangan memperbesar font.
-7. Chip kategori satu baris, bisa digeser horizontal.
+7. Chip kategori satu baris, bisa digeser horizontal; ketuk = hanya kategori
+   itu, **Semua** = reset.
 8. Teks bantuan dipindah ke tombol **Info**; tombol **Lapisan** membuka bottom
    sheet kontrol peta; atribusi OSM tetap terlihat di dalam peta (`compact:
    false`) dan footer.

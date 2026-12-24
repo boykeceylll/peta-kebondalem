@@ -675,8 +675,8 @@
       chip.appendChild(dot);
       chip.appendChild(document.createTextNode(cat.label + ' (' + count + ')'));
       chip.addEventListener('click', function () {
-        if (state.active.has(cat.id)) state.active.delete(cat.id);
-        else state.active.add(cat.id);
+        // Pilihan tunggal: ketuk chip = hanya kategori itu yang tampil.
+        state.active = new Set([cat.id]);
         renderChips();
         render();
       });

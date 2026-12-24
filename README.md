@@ -38,6 +38,7 @@ mode lapangan.
 7. Fitur sebelumnya: pencarian, filter kategori, urutan, penanda berwarna,
    tombol darurat, tautan rute ke OpenStreetMap, tampilan 3D bangunan.
    Chip kategori tampil dalam satu baris dan digeser horizontal (swipe).
+   Ketuk chip = hanya kategori itu yang tampil; **Semua** = reset ke semua.
    Jam buka format OpenStreetMap diterjemahkan saat tampil (mis.
    `Mo-Fr 08:00-17:00` → `Sen–Jum, 08.00–17.00`, `24/7` → `Buka 24 jam`).
    Kartu fasilitas dibuat ringkas: kategori & jarak satu baris, teks kecil,
@@ -118,7 +119,7 @@ Bawaan file berisi `items: []` (belum ada kamera). Contoh format item:
 - `manifest.webmanifest` + `icons/icon-{180,192,512}.png` (dibuat dengan
   `python skrip/buat-ikon.py`).
 - `sw.js` menyimpan app shell & semua data ke cache `peta-kebondalem-v<N>`
-  (saat ini `peta-kebondalem-v7`).
+  (saat ini `peta-kebondalem-v8`).
 - **Setiap kali mengubah file situs**, naikkan `CACHE_VERSION` di `sw.js`
   (mis. jadi `peta-kebondalem-v8`) agar cache lama diganti.
 - Tile peta, style OpenFreeMap, dan OSRM tidak di-cache (butuh internet).
