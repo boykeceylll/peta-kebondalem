@@ -2,7 +2,7 @@
  * Naikkan CACHE_VERSION setiap kali file situs diubah agar cache diperbarui.
  * Tile peta, style, dan rute (domain lain) tetap diambil dari internet.
  */
-const CACHE_VERSION = 'peta-kebondalem-v11';
+const CACHE_VERSION = 'peta-kebondalem-v12';
 const ASSETS = [
   './index.html',
   './style.css',

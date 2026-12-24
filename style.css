@@ -719,3 +719,24 @@ button { touch-action: manipulation; }
   .map-loading:not([hidden]), .status-note:not([hidden]), .marker-user { animation: pk-fade .25s ease-out; }
 }
 @keyframes pk-fade { from { opacity: 0; } }
+
+/* ---------- Perapian UI v12 (warna identitas tetap) ---------- */
+.wrap { position: relative; }
+.wrap header { padding-right: 100px; }
+.wrap header h1 { font-size: 19px; line-height: 1.25; }
+.card > .topbar:has(> #btnMore) { position: absolute; top: 14px; right: 14px; }
+.card:has(> .topbar > #btnMore) { background: none; border: 0; box-shadow: none; padding: 0; margin-top: 0; }
+#btnMore, .map-toolbar .map-tool, #search, #sort, .item .actions a, .item .actions button { min-height: 44px; }
+#btnMore { padding-inline: 16px; }
+#search, #sort { font-size: 16px; }
+.chips { gap: 8px; }
+.chips .chip { min-height: 44px; padding: 8px 14px; font-size: 14px; }
+.chips .chip.active { background: var(--accent); border-color: var(--accent); color: #fff; outline: 0; font-weight: 600; }
+.chips .chip.active .dot { box-shadow: 0 0 0 2px #fff; }
+.chips .chip:first-child.active ~ .chip.active { background: #fff; border-color: var(--line); color: var(--text); font-weight: 400; }
+.item h3 { font-size: 16px; line-height: 1.3; }
+.item p { font-size: 14px; }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.maplibregl-ctrl-group button { width: 44px; height: 44px; }
+@media (max-width: 640px) { body:not(.field-mode) #map { height: 40vh; min-height: 260px; } }
+.item .actions a.osm-link { display: inline-flex; align-items: center; justify-content: center; }

@@ -121,3 +121,6 @@ dan tidak ada lagi tombol yang diam saat proses berjalan. Contoh arah:
 - `HTMLDialogElement.showModal/close` dibungkus untuk animasi masuk/keluar semua sheet dan dialog.
 - Reduced motion: dicek langsung lewat matchMedia; semua animasi dilewati, dialog tertutup seketika.
 - File baru wajib ada di `sw.js`, `skrip/siapkan-deploy.mjs`, `skrip/buat-paket.py`.
+
+## Perapian UI (cache v12)
+Blok "Perapian UI v12" di akhir `style.css`: tombol Lainnya di header, target sentuh 44px, chip aktif terisi, peta 40vh di ponsel.
