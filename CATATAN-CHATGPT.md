@@ -37,7 +37,7 @@ dan tidak ada lagi tombol yang diam saat proses berjalan. Contoh arah:
 5. Jangan menambah fitur pelacakan orang/CCTV pribadi. Jangan menyimpan rahasia
    di `config.js` (file publik).
 6. Jika mengubah file app shell (`index.html`, `style.css`, `app.js`, dll.),
-   naikkan `CACHE_VERSION` di `sw.js` (saat ini `peta-kebondalem-v13`) dan
+   naikkan `CACHE_VERSION` di `sw.js` (saat ini `peta-kebondalem-v18`) dan
    perbarui aset bila ada file baru. `data/*.json` sudah network-first.
 7. Tidak ada toolchain wajib: jaga sintaks ES5/ES2015 yang kompatibel dengan
    `app.js` saat ini (IIFE, `var`, `function`) atau jelaskan bila perlu naik.

@@ -121,7 +121,7 @@ Bawaan file berisi `items: []` (belum ada kamera). Contoh format item:
 - `manifest.webmanifest` + `icons/icon-{180,192,512}.png` (dibuat dengan
   `python skrip/buat-ikon.py`).
 - `sw.js` menyimpan app shell & semua data ke cache `peta-kebondalem-v<N>`
-  (saat ini `peta-kebondalem-v13`).
+  (saat ini `peta-kebondalem-v18`).
 - `data/*.json` (fasilitas, kamera) dilayani **network-first**: coba jaringan
   dulu agar data terbaru dipakai, lalu simpan ke cache; bila offline/gagal,
   pakai salinan cache. Aset app shell lainnya tetap cache-first.

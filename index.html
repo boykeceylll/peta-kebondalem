@@ -13,16 +13,18 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <a class="skip-link" href="#daftar">Lewati ke daftar fasilitas</a>
   <div class="wrap">
-    <header>
-      <h1>Peta Fasilitas Umum Kebondalem</h1>
-      <p id="subtitle">Peta fasilitas umum Kebondalem dan sekitarnya.</p>
+    <header class="app-header">
+      <div class="brand">
+        <h1>Peta Fasilitas Umum Kebondalem</h1>
+        <p class="brand-area">Kec. Kendal, Kab. Kendal, Jawa Tengah</p>
+        <p id="subtitle">Fasilitas umum Kebondalem dan sekitarnya</p>
+      </div>
+      <button id="btnMore" type="button" aria-haspopup="dialog" aria-controls="moreSheet">Lainnya</button>
     </header>
 
-    <div class="card">
-      <div class="topbar" style="margin-top:0;">
-        <button id="btnMore" type="button" aria-haspopup="dialog" aria-controls="moreSheet">Lainnya</button>
-      </div>
+    <div class="header-status">
       <p class="hint status-note" id="locNote" role="status" aria-live="polite" hidden></p>
       <p id="actionLive" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></p>
       <p class="hint" id="offlineNote" hidden>Anda sedang offline: daftar &amp; data tetap tersedia dari cache; peta, tile, dan rute butuh internet.</p>
@@ -35,7 +37,7 @@
         <button type="button" id="btnLayers" class="map-tool" aria-haspopup="dialog" aria-controls="layerSheet">Lapisan</button>
         <button type="button" id="btnInfo" class="map-tool" aria-haspopup="dialog" aria-controls="infoDialog">Info</button>
       </div>
-      <div id="map" role="application" aria-label="Peta fasilitas umum Kebondalem"></div>
+      <div id="map" role="region" aria-label="Peta fasilitas umum Kebondalem"></div>
       <div id="mapLoading" class="map-loading" role="status" aria-live="polite" aria-hidden="true" hidden>
         <span class="loading-spinner" aria-hidden="true"></span>
         <span class="map-loading-label">Memperbarui peta…</span>
@@ -44,9 +46,10 @@
       <div id="routeBox" class="route-box" hidden></div>
     </div>
 
-    <div class="card">
+    <div class="card" id="daftar" tabindex="-1">
+      <h2 class="sr-only">Daftar fasilitas</h2>
       <div class="topbar" style="margin-top:0;">
-        <input id="search" type="search" placeholder="Cari nama fasilitas…" aria-label="Cari fasilitas">
+        <input id="search" type="search" placeholder="Cari nama, alamat, atau jenis" aria-label="Cari fasilitas berdasarkan nama, alamat, atau jenis">
         <select id="sort" aria-label="Urutkan daftar">
           <option value="jarak">Terdekat dari pusat Kebondalem</option>
           <option value="nama">Nama A–Z</option>
@@ -54,7 +57,8 @@
         </select>
       </div>
       <div class="chips" id="chips" role="group" aria-label="Filter kategori"></div>
-      <p class="hint" id="info">Memuat data…</p>
+      <p class="hint" id="info" role="status">Memuat data…</p>
+      <button type="button" id="resetFilter" class="reset-filter" hidden>Hapus pencarian dan filter</button>
       <div class="list" id="list"></div>
     </div>
 

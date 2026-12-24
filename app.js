@@ -770,12 +770,28 @@
 
   // ---------- Penanda & daftar fasilitas ----------
 
+  // Menyorot kartu yang penandanya sedang terbuka, tanpa menggulir halaman.
+  function selectCard(id) {
+    state.selectedId = id;
+    Array.prototype.forEach.call($('list').children, function (card) {
+      card.classList.toggle('is-selected', id !== null && card.dataset.id === id);
+    });
+  }
+
   function createMarker(item) {
     var cat = categoryById(item.kategori);
     var el = document.createElement('div');
     el.className = 'marker-dot';
     el.style.background = cat ? cat.warna : '#666666';
-    var popup = new maplibregl.Popup({ offset: 12, maxWidth: '280px' }).setHTML(popupHtml(item));
+    el.dataset.kategori = item.kategori;
+    el.setAttribute('role', 'button');
+    el.setAttribute('aria-label', item.nama + ', ' + (cat ? cat.label : item.kategori));
+    var popup = new maplibregl.Popup({ offset: 14, maxWidth: '280px' }).setHTML(popupHtml(item));
+    popup.on('open', function () { el.classList.add('is-selected'); selectCard(item.id); });
+    popup.on('close', function () {
+      el.classList.remove('is-selected');
+      if (state.selectedId === item.id) selectCard(null);
+    });
     return new maplibregl.Marker({ element: el, anchor: 'center' })
       .setLngLat([item.lon, item.lat])
       .setPopup(popup);
@@ -851,6 +867,7 @@
         render();
       });
     });
+    allChip.setAttribute('aria-pressed', String(allActive));
     box.appendChild(allChip);
 
     state.data.kategori.forEach(function (cat) {
@@ -865,6 +882,7 @@
       dot.style.background = cat.warna;
       chip.appendChild(dot);
       chip.appendChild(document.createTextNode(cat.label + ' (' + count + ')'));
+      chip.setAttribute('aria-pressed', String(!allActive && state.active.has(cat.id)));
       chip.addEventListener('click', function () {
         // Pilihan tunggal: ketuk chip = hanya kategori itu yang tampil.
         runAction('filter', {}, function () {
@@ -907,7 +925,10 @@
     if (!items.length) {
       var empty = document.createElement('p');
       empty.className = 'empty';
-      empty.textContent = 'Tidak ada fasilitas yang cocok.';
+      var kosong = !state.q.trim() && !state.data.items.some(function (i) { return state.active.has(i.kategori); });
+      empty.textContent = kosong
+        ? 'Belum ada data untuk kategori ini.'
+        : 'Tidak ada fasilitas yang cocok. Ubah kata kunci atau hapus filter.';
       empty.style.gridColumn = '1 / -1';
       list.appendChild(empty);
       if (before) PKMotion.listAfter(before);
@@ -917,7 +938,8 @@
     items.forEach(function (item) {
       var cat = categoryById(item.kategori);
       var card = document.createElement('div');
-      card.className = 'item';
+      card.className = 'item' + (item.id === state.selectedId ? ' is-selected' : '');
+      card.dataset.id = item.id;
 
       var head = document.createElement('div');
       head.className = 'item-head';
@@ -996,6 +1018,7 @@
       route.rel = 'noopener';
       route.textContent = 'OSM';
       route.title = 'Buka rute di OpenStreetMap';
+      route.setAttribute('aria-label', 'OSM: rute ke ' + item.nama + ' di OpenStreetMap, tab baru');
       actions.appendChild(route);
 
       var btnReport = document.createElement('button');
@@ -1015,10 +1038,13 @@
 
   function render() {
     if (!state.data) return;
+    $('resetFilter').hidden = !state.q && state.data.kategori.every(function (k) {
+      return state.active.has(k.id);
+    });
     var items = visibleItems();
     syncMarkers(items);
     renderList(items);
-    var mode = state.userPos ? 'diurutkan dari lokasi Anda' : 'diurutkan dari pusat Kebondalem';
+    var mode = state.userPos ? 'jarak garis lurus dari lokasi Anda' : 'jarak garis lurus dari pusat Kebondalem';
     var q = state.q.trim() ? ' · pencarian "' + state.q.trim() + '"' : '';
     $('info').textContent = items.length + ' dari ' + state.data.items.length + ' fasilitas ditampilkan · ' + mode + q;
     if (window.PKMotion) PKMotion.roll($('info'), 'info');
@@ -1305,7 +1331,8 @@
     var el = document.createElement('div');
     el.className = 'marker-camera';
     el.title = item.nama || 'Kamera publik';
-    el.textContent = '📷';
+    el.setAttribute('role', 'button');
+    el.setAttribute('aria-label', 'Kamera publik: ' + (item.nama || 'tanpa nama'));
     var popup = new maplibregl.Popup({ offset: 14, maxWidth: '260px' }).setHTML(
       '<h3>' +
         esc(item.nama || 'Kamera publik') +
@@ -1558,6 +1585,17 @@
   $('layerBatas').addEventListener('change', function (event) {
     state.overlays.batas = event.target.checked;
     applyOverlayVisibility();
+  });
+
+  $('resetFilter').addEventListener('click', function () {
+    state.q = '';
+    $('search').value = '';
+    runAction('filter', {}, function () {
+      state.active = new Set(allCategoryIds());
+      renderChips();
+      render();
+      $('search').focus();
+    });
   });
 
   $('search').addEventListener('input', function (event) {
