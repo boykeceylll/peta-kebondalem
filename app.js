@@ -741,13 +741,28 @@
 
   // ---------- Lokasi pengguna ----------
 
-  function locate() {
+  function setLocStatus(text) {
     var note = $('locNote');
+    note.textContent = text || '';
+    note.hidden = !text;
+  }
+
+  function openSheet(dlg) {
+    if (typeof dlg.showModal === 'function') dlg.showModal();
+    else dlg.setAttribute('open', '');
+  }
+
+  function closeSheet(dlg) {
+    if (typeof dlg.close === 'function') dlg.close();
+    else dlg.removeAttribute('open');
+  }
+
+  function locate() {
     if (!('geolocation' in navigator)) {
-      note.textContent = 'Browser ini tidak mendukung deteksi lokasi.';
+      setLocStatus('Browser ini tidak mendukung deteksi lokasi.');
       return;
     }
-    note.textContent = 'Mencari lokasi Anda…';
+    setLocStatus('Mencari lokasi Anda…');
     navigator.geolocation.getCurrentPosition(
       function (position) {
         var lat = position.coords.latitude;
@@ -772,14 +787,15 @@
         });
         $('sort').options[0].textContent = 'Terdekat dari lokasi Anda';
         var d = haversineM([lat, lon], DEFAULT_CENTER);
-        note.textContent =
+        setLocStatus(
           'Lokasi Anda terdeteksi (akurasi ± ' + Math.round(position.coords.accuracy || 0) + ' m), sekitar ' +
           (d >= 1000 ? (d / 1000).toFixed(1).replace('.', ',') + ' km' : Math.round(d) + ' m') +
-          ' dari pusat Kebondalem.';
+          ' dari pusat Kebondalem. Daftar diurutkan dari lokasi Anda.'
+        );
         render();
       },
       function (err) {
-        note.textContent = 'Lokasi tidak bisa diambil: ' + (err.message || 'izin ditolak') + '.';
+        setLocStatus('Lokasi tidak bisa diambil: ' + (err.message || 'izin ditolak') + '.');
       },
       { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 }
     );
@@ -1062,7 +1078,6 @@
   $('btn3d').addEventListener('click', function () {
     set3D(!state.is3D);
   });
-  $('btnLocate').addEventListener('click', locate);
   $('btnField').addEventListener('click', function () {
     applyFieldMode(!document.body.classList.contains('field-mode'));
   });
@@ -1120,6 +1135,15 @@
     $('sort').value = 'jarak';
     state.sort = 'jarak';
     locate();
+  });
+  $('btnEmergency').addEventListener('click', function () {
+    openSheet($('emergencySheet'));
+  });
+  $('emergencyClose').addEventListener('click', function () {
+    closeSheet($('emergencySheet'));
+  });
+  $('emergencySheet').addEventListener('click', function (event) {
+    if (event.target === event.currentTarget) closeSheet(event.currentTarget);
   });
 
   $('basemap').addEventListener('change', function (event) {

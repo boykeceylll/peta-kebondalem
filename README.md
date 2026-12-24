@@ -15,8 +15,8 @@ mode lapangan.
 
 1. **Peta dasar**: Jalan, Satelit, Terang, Gelap (dropdown "Peta dasar").
 2. **Rute**: tombol "Rute" di tiap fasilitas menghitung jarak & perkiraan waktu
-   tempuh kendaraan dari lokasi Anda (tekan "Lokasi saya" dulu) atau dari pusat
-   Kebondalem, lalu menggambar garis rute di peta.
+   tempuh kendaraan dari lokasi Anda (tekan "Terdekat" di bilah bawah dulu) atau
+   dari pusat Kebondalem, lalu menggambar garis rute di peta.
 3. **Multi-layer**:
    - Sungai (110 garis) & jalan utama (83 garis) dari OSM — bisa dimatikan/dinyalakan.
    - Batas perkiraan Kebondalem: lingkaran putus-putus radius 1 km
@@ -28,8 +28,10 @@ mode lapangan.
 5. **PWA/offline**: bisa di-install ke Home Screen (manifest + ikon), service
    worker menyimpan halaman & data JSON/GeoJSON di cache. Saat offline, daftar
    fasilitas tetap muncul; peta/tile/rute tetap butuh internet.
-6. **Mode lapangan**: tombol "Mode lapangan" memperbesar font/tombol dan
-   menampilkan bilah cepat bawah: "Lokasi & terdekat", Telepon 112/113/110/119.
+6. **Bilah bawah & mode lapangan**: bilah bawah hanya berisi **Terdekat**
+   (ambil lokasi + urutkan terdekat) dan **Darurat** (membuka bottom sheet
+   112/110/113/119). Tombol darurat & lokasi ganda di bagian atas dihapus.
+   Mode lapangan memperbesar font/tombol dan bilah bawah.
 7. Fitur sebelumnya: pencarian, filter kategori, urutan, penanda berwarna,
    tombol darurat, tautan rute ke OpenStreetMap, tampilan 3D bangunan.
 8. **Terrain bukit 3D**: checkbox "Terrain bukit (3D)" menambahkan DEM gratis

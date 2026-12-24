@@ -21,17 +21,12 @@
 
     <div class="card">
       <div class="topbar" style="margin-top:0;">
-        <button id="btnLocate" class="primary" type="button">Lokasi saya</button>
         <button id="btn3d" type="button">Tampilan 3D</button>
         <button id="btnField" type="button">Mode lapangan</button>
         <button id="btnContrib" type="button">Usul / Laporkan</button>
         <button id="btnCamera" type="button">Kamera publik</button>
-        <a class="emergency" href="tel:112">Darurat 112</a>
-        <a class="emergency" href="tel:110">Polisi 110</a>
-        <a class="emergency" href="tel:113">Pemadam 113</a>
-        <a class="emergency" href="tel:119">Ambulans 119</a>
       </div>
-      <p class="hint" id="locNote">Nomor darurat nasional. Saat menelepon, sebutkan lokasi Anda dengan jelas.</p>
+      <p class="hint status-note" id="locNote" role="status" aria-live="polite" hidden></p>
       <p class="hint" id="offlineNote" hidden>Anda sedang offline: daftar &amp; data tetap tersedia dari cache; peta, tile, dan rute butuh internet.</p>
     </div>
 
@@ -131,14 +126,26 @@
     </div>
   </dialog>
 
-  <!-- Bilah cepat mode lapangan -->
-  <div id="fieldBar" class="field-bar">
-    <button type="button" id="fieldNear" class="primary">Lokasi &amp; terdekat</button>
-    <a class="emergency" href="tel:112">Telepon 112</a>
-    <a class="emergency" href="tel:113">Pemadam 113</a>
-    <a class="emergency" href="tel:110">Polisi 110</a>
-    <a class="emergency" href="tel:119">Ambulans 119</a>
+  <!-- Bilah bawah: aksi cepat -->
+  <div id="fieldBar" class="field-bar" role="navigation" aria-label="Aksi cepat">
+    <button type="button" id="fieldNear" class="primary">Terdekat</button>
+    <button type="button" id="btnEmergency" class="emergency" aria-haspopup="dialog" aria-controls="emergencySheet">Darurat</button>
   </div>
+
+  <!-- Bottom sheet nomor darurat -->
+  <dialog id="emergencySheet" class="bottom-sheet" aria-labelledby="emergencyTitle">
+    <div class="sheet-head">
+      <h2 id="emergencyTitle">Nomor darurat</h2>
+      <button type="button" id="emergencyClose" class="sheet-close">Tutup</button>
+    </div>
+    <p class="hint" style="margin-top:0;">Nomor darurat nasional. Saat menelepon, sebutkan lokasi Anda dengan jelas.</p>
+    <div class="emergency-grid">
+      <a class="emergency" href="tel:112"><strong>112</strong><span>Darurat nasional</span></a>
+      <a class="emergency" href="tel:110"><strong>110</strong><span>Polisi</span></a>
+      <a class="emergency" href="tel:113"><strong>113</strong><span>Pemadam kebakaran</span></a>
+      <a class="emergency" href="tel:119"><strong>119</strong><span>Ambulans</span></a>
+    </div>
+  </dialog>
 
   <script src="vendor/maplibre/maplibre-gl.js"></script>
   <script src="config.js"></script>
