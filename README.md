@@ -117,9 +117,10 @@ Bawaan file berisi `items: []` (belum ada kamera). Contoh format item:
 
 - `manifest.webmanifest` + `icons/icon-{180,192,512}.png` (dibuat dengan
   `python skrip/buat-ikon.py`).
-- `sw.js` menyimpan app shell & semua data ke cache `peta-kebondalem-v1`.
+- `sw.js` menyimpan app shell & semua data ke cache `peta-kebondalem-v<N>`
+  (saat ini `peta-kebondalem-v7`).
 - **Setiap kali mengubah file situs**, naikkan `CACHE_VERSION` di `sw.js`
-  (mis. jadi `peta-kebondalem-v2`) agar cache lama diganti.
+  (mis. jadi `peta-kebondalem-v8`) agar cache lama diganti.
 - Tile peta, style OpenFreeMap, dan OSRM tidak di-cache (butuh internet).
 
 ## Tampilan 3D
@@ -144,23 +145,72 @@ Bawaan file berisi `items: []` (belum ada kamera). Contoh format item:
 
 ## Deploy gratis (publik)
 
-### GitHub Pages (subdomain gratis `username.github.io`)
+Build tidak butuh dependensi eksternal. `skrip/siapkan-deploy.mjs` menyalin
+hanya file runtime ke `dist/` (tanpa `.git`, backup, skrip, atau dokumen) dan
+memverifikasi semua aset `sw.js` sudah ikut tersalin.
 
 ```bash
 cd ~/peta-kebondalem
-git init -b main
-git add .
-git commit -m "Peta fasilitas umum Kebondalem"
-git remote add origin https://github.com/USERNAME/peta-kebondalem.git
-git push -u origin main
-# Settings -> Pages -> Deploy from a branch: main / (root)
-# URL: https://USERNAME.github.io/peta-kebondalem/
+node skrip/siapkan-deploy.mjs   # hasil: dist/
 ```
 
-### Cloudflare Pages / Netlify
+### GitHub Pages (subdomain gratis `username.github.io`)
 
-Hubungkan repo yang sama (build command kosong, output `/`) atau drag-and-drop
-folder; dapat subdomain gratis `*.pages.dev` / `*.netlify.app`.
+1. Buat repo kosong di GitHub (`USERNAME/peta-kebondalem`), lalu push:
+
+```bash
+cd ~/peta-kebondalem
+git remote add origin https://github.com/USERNAME/peta-kebondalem.git
+git push -u origin main
+```
+
+2. Di repo: **Settings → Pages → Build and deployment → Source: GitHub Actions**.
+3. Workflow `.github/workflows/pages.yml` otomatis build `dist/` dan deploy
+   setiap push ke `main` (atau jalankan manual via tab **Actions**).
+4. URL: `https://USERNAME.github.io/peta-kebondalem/`.
+   `.nojekyll` sudah disertakan agar GitHub Pages tidak memproses Jekyll.
+   `git push` butuh autentikasi GitHub (HTTPS + PAT atau SSH); jangan simpan token di repo.
+
+### Netlify
+
+- **Via GitHub (disarankan):** Netlify → *Add new site* → *Import an existing
+  project* → pilih repo. Konfigurasi sudah ada di `netlify.toml`:
+  build command `node skrip/siapkan-deploy.mjs`, publish `dist`, Node 20.
+- **Drag-and-drop:** jalankan `node skrip/siapkan-deploy.mjs`, lalu tarik folder
+  `dist/` ke Netlify Drop.
+- URL: `https://NAMA-SITE.netlify.app` (bisa diganti nama di Site settings).
+- Header cache (`sw.js`/`index.html`/`config.js` no-cache, manifest) diatur di `_headers`.
+
+### Cloudflare Pages
+
+- **Via GitHub:** Cloudflare Dashboard → *Workers & Pages* → *Create* → *Pages*
+  → *Connect to Git* → pilih repo. Isi:
+  - Framework preset: `None`
+  - Build command: `node skrip/siapkan-deploy.mjs`
+  - Build output directory: `dist`
+  (samakan nama proyek di `wrangler.toml` bila `peta-kebondalem` sudah dipakai).
+- **Via CLI (butuh akun Cloudflare):**
+
+```bash
+node skrip/siapkan-deploy.mjs
+npx wrangler login
+npx wrangler pages deploy dist --project-name=peta-kebondalem
+```
+
+- URL: `https://peta-kebondalem.pages.dev`.
+- Header cache diatur `_headers` (didukung Cloudflare Pages & Netlify).
+
+### Paket ZIP untuk analisis (Claude)
+
+```bash
+python skrip/buat-paket.py
+# default: rilis/peta-kebondalem-analisis-claude.zip
+python skrip/buat-paket.py --out ~/storage/downloads/peta-kebondalem-analisis-claude.zip
+```
+
+Isi: kode situs, data, ikon, vendor MapLibre, skrip, konfigurasi deploy, dan
+`CATATAN-ANALISIS.md`. Tidak menyertakan `.git`, backup `*.bak-*`, `dist/`,
+`vendor/leaflet/` (lama), atau ZIP lain.
 
 ## Memperbarui data
 
@@ -182,6 +232,12 @@ peta-kebondalem/
 ├── config.js
 ├── manifest.webmanifest
 ├── sw.js
+├── netlify.toml
+├── wrangler.toml
+├── _headers
+├── .nojekyll
+├── .github/workflows/pages.yml
+├── CATATAN-ANALISIS.md
 ├── data/
 │   ├── fasilitas.json
 │   ├── sungai.geojson
@@ -190,11 +246,13 @@ peta-kebondalem/
 │   └── kamera.json
 ├── icons/ (icon-180/192/512.png)
 ├── vendor/maplibre/
-├── vendor/leaflet/ (lama, tidak dipakai)
+├── vendor/leaflet/ (lama, tidak dipakai & tidak ikut deploy)
 ├── skrip/
 │   ├── segarkan-data.mjs
 │   ├── segarkan-lapisan.mjs
-│   └── buat-ikon.py
+│   ├── buat-ikon.py
+│   ├── siapkan-deploy.mjs
+│   └── buat-paket.py
 └── README.md
 ```
 
