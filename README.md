@@ -50,9 +50,11 @@ mode lapangan.
 8. **Terrain bukit 3D**: checkbox "Terrain bukit (3D)" menambahkan DEM gratis
    (AWS Terrain Tiles, encoding terrarium, tanpa API key), hillshade, dan
    `map.setTerrain` (pengangkatan 1,5×); otomatis menyalakan mode 3D.
-9. **Kamera publik resmi**: menu "Lainnya" → "Kamera publik" menampilkan kamera dari
-   `data/kamera.json` (YouTube/gambar/tautan). Bawaan kosong; hanya kamera
-   desa/instansi yang resmi dipublikasikan & diizinkan.
+9. **Kamera publik resmi**: menu "Lainnya" → "Kamera publik" menampilkan kamera
+   resmi dari `data/kamera.json` (Kab. Kendal & Kota Semarang: MJPEG, snapshot,
+   HLS, YouTube, gambar, atau tautan). Stream dimuat saat tombol "Tonton siaran"
+   ditekan, dengan filter wilayah, pemutar HLS lokal (`vendor/hls/`), dan
+   penyaring penanda kamera di menu Lapisan.
 
 ## Menjalankan lokal
 
@@ -101,33 +103,52 @@ Hanya untuk kamera milik desa/instansi yang **resmi dipublikasikan** dan boleh
 disematkan/ditautkan. Jangan menambahkan CCTV pribadi, stream yang dibobol, atau
 kamera yang memantau orang tanpa izin.
 
-Bawaan file berisi `items: []` (belum ada kamera). Contoh format item:
+Saat ini terdaftar **81 kamera** dari dua sumber resmi (periksa juga
+`meta.sumber` di file JSON):
+- **Kab. Kendal** (6): Dashboard CCTV Kabupaten Kendal —
+  <https://cctv.kendalkab.go.id/> (4 siaran MJPEG/snapshot aktif; 2 kamera
+  tanpa nama lokasi). Koordinat Cepiring/Purin adalah perkiraan kawasan dari
+  OpenStreetMap, bukan titik kamera presisi.
+- **Kota Semarang** (75 stream di 68 titik): Pantau Semar —
+  <https://pantausemar.semarangkota.go.id/> (Dishub/Diskominfo/DPU Kota
+  Semarang). Alamat stream HLS dapat berubah; perbarui dengan
+  `node skrip/segarkan-kamera.mjs`.
+
+Contoh format item:
 
 ```json
 {
   "nama": "Simpang Bundaran Kebondalem",
   "pengelola": "Diskominfo Kab. Kendal",
+  "area": "Kab. Kendal",
   "jenis": "youtube",
   "url": "https://www.youtube.com/watch?v=VIDEO_ID",
   "halaman": "https://contoh.go.id/kamera-resmi",
   "lat": -6.9327,
   "lon": 110.2056,
-  "izin": "Publikasi resmi instansi"
+  "izin": "Publikasi resmi instansi",
+  "catatan": "Opsional"
 }
 ```
 
-- `jenis`: `youtube` (iframe youtube-nocookie), `gambar` (snapshot https),
+- `jenis`: `youtube` (iframe youtube-nocookie), `gambar` (gambar https sekali
+  muat), `snapshot` (gambar https diperbarui tiap 5 detik), `mjpeg` (stream
+  multipart MJPEG di `<img>`), `hls` (playlist `.m3u8` lewat `vendor/hls/`),
   atau `tautan` (hanya tautan halaman resmi).
 - Semua URL wajib `https://`.
-- Jika `lat`/`lon` diisi, kamera muncul sebagai penanda 📷 di peta; menu
-  "Lainnya" → "Kamera publik" menampilkan daftar + pratinjau.
+- `area` opsional untuk chip filter wilayah di dialog kamera.
+- Jika `lat`/`lon` diisi, kamera muncul sebagai penanda kamera di peta; menu
+  "Lainnya" → "Kamera publik" menampilkan daftar + tombol "Tonton siaran"
+  (stream baru dimuat saat ditekan; menutup dialog menghentikan semua stream).
+- Penanda kamera bisa disembunyikan lewat menu **Lapisan** → "Kamera publik
+  resmi".
 
 ## PWA & offline
 
 - `manifest.webmanifest` + `icons/icon-{180,192,512}.png` (dibuat dengan
   `python skrip/buat-ikon.py`).
 - `sw.js` menyimpan app shell & semua data ke cache `peta-kebondalem-v<N>`
-  (saat ini `peta-kebondalem-v19`).
+  (saat ini `peta-kebondalem-v20`).
 - `data/*.json` (fasilitas, kamera) dilayani **network-first**: coba jaringan
   dulu agar data terbaru dipakai, lalu simpan ke cache; bila offline/gagal,
   pakai salinan cache. Aset app shell lainnya tetap cache-first.
@@ -260,10 +281,12 @@ peta-kebondalem/
 │   └── kamera.json
 ├── icons/ (icon-180/192/512.png)
 ├── vendor/maplibre/
+├── vendor/hls/ (pemutar HLS lokal, hls.light.min.js + LICENSE)
 ├── vendor/leaflet/ (lama, tidak dipakai & tidak ikut deploy)
 ├── skrip/
 │   ├── segarkan-data.mjs
 │   ├── segarkan-lapisan.mjs
+│   ├── segarkan-kamera.mjs
 │   ├── buat-ikon.py
 │   ├── siapkan-deploy.mjs
 │   └── buat-paket.py

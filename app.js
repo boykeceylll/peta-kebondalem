@@ -79,17 +79,22 @@
     markers: new Map(),
     is3D: false,
     basemap: 'jalan',
-    overlays: { sungai: true, jalan: true, batas: true },
+    overlays: { sungai: true, jalan: true, batas: true, kamera: true },
     geo: { sungai: null, jalan: null, batas: null },
     route: null,
     terrain: false,
     cameras: null,
     cameraMarkers: new Map(),
+    cameraMarkerByPos: new Map(),
+    cameraMarkerEls: [],
     verifikasi: {},
     jumlahTambahan: 0,
   };
   var userMarker = null;
   var styleReady = false;
+  var cameraArea = 'semua';
+  var cameraPlayers = new Map();
+  var hlsPromise = null;
 
   var $ = function (id) {
     return document.getElementById(id);
@@ -157,7 +162,7 @@
     var lockedControls = [];
     if (button) setButtonBusy(button, true, spec.label);
     if (mapBusy) {
-      ['basemap', 'layerSungai', 'layerJalan', 'layerBatas', 'layerTerrain'].forEach(function (id) {
+      ['basemap', 'layerSungai', 'layerJalan', 'layerBatas', 'layerTerrain', 'layerKamera'].forEach(function (id) {
         var control = $(id);
         if (control) {
           lockedControls.push({ element: control, disabled: control.disabled });
@@ -420,10 +425,18 @@
     });
   }
 
+  function applyCameraVisibility() {
+    var visible = state.overlays.kamera !== false;
+    state.cameraMarkerEls.forEach(function (el) {
+      el.style.display = visible ? '' : 'none';
+    });
+  }
+
   function applyOverlayVisibility() {
     setVis(['sungai-line'], state.overlays.sungai);
     setVis(['jalan-utama-line'], state.overlays.jalan);
     setVis(['batas-fill', 'batas-line'], state.overlays.batas);
+    applyCameraVisibility();
   }
 
   function ensureRouteLayers() {
@@ -1362,6 +1375,12 @@
 
   function addCameraMarker(item, idx) {
     if (typeof item.lat !== 'number' || typeof item.lon !== 'number') return;
+    var posKey = item.lat.toFixed(5) + ',' + item.lon.toFixed(5);
+    var existing = state.cameraMarkerByPos.get(posKey);
+    if (existing) {
+      state.cameraMarkers.set(idx, existing);
+      return;
+    }
     var el = document.createElement('div');
     el.className = 'marker-camera';
     el.title = item.nama || 'Kamera publik';
@@ -1372,13 +1391,360 @@
         esc(item.nama || 'Kamera publik') +
         '</h3><p>' +
         esc(item.pengelola || '') +
-        '</p><p>Kamera publik resmi. Buka menu "Kamera publik" untuk melihat.</p>'
+        '</p><p>Kamera publik resmi. Buka menu "Lainnya" → "Kamera publik" untuk menonton.</p>'
     );
     var marker = new maplibregl.Marker({ element: el, anchor: 'center' })
       .setLngLat([item.lon, item.lat])
       .setPopup(popup)
       .addTo(map);
     state.cameraMarkers.set(idx, marker);
+    state.cameraMarkerByPos.set(posKey, marker);
+    state.cameraMarkerEls.push(el);
+    applyCameraVisibility();
+  }
+
+  function cameraPlayLabel(item) {
+    if (item.jenis === 'gambar') return 'Lihat gambar';
+    if (item.jenis === 'snapshot') return 'Tonton snapshot';
+    return 'Tonton siaran';
+  }
+
+  function isPlayableCamera(item) {
+    return ['youtube', 'gambar', 'snapshot', 'mjpeg', 'hls'].indexOf(item.jenis) !== -1;
+  }
+
+  function stopCameraPlayer(idx) {
+    var stop = cameraPlayers.get(idx);
+    if (!stop) {
+      cameraPlayers.delete(idx);
+      return;
+    }
+    try {
+      stop();
+    } catch (err) {
+      cameraPlayers.delete(idx);
+    }
+  }
+
+  function stopAllCameraPlayers() {
+    cameraPlayers.forEach(function (stop, idx) {
+      stopCameraPlayer(idx);
+    });
+    cameraPlayers.clear();
+  }
+
+  function loadHlsLib() {
+    if (window.Hls) return Promise.resolve(window.Hls);
+    if (hlsPromise) return hlsPromise;
+    hlsPromise = new Promise(function (resolve, reject) {
+      var script = document.createElement('script');
+      script.src = 'vendor/hls/hls.light.min.js';
+      script.async = true;
+      script.onload = function () {
+        if (window.Hls) {
+          resolve(window.Hls);
+        } else {
+          hlsPromise = null;
+          reject(new Error('Pustaka pemutar HLS tidak tersedia.'));
+        }
+      };
+      script.onerror = function () {
+        hlsPromise = null;
+        reject(new Error('Gagal memuat pustaka pemutar HLS. Periksa koneksi internet.'));
+      };
+      document.head.appendChild(script);
+    });
+    return hlsPromise;
+  }
+
+  function cameraMessage(stage, text, isError) {
+    var p = stage.querySelector('.camera-status');
+    if (!p) {
+      p = document.createElement('p');
+      p.className = 'camera-status';
+      stage.appendChild(p);
+    }
+    p.textContent = text;
+    p.setAttribute('role', isError ? 'alert' : 'status');
+    p.classList.toggle('is-error', !!isError);
+    return p;
+  }
+
+  function playCamera(item, idx, stage, btn) {
+    var url = item.url || '';
+    var stopped = false;
+    var cleanup = null;
+    stage.hidden = false;
+    stage.textContent = '';
+
+    function fail(text) {
+      if (!stopped) cameraMessage(stage, text, true);
+    }
+
+    function failAndReset(text) {
+      if (stopped) return;
+      fail(text);
+      if (btn) btn.textContent = cameraPlayLabel(item);
+      stop();
+    }
+
+    function stop() {
+      if (stopped) return;
+      stopped = true;
+      if (cleanup) {
+        try {
+          cleanup();
+        } catch (err) {}
+        cleanup = null;
+      }
+      cameraPlayers.delete(idx);
+    }
+
+    if (item.jenis === 'youtube') {
+      var vid = youtubeId(url);
+      if (!vid) {
+        fail('URL YouTube tidak valid (harus https).');
+        return;
+      }
+      var ifr = document.createElement('iframe');
+      ifr.className = 'camera-embed';
+      ifr.src = 'https://www.youtube-nocookie.com/embed/' + vid + '?rel=0';
+      ifr.loading = 'lazy';
+      ifr.allowFullscreen = true;
+      ifr.referrerPolicy = 'no-referrer';
+      ifr.title = item.nama || 'Kamera publik';
+      stage.appendChild(ifr);
+      cleanup = function () {
+        ifr.src = 'about:blank';
+      };
+      cameraPlayers.set(idx, stop);
+      return;
+    }
+
+    if (item.jenis === 'gambar') {
+      if (!isHttpsUrl(url)) {
+        fail('URL gambar tidak valid (harus https).');
+        return;
+      }
+      var img = document.createElement('img');
+      img.className = 'camera-embed';
+      img.src = url;
+      img.alt = item.nama || 'Kamera publik';
+      img.referrerPolicy = 'no-referrer';
+      img.onerror = function () {
+        failAndReset('Gambar kamera tidak dapat dimuat. Coba lagi nanti atau buka halaman resmi.');
+      };
+      stage.appendChild(img);
+      cleanup = function () {
+        img.onerror = null;
+        img.removeAttribute('src');
+      };
+      cameraPlayers.set(idx, stop);
+      return;
+    }
+
+    if (item.jenis === 'snapshot') {
+      if (!isHttpsUrl(url)) {
+        fail('URL snapshot tidak valid (harus https).');
+        return;
+      }
+      var snap = document.createElement('img');
+      snap.className = 'camera-embed';
+      snap.alt = item.nama || 'Kamera publik';
+      snap.referrerPolicy = 'no-referrer';
+      var snapStatus = cameraMessage(stage, 'Memuat snapshot terbaru…', false);
+      stage.appendChild(snap);
+      var refreshSnap = function () {
+        snap.src = url + (url.indexOf('?') === -1 ? '?' : '&') + 't=' + Date.now();
+      };
+      snap.onload = function () {
+        if (!stopped && snapStatus && snapStatus.parentNode) snapStatus.parentNode.removeChild(snapStatus);
+      };
+      snap.onerror = function () {
+        fail('Snapshot kamera tidak dapat dimuat. Coba lagi nanti atau buka halaman resmi.');
+      };
+      refreshSnap();
+      var snapTimer = setInterval(function () {
+        if (!stopped) refreshSnap();
+      }, 5000);
+      cleanup = function () {
+        clearInterval(snapTimer);
+        snap.onload = null;
+        snap.onerror = null;
+        snap.removeAttribute('src');
+      };
+      cameraPlayers.set(idx, stop);
+      return;
+    }
+
+    if (item.jenis === 'mjpeg') {
+      if (!isHttpsUrl(url)) {
+        fail('URL stream MJPEG tidak valid (harus https).');
+        return;
+      }
+      var mjpeg = document.createElement('img');
+      mjpeg.className = 'camera-embed';
+      mjpeg.alt = item.nama || 'Kamera publik';
+      mjpeg.referrerPolicy = 'no-referrer';
+      cameraMessage(stage, 'Menghubungkan siaran langsung MJPEG…', false);
+      mjpeg.onerror = function () {
+        failAndReset('Siaran langsung tidak tersedia saat ini. Coba lagi nanti atau buka halaman resmi.');
+      };
+      mjpeg.src = url;
+      stage.appendChild(mjpeg);
+      var mjpegTimer = setTimeout(function () {
+        if (stopped) return;
+        var status = stage.querySelector('.camera-status');
+        if (status && !status.classList.contains('is-error')) status.parentNode.removeChild(status);
+      }, 2500);
+      cleanup = function () {
+        clearTimeout(mjpegTimer);
+        mjpeg.onerror = null;
+        mjpeg.removeAttribute('src');
+      };
+      cameraPlayers.set(idx, stop);
+      return;
+    }
+
+    if (item.jenis === 'hls') {
+      if (!isHttpsUrl(url)) {
+        fail('URL stream HLS tidak valid (harus https).');
+        return;
+      }
+      var video = document.createElement('video');
+      video.className = 'camera-embed';
+      video.controls = true;
+      video.muted = true;
+      video.playsInline = true;
+      video.setAttribute('playsinline', '');
+      video.preload = 'metadata';
+      stage.appendChild(video);
+      var hlsStatus = cameraMessage(stage, 'Memuat siaran langsung HLS…', false);
+      var hls = null;
+      var netRetry = 0;
+      var mediaRetry = 0;
+      var safePlay = function () {
+        try {
+          var played = video.play();
+          if (played && typeof played.catch === 'function') played.catch(function () {});
+        } catch (err) {}
+      };
+      var showFail = function (text) {
+        if (stopped) return;
+        fail(text);
+        if (btn) btn.textContent = cameraPlayLabel(item);
+        stop();
+      };
+      var onVideoError = function () {
+        showFail('Siaran langsung tidak tersedia saat ini. Coba lagi nanti atau buka halaman resmi.');
+      };
+      cleanup = function () {
+        if (hls) {
+          try {
+            hls.destroy();
+          } catch (err) {}
+          hls = null;
+        }
+        video.removeEventListener('error', onVideoError);
+        try {
+          video.pause();
+        } catch (err) {}
+        video.removeAttribute('src');
+        try {
+          video.load();
+        } catch (err) {}
+      };
+      cameraPlayers.set(idx, stop);
+      loadHlsLib()
+        .then(function (Hls) {
+          if (stopped) return;
+          if (Hls && typeof Hls.isSupported === 'function' && Hls.isSupported()) {
+            hls = new Hls({ enableWorker: true });
+            hls.on(Hls.Events.MANIFEST_PARSED, function () {
+              if (stopped) return;
+              if (hlsStatus && hlsStatus.parentNode) hlsStatus.parentNode.removeChild(hlsStatus);
+              safePlay();
+            });
+            hls.on(Hls.Events.ERROR, function (ev, data) {
+              if (stopped || !data || !data.fatal) return;
+              if (data.type === Hls.ErrorTypes.NETWORK_ERROR && netRetry < 1) {
+                netRetry++;
+                hls.startLoad();
+                return;
+              }
+              if (data.type === Hls.ErrorTypes.MEDIA_ERROR && mediaRetry < 1) {
+                mediaRetry++;
+                hls.recoverMediaError();
+                return;
+              }
+              showFail(
+                'Siaran langsung tidak tersedia saat ini (stream mungkin sedang offline). Coba lagi nanti atau buka halaman resmi.'
+              );
+            });
+            hls.attachMedia(video);
+            hls.loadSource(url);
+          } else if (video.canPlayType && video.canPlayType('application/vnd.apple.mpegurl')) {
+            video.addEventListener('error', onVideoError);
+            video.addEventListener('loadedmetadata', function () {
+              if (hlsStatus && hlsStatus.parentNode) hlsStatus.parentNode.removeChild(hlsStatus);
+              safePlay();
+            });
+            video.src = url;
+          } else {
+            showFail('Browser ini belum mendukung pemutar HLS. Buka halaman resmi untuk menonton.');
+          }
+        })
+        .catch(function (err) {
+          if (stopped) return;
+          showFail((err && err.message ? err.message : 'Pustaka HLS gagal dimuat.') + ' Coba lagi.');
+        });
+      return;
+    }
+
+    fail('Jenis kamera tidak didukung.');
+  }
+
+  function toggleCameraPlayer(item, idx, stage, btn) {
+    var label = cameraPlayLabel(item);
+    if (cameraPlayers.has(idx)) {
+      stopCameraPlayer(idx);
+      stage.hidden = true;
+      stage.textContent = '';
+      btn.textContent = label;
+      return;
+    }
+    playCamera(item, idx, stage, btn);
+    if (cameraPlayers.has(idx)) btn.textContent = 'Hentikan';
+  }
+
+  function renderCameraChips(items) {
+    var box = $('cameraChips');
+    if (!box) return;
+    box.textContent = '';
+    var counts = {};
+    items.forEach(function (item) {
+      var area = item.area || 'Lainnya';
+      counts[area] = (counts[area] || 0) + 1;
+    });
+    if (cameraArea !== 'semua' && !counts[cameraArea]) cameraArea = 'semua';
+    var areas = Object.keys(counts);
+    var list = [{ id: 'semua', label: 'Semua', count: items.length }].concat(
+      areas.map(function (area) {
+        return { id: area, label: area, count: counts[area] };
+      })
+    );
+    list.forEach(function (entry) {
+      var chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = 'chip' + (cameraArea === entry.id ? ' active' : '');
+      chip.textContent = entry.label + ' (' + entry.count + ')';
+      chip.setAttribute('aria-pressed', String(cameraArea === entry.id));
+      chip.addEventListener('click', function () {
+        cameraArea = entry.id;
+        renderCameras();
+      });
+      box.appendChild(chip);
+    });
   }
 
   function openCameraDialog() {
@@ -1388,11 +1754,21 @@
     else dlg.setAttribute('open', '');
   }
 
+  function closeCameraDialog() {
+    stopAllCameraPlayers();
+    $('cameraList').textContent = '';
+    $('cameraDialog').close();
+  }
+
   function renderCameras() {
+    stopAllCameraPlayers();
     var list = $('cameraList');
     list.textContent = '';
     var items = (state.cameras && state.cameras.items) || [];
+    renderCameraChips(items);
+    var info = $('cameraInfo');
     if (!items.length) {
+      if (info) info.textContent = '';
       var p = document.createElement('p');
       p.className = 'hint';
       p.textContent =
@@ -1400,8 +1776,20 @@
       list.appendChild(p);
       return;
     }
-
+    if (info) {
+      info.textContent =
+        'Pilih wilayah, lalu tekan "Tonton siaran" untuk memuat stream (butuh internet). Hanya satu stream dimuat per tombol agar hemat data.';
+    }
+    var filtered = [];
     items.forEach(function (item, idx) {
+      if (cameraArea === 'semua' || (item.area || 'Lainnya') === cameraArea) {
+        filtered.push({ item: item, idx: idx });
+      }
+    });
+
+    filtered.forEach(function (entry) {
+      var item = entry.item;
+      var idx = entry.idx;
       var card = document.createElement('div');
       card.className = 'camera-item';
 
@@ -1411,50 +1799,49 @@
 
       var meta = document.createElement('p');
       meta.textContent =
-        (item.pengelola ? 'Pengelola: ' + item.pengelola : '') +
-        (item.izin ? (item.pengelola ? ' · ' : '') + item.izin : '');
+        (item.area ? item.area : '') +
+        (item.pengelola ? (item.area ? ' · ' : '') + 'Pengelola: ' + item.pengelola : '');
       if (meta.textContent) card.appendChild(meta);
 
-      if (item.jenis === 'youtube') {
-        var vid = youtubeId(item.url || '');
-        if (vid) {
-          var ifr = document.createElement('iframe');
-          ifr.className = 'camera-embed';
-          ifr.src = 'https://www.youtube-nocookie.com/embed/' + vid + '?rel=0';
-          ifr.loading = 'lazy';
-          ifr.allowFullscreen = true;
-          ifr.referrerPolicy = 'no-referrer';
-          ifr.title = item.nama || 'Kamera publik';
-          card.appendChild(ifr);
-        } else {
-          var bad = document.createElement('p');
-          bad.textContent = 'URL YouTube tidak valid (harus https).';
-          card.appendChild(bad);
-        }
-      } else if (item.jenis === 'gambar') {
-        if (isHttpsUrl(item.url || '')) {
-          var img = document.createElement('img');
-          img.className = 'camera-embed';
-          img.src = item.url;
-          img.alt = item.nama || 'Kamera publik';
-          img.loading = 'lazy';
-          img.referrerPolicy = 'no-referrer';
-          card.appendChild(img);
-        } else {
-          var bad2 = document.createElement('p');
-          bad2.textContent = 'URL gambar tidak valid (harus https).';
-          card.appendChild(bad2);
-        }
+      if (item.izin) {
+        var izin = document.createElement('p');
+        izin.className = 'camera-source';
+        izin.textContent = item.izin;
+        card.appendChild(izin);
       }
+      if (item.catatan) {
+        var note = document.createElement('p');
+        note.className = 'camera-note';
+        note.textContent = item.catatan;
+        card.appendChild(note);
+      }
+
+      var stage = document.createElement('div');
+      stage.className = 'camera-stage';
+      stage.hidden = true;
+      card.appendChild(stage);
 
       var actions = document.createElement('div');
       actions.className = 'actions';
+
+      if (isPlayableCamera(item)) {
+        var btnPlay = document.createElement('button');
+        btnPlay.type = 'button';
+        btnPlay.className = 'primary';
+        btnPlay.textContent = cameraPlayLabel(item);
+        btnPlay.addEventListener('click', function () {
+          toggleCameraPlayer(item, idx, stage, btnPlay);
+        });
+        actions.appendChild(btnPlay);
+      }
 
       if (typeof item.lat === 'number' && typeof item.lon === 'number') {
         var btnMap2 = document.createElement('button');
         btnMap2.type = 'button';
         btnMap2.textContent = 'Lihat di peta';
         btnMap2.addEventListener('click', function () {
+          stopAllCameraPlayers();
+          $('cameraList').textContent = '';
           $('cameraDialog').close();
           map.flyTo({
             center: [item.lon, item.lat],
@@ -1512,7 +1899,11 @@
     runAction('dialog', { button: $('btnCamera') }, function () { openCameraDialog(); });
   });
   $('cameraClose').addEventListener('click', function () {
-    $('cameraDialog').close();
+    closeCameraDialog();
+  });
+  $('cameraDialog').addEventListener('close', function () {
+    stopAllCameraPlayers();
+    $('cameraList').textContent = '';
   });
   $('layerTerrain').addEventListener('change', function (event) {
     var checked = event.target.checked;
@@ -1619,6 +2010,10 @@
   $('layerBatas').addEventListener('change', function (event) {
     state.overlays.batas = event.target.checked;
     applyOverlayVisibility();
+  });
+  $('layerKamera').addEventListener('change', function (event) {
+    state.overlays.kamera = event.target.checked;
+    applyCameraVisibility();
   });
 
   $('resetFilter').addEventListener('click', function () {

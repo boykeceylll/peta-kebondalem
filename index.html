@@ -125,7 +125,10 @@
   <dialog id="cameraDialog" class="dialog" aria-labelledby="cameraTitle">
     <h2 id="cameraTitle">Kamera publik resmi</h2>
     <p class="hint" style="margin-top:0;">Hanya kamera milik desa/instansi yang resmi dipublikasikan dan diizinkan. Tidak untuk CCTV pribadi, stream yang dibobol, atau memantau orang.</p>
+    <div class="chips" id="cameraChips" role="group" aria-label="Filter wilayah kamera"></div>
+    <p class="hint" id="cameraInfo" role="status"></p>
     <div id="cameraList"></div>
+    <p class="hint" id="cameraSource">Sumber resmi: <a href="https://cctv.kendalkab.go.id/" target="_blank" rel="noopener">Dashboard CCTV Kab. Kendal</a> dan <a href="https://pantausemar.semarangkota.go.id/" target="_blank" rel="noopener">Pantau Semar Kota Semarang</a>. Stream bisa sedang offline; tautan halaman resmi tetap tersedia di tiap kamera.</p>
     <div class="dialog-actions">
       <button type="button" id="cameraClose">Tutup</button>
     </div>
@@ -149,6 +152,7 @@
         <label><input type="checkbox" id="layerSungai" checked> Sungai</label>
         <label><input type="checkbox" id="layerJalan" checked> Jalan utama</label>
         <label><input type="checkbox" id="layerBatas" checked> Lingkaran perkiraan 1 km</label>
+        <label><input type="checkbox" id="layerKamera" checked> Kamera publik resmi</label>
         <label><input type="checkbox" id="layerTerrain"> Terrain bukit (3D)</label>
       </div>
     </div>

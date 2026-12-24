@@ -663,6 +663,35 @@ img.camera-embed {
   color: var(--text);
   text-decoration: none;
 }
+.camera-item .actions button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+  font-weight: 600;
+}
+.camera-item .camera-source,
+.camera-item .camera-note {
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+.camera-item .camera-note { font-style: italic; }
+.camera-stage { margin-top: 8px; }
+.camera-stage .camera-embed { margin-top: 0; }
+.camera-status {
+  margin: 6px 0 0;
+  padding: 7px 9px;
+  border-radius: 8px;
+  background: #eef5fd;
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+.camera-stage .camera-status:first-child { margin-top: 0; margin-bottom: 6px; }
+.camera-status.is-error {
+  background: #fdecec;
+  border: 1px solid #f2b8b8;
+  color: #8a1c1c;
+}
 
 footer {
   color: var(--muted);
