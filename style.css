@@ -114,10 +114,19 @@ a.emergency {
 
 .chips {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 6px;
   margin-top: 10px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  padding: 2px 2px 4px;
+  scroll-snap-type: x proximity;
 }
+
+.chips::-webkit-scrollbar { display: none; }
 
 .chip {
   display: inline-flex;
@@ -130,6 +139,9 @@ a.emergency {
   font-size: 13px;
   cursor: pointer;
   user-select: none;
+  flex: 0 0 auto;
+  white-space: nowrap;
+  scroll-snap-align: start;
 }
 
 .chip.active {

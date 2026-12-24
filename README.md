@@ -34,6 +34,7 @@ mode lapangan.
    Mode lapangan memperbesar font/tombol dan bilah bawah.
 7. Fitur sebelumnya: pencarian, filter kategori, urutan, penanda berwarna,
    tombol darurat, tautan rute ke OpenStreetMap, tampilan 3D bangunan.
+   Chip kategori tampil dalam satu baris dan digeser horizontal (swipe).
 8. **Terrain bukit 3D**: checkbox "Terrain bukit (3D)" menambahkan DEM gratis
    (AWS Terrain Tiles, encoding terrarium, tanpa API key), hillshade, dan
    `map.setTerrain` (pengangkatan 1,5×); otomatis menyalakan mode 3D.
