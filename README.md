@@ -64,6 +64,12 @@ python -m http.server 8080 --bind 127.0.0.1
 
 Gunakan `localhost`/HTTPS agar geolocation dan service worker (PWA) aktif.
 
+Jika **Terdekat** gagal mengambil lokasi: pastikan situs dibuka lewat `https://`
+(atau `localhost`), izin Lokasi untuk situs diizinkan di browser, dan GPS/Lokasi
+HP aktif. Aplikasi mencoba GPS presisi tinggi (12 detik) lalu fallback ke
+perkiraan lokasi jaringan; pesan kegagalan ditampilkan sesuai kode error
+(izin ditolak / lokasi tidak tersedia / waktu habis).
+
 ## Konfigurasi (`config.js`)
 
 ```js
@@ -121,7 +127,7 @@ Bawaan file berisi `items: []` (belum ada kamera). Contoh format item:
 - `manifest.webmanifest` + `icons/icon-{180,192,512}.png` (dibuat dengan
   `python skrip/buat-ikon.py`).
 - `sw.js` menyimpan app shell & semua data ke cache `peta-kebondalem-v<N>`
-  (saat ini `peta-kebondalem-v18`).
+  (saat ini `peta-kebondalem-v19`).
 - `data/*.json` (fasilitas, kamera) dilayani **network-first**: coba jaringan
   dulu agar data terbaru dipakai, lalu simpan ke cache; bila offline/gagal,
   pakai salinan cache. Aset app shell lainnya tetap cache-first.

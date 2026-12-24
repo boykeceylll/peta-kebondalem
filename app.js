@@ -100,7 +100,7 @@
   // aria-busy, live status, timeout, durasi minimum, dan cleanup.
   var ACTIONS = {
     route: { pattern: 'progress', label: 'Menghitung rute…', timeout: 20000, min: 350 },
-    locate: { pattern: 'pulse', label: 'Mengambil lokasi…', timeout: 13000, min: 300 },
+    locate: { pattern: 'pulse', label: 'Mengambil lokasi…', timeout: 30000, min: 300 },
     map: { pattern: 'map', label: 'Memperbarui peta…', timeout: 15000, min: 250 },
     terrain: { pattern: 'map', label: 'Menyiapkan terrain…', timeout: 15000, min: 250 },
     filter: { pattern: 'skeleton', label: 'Memperbarui daftar…', timeout: 3000, min: 120 },
@@ -1087,58 +1087,92 @@
     else dlg.removeAttribute('open');
   }
 
+  function geoErrorMessage(err) {
+    var code = err && err.code;
+    if (code === 1) {
+      return 'Izin lokasi ditolak. Buka ikon kunci/info situs di bilah alamat browser, izinkan Lokasi, lalu tekan Terdekat lagi.';
+    }
+    if (code === 2) {
+      return 'Lokasi tidak tersedia. Pastikan GPS/Lokasi HP aktif dan coba lagi di area terbuka.';
+    }
+    if (code === 3) {
+      return 'Pencarian lokasi terlalu lama. Pastikan GPS/Lokasi HP aktif lalu coba lagi.';
+    }
+    return (
+      'Lokasi tidak bisa diambil' +
+      (err && err.message ? ': ' + err.message : '') +
+      '. Pastikan GPS/Lokasi HP aktif dan izin lokasi diizinkan.'
+    );
+  }
+
+  function getPosition(opts) {
+    return new Promise(function (resolve, reject) {
+      navigator.geolocation.getCurrentPosition(resolve, reject, opts);
+    });
+  }
+
   function locate() {
-    var trigger = document.activeElement;
     return runAction('locate', {
-      button: trigger && trigger.tagName === 'BUTTON' ? trigger : null,
+      button: $('fieldNear'),
       status: true,
       pulse: true,
       onError: function (err) { setLocStatus(err.message || 'Lokasi gagal diambil.'); }
     }, function () {
-    return new Promise(function (resolve, reject) {
-    if (!('geolocation' in navigator)) {
-      reject(new Error('Browser ini tidak mendukung deteksi lokasi.'));
-      return;
-    }
-    setLocStatus('Mencari lokasi Anda…');
-    navigator.geolocation.getCurrentPosition(
-      function (position) {
-        var lat = position.coords.latitude;
-        var lon = position.coords.longitude;
-        state.userPos = [lat, lon];
-        if (userMarker) userMarker.remove();
-        var el = document.createElement('div');
-        el.className = 'marker-user';
-        userMarker = new maplibregl.Marker({ element: el, anchor: 'center' })
-          .setLngLat([lon, lat])
-          .setPopup(
-            new maplibregl.Popup({ offset: 14 }).setHTML(
-              '<h3>Lokasi Anda</h3><p>Perkiraan akurasi ± ' + Math.round(position.coords.accuracy || 0) + ' m</p>'
-            )
-          )
-          .addTo(map);
-        map.flyTo({ center: [lon, lat], zoom: 16, duration: 800, essential: true });
-        state.markers.forEach(function (marker, id) {
-          var item = state.byId.get(id);
-          var popup = marker.getPopup();
-          if (item && popup) popup.setHTML(popupHtml(item));
-        });
-        $('sort').options[0].textContent = 'Terdekat dari lokasi Anda';
-        var d = haversineM([lat, lon], DEFAULT_CENTER);
-        setLocStatus(
-          'Lokasi Anda terdeteksi (akurasi ± ' + Math.round(position.coords.accuracy || 0) + ' m), sekitar ' +
-          (d >= 1000 ? (d / 1000).toFixed(1).replace('.', ',') + ' km' : Math.round(d) + ' m') +
-          ' dari pusat Kebondalem. Daftar diurutkan dari lokasi Anda.'
+      var host = (window.location && window.location.hostname) || '';
+      var isLocal = host === 'localhost' || host === '::1' || /^127\./.test(host);
+      var secure =
+        window.isSecureContext === true ||
+        (window.location && window.location.protocol === 'https:') ||
+        isLocal;
+      if (!secure) {
+        return Promise.reject(
+          new Error('Lokasi hanya bisa diakses lewat HTTPS atau localhost. Buka situs dari alamat https://...')
         );
-        render();
-        resolve(true);
-      },
-      function (err) {
-        reject(new Error('Lokasi tidak bisa diambil: ' + (err.message || 'izin ditolak') + '.'));
-      },
-      { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 }
-    );
-    });
+      }
+      if (!('geolocation' in navigator)) {
+        return Promise.reject(new Error('Browser ini tidak mendukung deteksi lokasi.'));
+      }
+      setLocStatus('Meminta izin & mencari lokasi terkini…');
+      return getPosition({ enableHighAccuracy: true, timeout: 12000, maximumAge: 0 })
+        .catch(function (firstErr) {
+          if (firstErr && firstErr.code === 1) throw firstErr;
+          setLocStatus('GPS presisi tinggi belum terkunci, mencoba perkiraan lokasi jaringan…');
+          return getPosition({ enableHighAccuracy: false, timeout: 12000, maximumAge: 60000 });
+        })
+        .then(function (position) {
+          var lat = position.coords.latitude;
+          var lon = position.coords.longitude;
+          state.userPos = [lat, lon];
+          if (userMarker) userMarker.remove();
+          var el = document.createElement('div');
+          el.className = 'marker-user';
+          userMarker = new maplibregl.Marker({ element: el, anchor: 'center' })
+            .setLngLat([lon, lat])
+            .setPopup(
+              new maplibregl.Popup({ offset: 14 }).setHTML(
+                '<h3>Lokasi Anda</h3><p>Perkiraan akurasi ± ' + Math.round(position.coords.accuracy || 0) + ' m</p>'
+              )
+            )
+            .addTo(map);
+          map.flyTo({ center: [lon, lat], zoom: 16, duration: 800, essential: true });
+          state.markers.forEach(function (marker, id) {
+            var item = state.byId.get(id);
+            var popup = marker.getPopup();
+            if (item && popup) popup.setHTML(popupHtml(item));
+          });
+          $('sort').options[0].textContent = 'Terdekat dari lokasi Anda';
+          var d = haversineM([lat, lon], DEFAULT_CENTER);
+          setLocStatus(
+            'Lokasi Anda terdeteksi (akurasi ± ' + Math.round(position.coords.accuracy || 0) + ' m), sekitar ' +
+            (d >= 1000 ? (d / 1000).toFixed(1).replace('.', ',') + ' km' : Math.round(d) + ' m') +
+            ' dari pusat Kebondalem. Daftar diurutkan dari lokasi Anda.'
+          );
+          render();
+          return true;
+        })
+        .catch(function (err) {
+          throw new Error(geoErrorMessage(err));
+        });
     });
   }
 
