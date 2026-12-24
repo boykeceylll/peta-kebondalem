@@ -3,7 +3,7 @@
  * Tile peta, style, dan rute (domain lain) tetap diambil dari internet.
  */
 const CACHE_PREFIX = 'peta-kebondalem-';
-const CACHE_VERSION = CACHE_PREFIX + 'v22';
+const CACHE_VERSION = CACHE_PREFIX + 'v23';
 const ASSETS = [
   './index.html',
   './style.css',

@@ -108,8 +108,9 @@ Saat ini terdaftar **81 kamera** dari dua sumber resmi (periksa juga
 `meta.sumber` di file JSON):
 - **Kab. Kendal** (6): Dashboard CCTV Kabupaten Kendal —
   <https://cctv.kendalkab.go.id/> (4 siaran MJPEG/snapshot aktif; 2 kamera
-  tanpa nama lokasi). Koordinat Cepiring/Purin adalah perkiraan kawasan dari
-  OpenStreetMap, bukan titik kamera presisi.
+  tanpa nama lokasi). Koordinat Cepiring adalah perkiraan kawasan dari
+  OpenStreetMap; kamera Purin ditempatkan di persimpangan lampu merah Simpang
+  Tiga Purin dekat Tirto Arum dan SMK Kendal (bukan titik tiang kamera presisi).
 - **Kota Semarang** (75 stream di 68 titik): Pantau Semar —
   <https://pantausemar.semarangkota.go.id/> (Dishub/Diskominfo/DPU Kota
   Semarang). Alamat stream HLS dapat berubah; perbarui dengan
@@ -157,7 +158,7 @@ Contoh format item:
 - `manifest.webmanifest` + `icons/icon-{180,192,512}.png` (dibuat dengan
   `python skrip/buat-ikon.py`).
 - `sw.js` menyimpan app shell & semua data ke cache `peta-kebondalem-v<N>`
-  (saat ini `peta-kebondalem-v22`).
+  (saat ini `peta-kebondalem-v23`).
 - `data/*.json` (fasilitas, kamera) dilayani **network-first**: coba jaringan
   dulu agar data terbaru dipakai, lalu simpan ke cache; bila offline/gagal,
   pakai salinan cache. Aset app shell lainnya tetap cache-first.
