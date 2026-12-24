@@ -24,6 +24,7 @@
         <button id="btnMore" type="button" aria-haspopup="dialog" aria-controls="moreSheet">Lainnya</button>
       </div>
       <p class="hint status-note" id="locNote" role="status" aria-live="polite" hidden></p>
+      <p id="actionLive" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></p>
       <p class="hint" id="offlineNote" hidden>Anda sedang offline: daftar &amp; data tetap tersedia dari cache; peta, tile, dan rute butuh internet.</p>
     </div>
 
@@ -33,6 +34,11 @@
         <button type="button" id="btnInfo" class="map-tool" aria-haspopup="dialog" aria-controls="infoDialog">Info</button>
       </div>
       <div id="map" role="application" aria-label="Peta fasilitas umum Kebondalem"></div>
+      <div id="mapLoading" class="map-loading" role="status" aria-live="polite" aria-hidden="true" hidden>
+        <span class="loading-spinner" aria-hidden="true"></span>
+        <span class="map-loading-label">Memperbarui peta…</span>
+        <span class="loading-progress" aria-hidden="true"><i></i></span>
+      </div>
       <div id="routeBox" class="route-box" hidden></div>
     </div>
 
@@ -182,6 +188,7 @@
 
   <script src="vendor/maplibre/maplibre-gl.js"></script>
   <script src="config.js"></script>
-  <script src="app.js"></script>
+  <script src="motion.js"></script>
+<script src="app.js"></script>
 </body>
 </html>

@@ -18,6 +18,7 @@ const FILES = [
   'index.html',
   'style.css',
   'app.js',
+  'motion.js',
   'config.js',
   'manifest.webmanifest',
   'sw.js',

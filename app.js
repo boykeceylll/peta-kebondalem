@@ -93,6 +93,133 @@
     return document.getElementById(id);
   };
 
+  // ---------- Arsitektur interaksi terpusat ----------
+  // Registry mendeskripsikan pola tiap aksi; runAction menangani lock,
+  // aria-busy, live status, timeout, durasi minimum, dan cleanup.
+  var ACTIONS = {
+    route: { pattern: 'progress', label: 'Menghitung rute…', timeout: 20000, min: 350 },
+    locate: { pattern: 'pulse', label: 'Mengambil lokasi…', timeout: 13000, min: 300 },
+    map: { pattern: 'map', label: 'Memperbarui peta…', timeout: 15000, min: 250 },
+    terrain: { pattern: 'map', label: 'Menyiapkan terrain…', timeout: 15000, min: 250 },
+    filter: { pattern: 'skeleton', label: 'Memperbarui daftar…', timeout: 3000, min: 120 },
+    dialog: { pattern: 'spinner', label: 'Menyiapkan…', timeout: 3000, min: 180 },
+    copy: { pattern: 'success', label: 'Menyalin laporan…', timeout: 4000, min: 180 }
+  };
+  var activeActions = {};
+  var reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function actionStatus(message) {
+    var live = $('actionLive');
+    if (live) live.textContent = message || '';
+  }
+
+  function setButtonBusy(button, busy, label) {
+    if (button && window.PKMotion) {
+      PKMotion.morph(button, function () { applyBusy(button, busy, label); });
+    } else applyBusy(button, busy, label);
+  }
+
+  function applyBusy(button, busy, label) {
+    if (!button) return;
+    if (busy) {
+      if (!button.dataset.idleLabel) button.dataset.idleLabel = button.textContent;
+      button.disabled = true;
+      button.setAttribute('aria-busy', 'true');
+      button.classList.add('is-loading');
+      button.textContent = label || button.dataset.idleLabel;
+    } else {
+      button.disabled = false;
+      button.removeAttribute('aria-busy');
+      button.classList.remove('is-loading');
+      if (button.dataset.idleLabel) button.textContent = button.dataset.idleLabel;
+      delete button.dataset.idleLabel;
+    }
+  }
+
+  function runAction(name, options, task) {
+    var spec = ACTIONS[name] || ACTIONS.dialog;
+    var key = options && options.key ? options.key : name;
+    if (activeActions[key]) return activeActions[key].promise;
+    var button = options && options.button;
+    var mapBusy = spec.pattern === 'map';
+    var started = Date.now();
+    var controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    var overlay = $('mapLoading');
+    var list = $('list');
+    var timer;
+    var stageTimer;
+    var lockedControls = [];
+    if (button) setButtonBusy(button, true, spec.label);
+    if (mapBusy) {
+      ['basemap', 'layerSungai', 'layerJalan', 'layerBatas', 'layerTerrain'].forEach(function (id) {
+        var control = $(id);
+        if (control) {
+          lockedControls.push({ element: control, disabled: control.disabled });
+          control.disabled = true;
+        }
+      });
+    }
+    if (name === 'locate' || name === 'route') {
+      var stages = name === 'locate'
+        ? ['Meminta izin lokasi…', 'Menunggu koordinat GPS…', 'Menyiapkan urutan fasilitas…']
+        : ['Menghubungi layanan rute…', 'Menyusun jalur kendaraan…', 'Menyiapkan garis rute di peta…'];
+      var stageIndex = 0;
+      stageTimer = setInterval(function () {
+        stageIndex = Math.min(stageIndex + 1, stages.length - 1);
+        if (options && options.status) actionStatus(stages[stageIndex]);
+        if (name === 'route' && $('routeBox').classList.contains('route-loading')) {
+          var label = $('routeBox').querySelector('span');
+          if (label) label.textContent = stages[stageIndex];
+        }
+      }, 3500);
+    }
+    if (mapBusy && overlay) {
+      overlay.hidden = false;
+      overlay.className = 'map-loading map-loading-' + spec.pattern;
+      overlay.setAttribute('aria-hidden', 'false');
+      overlay.querySelector('.map-loading-label').textContent = spec.label;
+    }
+    if (spec.pattern === 'skeleton' && list) list.classList.add('list-loading');
+    if (options && options.status) actionStatus(spec.label);
+    if (options && options.pulse) $('fieldNear').classList.add('is-pulsing');
+
+    var timeoutPromise = new Promise(function (_, reject) {
+      timer = setTimeout(function () {
+        if (controller) controller.abort();
+        reject(new Error('Waktu proses habis. Silakan coba lagi.'));
+      }, spec.timeout);
+    });
+    var taskPromise = Promise.resolve().then(function () {
+      return task(controller ? controller.signal : null);
+    });
+    var promise = Promise.race([taskPromise, timeoutPromise]).then(function (value) {
+      return new Promise(function (resolve) {
+        var wait = Math.max(0, spec.min - (Date.now() - started));
+        setTimeout(function () { resolve(value); }, reducedMotion ? 0 : wait);
+      });
+    }).catch(function (err) {
+      if (options && options.onError) options.onError(err);
+      else actionStatus((err && err.message) || 'Proses gagal. Coba lagi.');
+      return null;
+    }).then(function (value) {
+      clearTimeout(timer);
+      clearInterval(stageTimer);
+      lockedControls.forEach(function (entry) { entry.element.disabled = entry.disabled; });
+      if (button) setButtonBusy(button, false);
+      if (mapBusy && overlay) {
+        overlay.hidden = true;
+        overlay.setAttribute('aria-hidden', 'true');
+      }
+      if (list) list.classList.remove('list-loading');
+      if (options && options.pulse) $('fieldNear').classList.remove('is-pulsing');
+      if (options && options.status) actionStatus('');
+      delete activeActions[key];
+      return value;
+    });
+    activeActions[key] = { promise: promise, controller: controller };
+    return promise;
+  }
+
   function esc(value) {
     return String(value == null ? '' : value)
       .replace(/&/g, '&amp;')
@@ -451,8 +578,20 @@
     state.basemap = name;
     $('basemap').value = name;
     var style = typeof STYLES[name] === 'string' ? STYLES[name] : JSON.parse(JSON.stringify(STYLES[name]));
-    styleReady = false;
-    map.setStyle(style, { diff: false });
+    runAction('map', { key: 'map-style' }, function () {
+      styleReady = false;
+      return new Promise(function (resolve, reject) {
+        var settled = false;
+        var done = function () {
+          if (settled) return;
+          settled = true;
+          map.off('style.load', done);
+          resolve(true);
+        };
+        map.once('style.load', done);
+        map.setStyle(style, { diff: false });
+      });
+    });
   }
 
   function set3D(on) {
@@ -482,6 +621,12 @@
   // ---------- Rute (OSRM) ----------
 
   function showRouteBox(text) {
+    if (!window.PKMotion) return fillRouteBox(text);
+    PKMotion.morph($('routeBox'), function () { fillRouteBox(text); });
+    PKMotion.roll($('routeBox').querySelector('span'), 'route');
+  }
+
+  function fillRouteBox(text) {
     var box = $('routeBox');
     box.textContent = '';
     var span = document.createElement('span');
@@ -489,18 +634,26 @@
     box.appendChild(span);
     var btn = document.createElement('button');
     btn.type = 'button';
-    btn.textContent = 'Hapus rute';
-    btn.addEventListener('click', clearRoute);
+    btn.textContent = text.indexOf('Menghitung rute') === 0 ? 'Batalkan' : 'Hapus rute';
+    btn.addEventListener('click', function () {
+      if (text.indexOf('Menghitung rute') === 0 && activeActions.route && activeActions.route.controller) {
+        activeActions.route.controller.abort();
+        showRouteBox('Perhitungan rute dibatalkan.');
+        $('routeBox').classList.remove('route-loading');
+      } else clearRoute();
+    });
     box.appendChild(btn);
     box.hidden = false;
   }
 
   function clearRoute() {
+    if (activeActions.route && activeActions.route.controller) activeActions.route.controller.abort();
     state.route = null;
     if (map.getSource('rute')) {
       map.getSource('rute').setData({ type: 'FeatureCollection', features: [] });
     }
     var box = $('routeBox');
+    if (window.PKMotion) PKMotion.leave(box);
     box.textContent = '';
     box.hidden = true;
   }
@@ -520,9 +673,19 @@
       item.lat +
       '?overview=full&geometries=geojson&alternatives=false&steps=false';
 
+    var routeButton = document.activeElement;
     showRouteBox('Menghitung rute ke ' + item.nama + '…');
-    fetch(url)
-      .then(function (res) {
+    $('routeBox').classList.add('route-loading');
+    runAction('route', {
+      key: 'route',
+      button: routeButton && routeButton.tagName === 'BUTTON' ? routeButton : null,
+      onError: function (err) {
+        $('routeBox').classList.remove('route-loading');
+        if (err && err.name === 'AbortError') return;
+        showRouteBox('Gagal menghitung rute ke ' + item.nama + ': ' + (err.message || err) + '. Coba lagi saat online.');
+      }
+    }, function (signal) {
+      return fetch(url, { signal: signal }).then(function (res) {
         if (!res.ok) throw new Error('HTTP ' + res.status);
         return res.json();
       })
@@ -554,6 +717,7 @@
           text += ' · tekan "Terdekat" di bilah bawah untuk rute dari posisi Anda';
         }
         showRouteBox(text);
+        $('routeBox').classList.remove('route-loading');
 
         var coords = route.geometry.coordinates;
         var bounds = new maplibregl.LngLatBounds(coords[0], coords[0]);
@@ -568,16 +732,10 @@
           bearing: state.is3D ? -20 : 0,
         });
         $('map').scrollIntoView({ behavior: 'smooth', block: 'center' });
-      })
-      .catch(function (err) {
-        showRouteBox(
-          'Gagal menghitung rute ke ' +
-            item.nama +
-            ': ' +
-            (err.message || err) +
-            '. Coba lagi saat online.'
-        );
+      }).catch(function (err) {
+        throw err;
       });
+    });
   }
 
   // ---------- Penanda & daftar fasilitas ----------
@@ -645,6 +803,7 @@
 
   function renderChips() {
     var box = $('chips');
+    var before = window.PKMotion && PKMotion.chipsBefore();
     box.textContent = '';
 
     var allActive = state.data.kategori.every(function (k) {
@@ -656,9 +815,11 @@
     allChip.className = 'chip' + (allActive ? ' active' : '');
     allChip.textContent = 'Semua (' + state.data.items.length + ')';
     allChip.addEventListener('click', function () {
-      state.active = new Set(allCategoryIds());
-      renderChips();
-      render();
+      runAction('filter', {}, function () {
+        state.active = new Set(allCategoryIds());
+        renderChips();
+        render();
+      });
     });
     box.appendChild(allChip);
 
@@ -676,15 +837,19 @@
       chip.appendChild(document.createTextNode(cat.label + ' (' + count + ')'));
       chip.addEventListener('click', function () {
         // Pilihan tunggal: ketuk chip = hanya kategori itu yang tampil.
-        state.active = new Set([cat.id]);
-        renderChips();
-        render();
+        runAction('filter', {}, function () {
+          state.active = new Set([cat.id]);
+          renderChips();
+          render();
+        });
       });
       box.appendChild(chip);
     });
+    if (before) PKMotion.chipsAfter(before);
   }
 
   function focusItem(item) {
+    if (window.PKMotion) PKMotion.toMap(document.activeElement);
     var marker = state.markers.get(item.id);
     if (marker && !marker._labOnMap) {
       marker.addTo(map);
@@ -707,6 +872,7 @@
 
   function renderList(items) {
     var list = $('list');
+    var before = window.PKMotion && PKMotion.listBefore();
     list.textContent = '';
     if (!items.length) {
       var empty = document.createElement('p');
@@ -714,6 +880,7 @@
       empty.textContent = 'Tidak ada fasilitas yang cocok.';
       empty.style.gridColumn = '1 / -1';
       list.appendChild(empty);
+      if (before) PKMotion.listAfter(before);
       return;
     }
 
@@ -796,6 +963,7 @@
       card.appendChild(actions);
       list.appendChild(card);
     });
+    if (before) PKMotion.listAfter(before);
   }
 
   function render() {
@@ -806,6 +974,7 @@
     var mode = state.userPos ? 'diurutkan dari lokasi Anda' : 'diurutkan dari pusat Kebondalem';
     var q = state.q.trim() ? ' · pencarian "' + state.q.trim() + '"' : '';
     $('info').textContent = items.length + ' dari ' + state.data.items.length + ' fasilitas ditampilkan · ' + mode + q;
+    if (window.PKMotion) PKMotion.roll($('info'), 'info');
   }
 
   function updateFooter() {
@@ -845,8 +1014,16 @@
   }
 
   function locate() {
+    var trigger = document.activeElement;
+    return runAction('locate', {
+      button: trigger && trigger.tagName === 'BUTTON' ? trigger : null,
+      status: true,
+      pulse: true,
+      onError: function (err) { setLocStatus(err.message || 'Lokasi gagal diambil.'); }
+    }, function () {
+    return new Promise(function (resolve, reject) {
     if (!('geolocation' in navigator)) {
-      setLocStatus('Browser ini tidak mendukung deteksi lokasi.');
+      reject(new Error('Browser ini tidak mendukung deteksi lokasi.'));
       return;
     }
     setLocStatus('Mencari lokasi Anda…');
@@ -880,12 +1057,15 @@
           ' dari pusat Kebondalem. Daftar diurutkan dari lokasi Anda.'
         );
         render();
+        resolve(true);
       },
       function (err) {
-        setLocStatus('Lokasi tidak bisa diambil: ' + (err.message || 'izin ditolak') + '.');
+        reject(new Error('Lokasi tidak bisa diambil: ' + (err.message || 'izin ditolak') + '.'));
       },
       { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 }
     );
+    });
+    });
   }
 
   // ---------- Mode lapangan ----------
@@ -1179,14 +1359,22 @@
   $('btnField').addEventListener('click', function () {
     applyFieldMode(!document.body.classList.contains('field-mode'));
   });
-  $('btnContrib').addEventListener('click', openingContrib);
-  $('btnCamera').addEventListener('click', openCameraDialog);
+  $('btnContrib').addEventListener('click', function () {
+    runAction('dialog', { button: $('btnContrib') }, function () { openingContrib(); });
+  });
+  $('btnCamera').addEventListener('click', function () {
+    runAction('dialog', { button: $('btnCamera') }, function () { openCameraDialog(); });
+  });
   $('cameraClose').addEventListener('click', function () {
     $('cameraDialog').close();
   });
   $('layerTerrain').addEventListener('change', function (event) {
-    if (event.target.checked) enableTerrain();
-    else disableTerrain();
+    var checked = event.target.checked;
+    runAction('terrain', { key: 'terrain' }, function () {
+      if (checked) enableTerrain();
+      else disableTerrain();
+      return true;
+    });
   });
   $('cAmbil').addEventListener('click', function () {
     var c = map.getCenter();
@@ -1202,23 +1390,24 @@
   $('contribCopy').addEventListener('click', function () {
     var ta = $('contribText');
     var btn = $('contribCopy');
-    var done = function () {
-      btn.textContent = 'Tersalin!';
-      setTimeout(function () {
-        btn.textContent = 'Salin laporan';
-      }, 1500);
-    };
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(ta.value).then(done).catch(function () {
+    runAction('copy', { button: btn, status: true, onError: function (err) { actionStatus(err.message); } }, function () {
+      var copyPromise;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        copyPromise = navigator.clipboard.writeText(ta.value).catch(function () {
+          ta.select();
+          if (!document.execCommand('copy')) throw new Error('Gagal menyalin. Pilih teks secara manual.');
+        });
+      } else {
         ta.select();
-        document.execCommand('copy');
-        done();
+        if (!document.execCommand('copy')) throw new Error('Gagal menyalin. Pilih teks secara manual.');
+        copyPromise = Promise.resolve();
+      }
+      return copyPromise.then(function () {
+        btn.textContent = 'Tersalin!';
+        setTimeout(function () { if (btn.isConnected) btn.textContent = 'Salin laporan'; }, 1500);
+        actionStatus('Laporan berhasil disalin.');
       });
-    } else {
-      ta.select();
-      document.execCommand('copy');
-      done();
-    }
+    });
   });
   $('contribForm').addEventListener('submit', function (event) {
     event.preventDefault();
@@ -1275,11 +1464,11 @@
 
   $('search').addEventListener('input', function (event) {
     state.q = event.target.value;
-    render();
+    runAction('filter', {}, function () { render(); });
   });
   $('sort').addEventListener('change', function (event) {
     state.sort = event.target.value;
-    render();
+    runAction('filter', {}, function () { render(); });
   });
 
   function updateOnline() {

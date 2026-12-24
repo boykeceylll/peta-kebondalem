@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Buat ZIP bersih proyek untuk analisis (mis. di Claude) atau arsip.
+"""Buat ZIP bersih proyek untuk analisis (mis. Claude/ChatGPT) atau arsip.
 
 Tidak menyertakan .git, backup *.bak-*, dist/, rilis/, __pycache__, atau ZIP lain.
 
 Pemakaian:
   python skrip/buat-paket.py
-  python skrip/buat-paket.py --out ~/storage/downloads/peta-kebondalem-analisis-claude.zip
+  python skrip/buat-paket.py --out ~/storage/downloads/peta-kebondalem-untuk-chatgpt.zip
 """
 import argparse
 import zipfile
@@ -19,6 +19,7 @@ ROOT_FILES = [
     "index.html",
     "style.css",
     "app.js",
+    "motion.js",
     "config.js",
     "manifest.webmanifest",
     "sw.js",
@@ -29,6 +30,7 @@ ROOT_FILES = [
     ".gitignore",
     "README.md",
     "CATATAN-ANALISIS.md",
+    "CATATAN-CHATGPT.md",
 ]
 DIRS = ["data", "icons", "vendor/maplibre", "skrip", ".github"]
 LEWATI_BAGIAN = {".git", "dist", "rilis", "__pycache__", "node_modules"}

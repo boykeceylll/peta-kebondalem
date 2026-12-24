@@ -650,3 +650,72 @@ footer a { color: var(--accent); }
 
   body.field-mode .topbar button { flex: 1 1 100%; }
 }
+
+
+/* ---------- Sistem feedback interaksi ---------- */
+.sr-only {
+  position: absolute !important;
+  width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}
+button:disabled { cursor: wait; opacity: .68; }
+button.is-loading { position: relative; }
+button.is-loading::before {
+  content: ""; display: inline-block; width: 12px; height: 12px;
+  margin-right: 7px; vertical-align: -1px; border: 2px solid currentColor;
+  border-right-color: transparent; border-radius: 50%;
+  animation: loading-spin .7s linear infinite;
+}
+.map-card { position: relative; }
+.map-loading {
+  position: absolute; z-index: 20; top: 48px; left: 16px; right: 16px;
+  display: flex; align-items: center; gap: 9px; padding: 9px 11px;
+  border: 1px solid #c6d9ee; border-radius: 9px;
+  background: rgba(255,255,255,.96); box-shadow: 0 3px 14px rgba(20,40,60,.12);
+  color: var(--text); font-size: 13px; pointer-events: none;
+}
+.map-loading[hidden] { display: none; }
+.loading-spinner {
+  width: 15px; height: 15px; flex: none; border: 2px solid #c9d8e8;
+  border-top-color: var(--accent); border-radius: 50%;
+  animation: loading-spin .7s linear infinite;
+}
+.loading-progress {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 2px;
+  overflow: hidden; background: #e7eff8; border-radius: 0 0 9px 9px;
+}
+.loading-progress i {
+  display: block; width: 35%; height: 100%; background: var(--accent);
+  animation: loading-progress 1.25s ease-in-out infinite;
+}
+.route-box.route-loading { position: relative; overflow: hidden; }
+.route-box.route-loading::after {
+  content: ""; position: absolute; left: 0; bottom: 0; height: 3px; width: 35%;
+  background: var(--accent); animation: loading-progress 1.1s ease-in-out infinite;
+}
+#fieldNear.is-pulsing { animation: loading-pulse 1.1s ease-in-out infinite; }
+.list-loading .item { animation: loading-skeleton 1s ease-in-out infinite alternate; }
+.list-loading .item .actions { opacity: .55; }
+.chip { transition: background-color .16s ease, outline-color .16s ease, transform .16s ease; }
+.chip:active { transform: scale(.97); }
+.bottom-sheet, .dialog { opacity: 1; }
+.bottom-sheet[open], .dialog[open] { animation: sheet-in .18s ease-out; }
+@keyframes loading-spin { to { transform: rotate(360deg); } }
+@keyframes loading-progress { 0% { transform: translateX(-110%); } 100% { transform: translateX(310%); } }
+@keyframes loading-pulse { 50% { box-shadow: 0 0 0 5px rgba(27,111,209,.16); } }
+@keyframes loading-skeleton { to { background-color: #edf2f7; } }
+@keyframes sheet-in { from { opacity: .75; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
+
+/* ---------- Motion ---------- */
+.pk-ghost { position: fixed !important; margin: 0 !important; z-index: 1000; pointer-events: none; box-sizing: border-box; }
+.pk-num { display: inline-block; font-variant-numeric: tabular-nums; }
+button { touch-action: manipulation; }
+@media (prefers-reduced-motion: no-preference) {
+  button:not(.maplibregl-ctrl button) { transition: transform .18s cubic-bezier(.22,1,.36,1), background-color .18s ease; }
+  button:active:not(:disabled) { transform: scale(.97); }
+  .map-loading:not([hidden]), .status-note:not([hidden]), .marker-user { animation: pk-fade .25s ease-out; }
+}
+@keyframes pk-fade { from { opacity: 0; } }
