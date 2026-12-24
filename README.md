@@ -40,6 +40,10 @@ mode lapangan.
    Chip kategori tampil dalam satu baris dan digeser horizontal (swipe).
    Jam buka format OpenStreetMap diterjemahkan saat tampil (mis.
    `Mo-Fr 08:00-17:00` → `Sen–Jum, 08.00–17.00`, `24/7` → `Buka 24 jam`).
+   Kartu fasilitas dibuat ringkas: kategori & jarak satu baris, teks kecil,
+   tombol **Rute** jadi tombol utama (biru), disusul "Lihat peta" & tautan OSM.
+   Pada layar ≤420px: tombol atas 2 kolom, pencarian & urutan satu baris penuh,
+   daftar satu kolom.
 8. **Terrain bukit 3D**: checkbox "Terrain bukit (3D)" menambahkan DEM gratis
    (AWS Terrain Tiles, encoding terrarium, tanpa API key), hillshade, dan
    `map.setTerrain` (pengangkatan 1,5×); otomatis menyalakan mode 3D.

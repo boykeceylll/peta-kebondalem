@@ -547,7 +547,7 @@
           menit +
           ' menit (perkiraan kendaraan)';
         if (!state.userPos) {
-          text += ' · tekan "Lokasi saya" untuk rute dari posisi Anda';
+          text += ' · tekan "Terdekat" di bilah bawah untuk rute dari posisi Anda';
         }
         showRouteBox(text);
 
@@ -718,19 +718,24 @@
       var card = document.createElement('div');
       card.className = 'item';
 
+      var head = document.createElement('div');
+      head.className = 'item-head';
+
       var badge = document.createElement('span');
       badge.className = 'badge';
       badge.style.background = cat ? cat.warna : '#666666';
       badge.textContent = cat ? cat.label : item.kategori;
-      card.appendChild(badge);
+      head.appendChild(badge);
+
+      var dist = document.createElement('span');
+      dist.className = 'dist';
+      dist.textContent = distanceText(item);
+      head.appendChild(dist);
+      card.appendChild(head);
 
       var title = document.createElement('h3');
       title.textContent = item.nama;
       card.appendChild(title);
-
-      var dist = document.createElement('p');
-      dist.textContent = distanceText(item);
-      card.appendChild(dist);
 
       if (item.alamat) {
         var addr = document.createElement('p');
@@ -756,23 +761,27 @@
       var actions = document.createElement('div');
       actions.className = 'actions';
 
-      var btnMap = document.createElement('button');
-      btnMap.type = 'button';
-      btnMap.textContent = 'Lihat di peta';
-      btnMap.addEventListener('click', function () {
-        focusItem(item);
-      });
-      actions.appendChild(btnMap);
-
       var btnRoute = document.createElement('button');
       btnRoute.type = 'button';
+      btnRoute.className = 'primary';
       btnRoute.textContent = 'Rute';
+      btnRoute.setAttribute('aria-label', 'Rute ke ' + item.nama);
       btnRoute.addEventListener('click', function () {
         routeTo(item);
       });
       actions.appendChild(btnRoute);
 
+      var btnMap = document.createElement('button');
+      btnMap.type = 'button';
+      btnMap.textContent = 'Lihat peta';
+      btnMap.setAttribute('aria-label', 'Lihat ' + item.nama + ' di peta');
+      btnMap.addEventListener('click', function () {
+        focusItem(item);
+      });
+      actions.appendChild(btnMap);
+
       var route = document.createElement('a');
+      route.className = 'osm-link';
       route.href = 'https://www.openstreetmap.org/directions?to=' + encodeURIComponent(item.lat + ',' + item.lon);
       route.target = '_blank';
       route.rel = 'noopener';
