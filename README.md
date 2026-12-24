@@ -137,9 +137,11 @@ Contoh format item:
   atau `tautan` (hanya tautan halaman resmi).
 - Semua URL wajib `https://`.
 - `area` opsional untuk chip filter wilayah di dialog kamera.
-- Jika `lat`/`lon` diisi, kamera muncul sebagai penanda kamera di peta; menu
-  "Lainnya" → "Kamera publik" menampilkan daftar + tombol "Tonton siaran"
-  (stream baru dimuat saat ditekan; menutup dialog menghentikan semua stream).
+- Jika `lat`/`lon` diisi, kamera muncul sebagai penanda kamera di peta. **Klik
+  penanda di peta** untuk langsung memutar stream di popup peta (beberapa
+  stream di titik yang sama bisa dipilih lewat tombol tab di popup). Menu
+  "Lainnya" → "Kamera publik" juga menampilkan daftar + tombol "Tonton siaran"
+  (stream baru dimuat saat ditekan; menutup popup/dialog menghentikan stream).
 - Penanda kamera bisa disembunyikan lewat menu **Lapisan** → "Kamera publik
   resmi".
 
@@ -148,7 +150,7 @@ Contoh format item:
 - `manifest.webmanifest` + `icons/icon-{180,192,512}.png` (dibuat dengan
   `python skrip/buat-ikon.py`).
 - `sw.js` menyimpan app shell & semua data ke cache `peta-kebondalem-v<N>`
-  (saat ini `peta-kebondalem-v20`).
+  (saat ini `peta-kebondalem-v21`).
 - `data/*.json` (fasilitas, kamera) dilayani **network-first**: coba jaringan
   dulu agar data terbaru dipakai, lalu simpan ke cache; bila offline/gagal,
   pakai salinan cache. Aset app shell lainnya tetap cache-first.

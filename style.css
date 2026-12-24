@@ -692,6 +692,58 @@ img.camera-embed {
   border: 1px solid #f2b8b8;
   color: #8a1c1c;
 }
+.maplibregl-popup.camera-popup .maplibregl-popup-content {
+  width: min(86vw, 312px);
+  max-width: 312px;
+  max-height: min(72vh, 460px);
+  overflow-y: auto;
+  padding: 10px 11px;
+  box-sizing: border-box;
+}
+.camera-popup-title {
+  margin: 0 0 2px;
+  padding-right: 28px;
+  font-size: 14.5px;
+  line-height: 1.25;
+}
+.camera-popup-meta {
+  margin: 0 0 5px;
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+.camera-popup-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 2px 0 6px;
+}
+.camera-popup-tabs button {
+  padding: 4px 8px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--text);
+  font-size: 11.5px;
+  line-height: 1.25;
+  cursor: pointer;
+}
+.camera-popup-tabs button.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+  font-weight: 600;
+}
+.camera-popup-stage { margin-top: 6px; }
+.camera-popup-stage .camera-embed { border-radius: 8px; }
+.camera-popup-stage img.camera-embed { max-height: 210px; }
+.camera-popup-body .camera-status { font-size: 11.5px; padding: 6px 8px; }
+.camera-popup-link {
+  display: inline-block;
+  margin-top: 7px;
+  color: var(--accent);
+  font-size: 12px;
+}
 
 footer {
   color: var(--muted);
