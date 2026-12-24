@@ -87,6 +87,7 @@
     cameraMarkers: new Map(),
   };
   var userMarker = null;
+  var styleReady = false;
 
   var $ = function (id) {
     return document.getElementById(id);
@@ -229,7 +230,7 @@
   // ---------- Lapisan & bangunan 3D ----------
 
   function ensureBuildings3D() {
-    if (!map.isStyleLoaded()) return;
+    if (!styleReady) return;
     if (map.getLayer('building-3d') || map.getLayer('building-3d-fallback')) return;
     if (!map.getSource('openmaptiles')) return;
     try {
@@ -273,7 +274,7 @@
   }
 
   function ensureRouteLayers() {
-    if (!map.isStyleLoaded()) return;
+    if (!styleReady) return;
     if (!map.getSource('rute')) {
       map.addSource('rute', {
         type: 'geojson',
@@ -296,14 +297,14 @@
   }
 
   function setRouteData(gj) {
-    if (!map.isStyleLoaded()) return;
+    if (!styleReady) return;
     ensureRouteLayers();
     var src = map.getSource('rute');
     if (src) src.setData(gj);
   }
 
   function ensureOverlays() {
-    if (!map.isStyleLoaded()) return;
+    if (!styleReady) return;
 
     if (state.geo.sungai) {
       if (!map.getSource('sungai')) {
@@ -373,6 +374,7 @@
     if (state.terrain) applyTerrainLayer();
     applyOverlayVisibility();
     ensureRouteLayers();
+    map.moveLayer('rute-line');
     if (state.route) setRouteData(state.route);
     if (state.is3D) ensureBuildings3D();
   }
@@ -380,7 +382,7 @@
   // ---------- Terrain bukit 3D (DEM AWS Terrain Tiles, gratis) ----------
 
   function applyTerrainLayer() {
-    if (!map.isStyleLoaded()) return;
+    if (!styleReady) return;
     if (!map.getSource('terrain-dem')) {
       map.addSource('terrain-dem', {
         type: 'raster-dem',
@@ -411,7 +413,7 @@
   function enableTerrain() {
     state.terrain = true;
     $('layerTerrain').checked = true;
-    if (map.isStyleLoaded()) applyTerrainLayer();
+    if (styleReady) applyTerrainLayer();
     if (!state.is3D) set3D(true);
   }
 
@@ -440,6 +442,7 @@
   }
 
   map.on('style.load', function () {
+    styleReady = true;
     ensureOverlays();
   });
 
@@ -448,7 +451,8 @@
     state.basemap = name;
     $('basemap').value = name;
     var style = typeof STYLES[name] === 'string' ? STYLES[name] : JSON.parse(JSON.stringify(STYLES[name]));
-    map.setStyle(style);
+    styleReady = false;
+    map.setStyle(style, { diff: false });
   }
 
   function set3D(on) {
