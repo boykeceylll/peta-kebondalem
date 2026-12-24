@@ -96,6 +96,10 @@
   var cameraPlayers = new Map();
   var hlsPromise = null;
   var activeCameraPopupGroup = null;
+  var cameraOverlay = null;
+  var cameraPreviewCards = [];
+  var cameraPreviewRefreshTimer = null;
+  var CAMERA_PREVIEW_ZOOM_MIN = 13;
 
   var $ = function (id) {
     return document.getElementById(id);
@@ -431,6 +435,8 @@
     state.cameraMarkerEls.forEach(function (el) {
       el.style.display = visible ? '' : 'none';
     });
+    if (!visible) hideCameraPreviewCards();
+    else scheduleCameraPreviewRefresh();
   }
 
   function applyOverlayVisibility() {
@@ -1400,7 +1406,16 @@
       .setLngLat([item.lon, item.lat])
       .setPopup(popup)
       .addTo(map);
-    var group = { marker: marker, popup: popup, root: root, indices: [idx] };
+    var group = {
+      marker: marker,
+      popup: popup,
+      root: root,
+      indices: [idx],
+      key: posKey,
+      lon: item.lon,
+      lat: item.lat,
+      selectedIdx: idx,
+    };
     popup.on('open', function () {
       if (activeCameraPopupGroup && activeCameraPopupGroup !== group) {
         var prev = activeCameraPopupGroup;
@@ -1410,6 +1425,7 @@
         } catch (err) {}
       }
       activeCameraPopupGroup = group;
+      hideCameraPreviewCards();
       stopAllCameraPlayers();
       renderCameraPopup(group);
     });
@@ -1417,6 +1433,7 @@
       if (activeCameraPopupGroup === group) activeCameraPopupGroup = null;
       stopAllCameraPlayers();
       root.textContent = '';
+      scheduleCameraPreviewRefresh();
     });
     state.cameraMarkers.set(idx, marker);
     state.cameraMarkerByPos.set(posKey, group);
@@ -1738,6 +1755,603 @@
     if (cameraPlayers.has(idx)) btn.textContent = 'Hentikan';
   }
 
+  // ---------- Kartu pratinjau CCTV di peta (ukuran piksel tetap) ----------
+  // Posisi kartu dihitung dari map.project tiap event move; ukuran kartu
+  // sepenuhnya diatur CSS piksel sehingga tidak ikut skala zoom.
+
+  function cameraCardMetrics() {
+    var small = (window.innerWidth || 1024) < 640;
+    var w = small ? 132 : 164;
+    var imgH = Math.round((w * 9) / 16);
+    var labelH = 20;
+    var gap = 20;
+    return {
+      w: w,
+      imgH: imgH,
+      labelH: labelH,
+      gap: gap,
+      totalH: imgH + labelH + gap,
+      maxCards: small ? 4 : 6,
+      maxLive: small ? 2 : 3,
+    };
+  }
+
+  function cameraMapSize() {
+    var container = map.getContainer ? map.getContainer() : $('map');
+    var w = (container && container.clientWidth) || 0;
+    var h = (container && container.clientHeight) || 0;
+    if (!w) w = window.innerWidth || 360;
+    if (!h) h = Math.round((window.innerHeight || 640) * 0.5) || 300;
+    return { w: w, h: h };
+  }
+
+  function ensureCameraOverlay() {
+    if (cameraOverlay) return cameraOverlay;
+    var container = map.getContainer ? map.getContainer() : $('map');
+    if (!container) return null;
+    var el = document.createElement('div');
+    el.className = 'camera-overlay';
+    el.hidden = true;
+    var canvasContainer = container.querySelector('.maplibregl-canvas-container');
+    if (canvasContainer && canvasContainer.parentNode === container) {
+      container.insertBefore(el, canvasContainer.nextSibling);
+    } else {
+      container.appendChild(el);
+    }
+    cameraOverlay = el;
+    return el;
+  }
+
+  function cameraMapProject(lon, lat) {
+    try {
+      var p = map.project([lon, lat]);
+      if (p && isFinite(p.x) && isFinite(p.y)) return p;
+    } catch (err) {
+      // abaikan
+    }
+    return null;
+  }
+
+  function placeCameraCard(point, size, m) {
+    var edge = 8;
+    var topMargin = 8;
+    var rawX = point.x - m.w / 2;
+    var aboveY = point.y - m.totalH;
+    var canAbove = aboveY >= topMargin;
+    var canBelow = point.y + m.totalH <= size.h - edge;
+    var flipped = !canAbove && (canBelow || point.y < size.h / 2);
+    var rawY = flipped ? point.y + m.gap : aboveY;
+    var maxX = Math.max(edge, size.w - m.w - edge);
+    var maxY = Math.max(topMargin, size.h - (m.imgH + m.labelH) - edge);
+    var x = Math.min(Math.max(rawX, edge), maxX);
+    var y = Math.min(Math.max(rawY, 0), maxY);
+    return { x: x, y: y, flipped: flipped };
+  }
+
+  function applyCameraCardSizes(entry, m) {
+    if (!entry || !entry.el) return;
+    entry.el.style.width = m.w + 'px';
+    entry.el.style.setProperty('--cam-card-img-h', m.imgH + 'px');
+    entry.el.style.setProperty('--cam-card-gap', m.gap + 'px');
+    if (entry.media) entry.media.style.height = m.imgH + 'px';
+  }
+
+  function updateCameraCardPositions() {
+    if (!cameraOverlay || cameraOverlay.hidden || !cameraPreviewCards.length) return;
+    if (state.overlays.kamera === false || activeCameraPopupGroup) return;
+    var size = cameraMapSize();
+    var m = cameraCardMetrics();
+    cameraPreviewCards.forEach(function (entry) {
+      var p = cameraMapProject(entry.lon, entry.lat);
+      if (!p) return;
+      var box = placeCameraCard(p, size, m);
+      applyCameraCardSizes(entry, m);
+      entry.el.style.transform =
+        'translate3d(' + Math.round(box.x) + 'px, ' + Math.round(box.y) + 'px, 0)';
+      entry.el.dataset.flip = box.flipped ? 'below' : 'above';
+      entry.el.style.setProperty('--stem-x', Math.round(p.x - box.x) + 'px');
+    });
+  }
+
+  function scheduleCameraPreviewRefresh() {
+    if (cameraPreviewRefreshTimer) clearTimeout(cameraPreviewRefreshTimer);
+    cameraPreviewRefreshTimer = setTimeout(function () {
+      cameraPreviewRefreshTimer = null;
+      refreshCameraPreviewCards();
+    }, 0);
+  }
+
+  function stopCameraPreviewMedia(entry) {
+    if (entry.stopMedia) {
+      var stop = entry.stopMedia;
+      entry.stopMedia = null;
+      try {
+        stop();
+      } catch (err) {
+        // abaikan
+      }
+    }
+    if (entry.mediaEl && entry.mediaEl.parentNode) {
+      entry.mediaEl.parentNode.removeChild(entry.mediaEl);
+    }
+    entry.mediaEl = null;
+    entry.mode = null;
+  }
+
+  function hideCameraPreviewCards() {
+    if (cameraPreviewRefreshTimer) {
+      clearTimeout(cameraPreviewRefreshTimer);
+      cameraPreviewRefreshTimer = null;
+    }
+    cameraPreviewCards.forEach(function (entry) {
+      stopCameraPreviewMedia(entry);
+      if (entry.el && entry.el.parentNode) entry.el.parentNode.removeChild(entry.el);
+    });
+    cameraPreviewCards = [];
+    if (cameraOverlay) {
+      cameraOverlay.textContent = '';
+      cameraOverlay.hidden = true;
+    }
+  }
+
+  function setCameraCardState(entry, state, text) {
+    if (!entry || !entry.media) return;
+    entry.media.classList.toggle('is-ready', state === 'ready');
+    entry.media.classList.toggle('is-offline', state === 'offline');
+    if (entry.ph) entry.ph.textContent = text || '';
+    if (entry.badgeTextEl) {
+      entry.badgeTextEl.textContent = state === 'offline' ? 'OFFLINE' : entry.badgeText;
+    }
+  }
+
+  function startCameraLightPreview(entry) {
+    var item = entry.item;
+    var url = item.url || '';
+    stopCameraPreviewMedia(entry);
+    entry.badgeText = item.jenis === 'snapshot' ? 'SNAPSHOT' : 'FOTO';
+    if (!isHttpsUrl(url) || (item.jenis !== 'snapshot' && item.jenis !== 'gambar')) {
+      entry.mode = 'placeholder';
+      setCameraCardState(entry, 'idle', 'Tidak tersedia');
+      return;
+    }
+    entry.mode = 'light';
+    var img = document.createElement('img');
+    img.className = 'camera-card-img';
+    img.alt = item.nama || 'Kamera publik';
+    img.referrerPolicy = 'no-referrer';
+    img.draggable = false;
+    entry.media.appendChild(img);
+    entry.mediaEl = img;
+    setCameraCardState(entry, 'loading', item.jenis === 'snapshot' ? 'Memuat snapshot…' : 'Memuat gambar…');
+    var stopped = false;
+    var timer = null;
+    var load = function () {
+      img.src = url + (url.indexOf('?') === -1 ? '?' : '&') + 't=' + Date.now();
+    };
+    img.onload = function () {
+      if (stopped) return;
+      setCameraCardState(entry, 'ready', '');
+    };
+    img.onerror = function () {
+      if (stopped) return;
+      if (timer) {
+        clearInterval(timer);
+        timer = null;
+      }
+      setCameraCardState(entry, 'offline', 'Gambar tidak tersedia');
+    };
+    load();
+    if (item.jenis === 'snapshot') {
+      timer = setInterval(function () {
+        if (!stopped) load();
+      }, 5000);
+    }
+    entry.stopMedia = function () {
+      stopped = true;
+      if (timer) {
+        clearInterval(timer);
+        timer = null;
+      }
+      img.onload = null;
+      img.onerror = null;
+      img.removeAttribute('src');
+      if (img.parentNode) img.parentNode.removeChild(img);
+      if (entry.mediaEl === img) entry.mediaEl = null;
+    };
+  }
+
+  function startCameraLivePreview(entry) {
+    var item = entry.item;
+    var url = item.url || '';
+    stopCameraPreviewMedia(entry);
+    entry.badgeText = 'LIVE';
+    if (!isHttpsUrl(url)) {
+      entry.mode = 'placeholder';
+      setCameraCardState(entry, 'idle', 'Tautan tidak valid');
+      return;
+    }
+    entry.mode = 'live';
+    if (item.jenis === 'mjpeg') {
+      var img = document.createElement('img');
+      img.className = 'camera-card-img';
+      img.alt = item.nama || 'Kamera publik';
+      img.referrerPolicy = 'no-referrer';
+      img.draggable = false;
+      entry.media.appendChild(img);
+      entry.mediaEl = img;
+      setCameraCardState(entry, 'loading', 'Menghubungkan…');
+      var stopped = false;
+      var settleTimer = setTimeout(function () {
+        if (!stopped) setCameraCardState(entry, 'ready', '');
+      }, 2500);
+      img.onload = function () {
+        if (stopped) return;
+        clearTimeout(settleTimer);
+        setCameraCardState(entry, 'ready', '');
+      };
+      img.onerror = function () {
+        if (stopped) return;
+        clearTimeout(settleTimer);
+        setCameraCardState(entry, 'offline', 'Siaran tidak tersedia');
+      };
+      img.src = url;
+      entry.stopMedia = function () {
+        stopped = true;
+        clearTimeout(settleTimer);
+        img.onload = null;
+        img.onerror = null;
+        img.removeAttribute('src');
+        if (img.parentNode) img.parentNode.removeChild(img);
+        if (entry.mediaEl === img) entry.mediaEl = null;
+      };
+      return;
+    }
+    var video = document.createElement('video');
+    video.className = 'camera-card-video';
+    video.muted = true;
+    video.defaultMuted = true;
+    video.playsInline = true;
+    video.setAttribute('muted', '');
+    video.setAttribute('playsinline', '');
+    video.autoplay = true;
+    video.preload = 'auto';
+    entry.media.appendChild(video);
+    entry.mediaEl = video;
+    setCameraCardState(entry, 'loading', 'Menghubungkan…');
+    var stopped2 = false;
+    var hls = null;
+    var safePlay = function () {
+      try {
+        var played = video.play();
+        if (played && typeof played.catch === 'function') played.catch(function () {});
+      } catch (err) {
+        // abaikan
+      }
+    };
+    var onReady = function () {
+      if (stopped2) return;
+      setCameraCardState(entry, 'ready', '');
+      safePlay();
+    };
+    var onFail = function () {
+      if (stopped2) return;
+      setCameraCardState(entry, 'offline', 'Siaran tidak tersedia');
+      if (hls) {
+        try {
+          hls.destroy();
+        } catch (err) {}
+        hls = null;
+      }
+      try {
+        video.pause();
+      } catch (err) {}
+    };
+    var onVideoError = function () {
+      onFail();
+    };
+    loadHlsLib()
+      .then(function (Hls) {
+        if (stopped2) return;
+        if (Hls && typeof Hls.isSupported === 'function' && Hls.isSupported()) {
+          hls = new Hls({ enableWorker: true, maxBufferLength: 6 });
+          hls.on(Hls.Events.MANIFEST_PARSED, onReady);
+          hls.on(Hls.Events.ERROR, function (ev, data) {
+            if (stopped2 || !data || !data.fatal) return;
+            onFail();
+          });
+          hls.attachMedia(video);
+          hls.loadSource(url);
+        } else if (video.canPlayType && video.canPlayType('application/vnd.apple.mpegurl')) {
+          video.addEventListener('loadedmetadata', onReady);
+          video.addEventListener('error', onVideoError);
+          video.src = url;
+          safePlay();
+        } else {
+          onFail();
+        }
+      })
+      .catch(function () {
+        onFail();
+      });
+    entry.stopMedia = function () {
+      stopped2 = true;
+      if (hls) {
+        try {
+          hls.destroy();
+        } catch (err) {}
+        hls = null;
+      }
+      video.removeEventListener('loadedmetadata', onReady);
+      video.removeEventListener('error', onVideoError);
+      try {
+        video.pause();
+      } catch (err) {}
+      video.removeAttribute('src');
+      try {
+        video.load();
+      } catch (err) {}
+      if (video.parentNode) video.parentNode.removeChild(video);
+      if (entry.mediaEl === video) entry.mediaEl = null;
+    };
+  }
+
+  function setCameraCardPlaceholder(entry, text, badgeText) {
+    stopCameraPreviewMedia(entry);
+    entry.mode = 'placeholder';
+    entry.badgeText = badgeText || 'CCTV';
+    setCameraCardState(entry, 'idle', text);
+  }
+
+  function buildCameraCardEntry(candidate, m) {
+    var group = candidate.group;
+    var items = (state.cameras && state.cameras.items) || [];
+    var idx = group.indices[0];
+    if (typeof group.selectedIdx === 'number' && group.indices.indexOf(group.selectedIdx) !== -1) {
+      idx = group.selectedIdx;
+    }
+    var item = items[idx];
+    if (!item) return null;
+    var entry = {
+      key: candidate.key,
+      group: group,
+      idx: idx,
+      item: item,
+      lon: candidate.lon,
+      lat: candidate.lat,
+      badgeText: 'CCTV',
+      mode: null,
+      stopMedia: null,
+      mediaEl: null,
+    };
+    createCameraCard(entry, m);
+    return entry;
+  }
+
+  function createCameraCard(entry, m) {
+    var el = document.createElement('div');
+    el.className = 'camera-card';
+    el.setAttribute('role', 'button');
+    el.tabIndex = 0;
+    el.dataset.key = entry.key;
+    var name = entry.item.nama || 'Kamera publik';
+    el.title = name + ' — klik untuk membuka';
+    el.setAttribute('aria-label', 'Pratinjau kamera publik: ' + name + '. Klik untuk membuka pemutar.');
+
+    var media = document.createElement('div');
+    media.className = 'camera-card-media';
+
+    var ph = document.createElement('div');
+    ph.className = 'camera-card-placeholder';
+    var phText = document.createElement('span');
+    phText.className = 'camera-card-placeholder-text';
+    ph.appendChild(phText);
+    media.appendChild(ph);
+
+    var badge = document.createElement('span');
+    badge.className = 'camera-card-badge';
+    var badgeDot = document.createElement('i');
+    badgeDot.className = 'camera-card-dot';
+    badge.appendChild(badgeDot);
+    var badgeText = document.createElement('span');
+    badgeText.className = 'camera-card-badge-text';
+    badgeText.textContent = entry.badgeText;
+    badge.appendChild(badgeText);
+    media.appendChild(badge);
+
+    var openTag = document.createElement('span');
+    openTag.className = 'camera-card-open';
+    openTag.textContent = 'Buka';
+    media.appendChild(openTag);
+
+    var label = document.createElement('div');
+    label.className = 'camera-card-label';
+    var labelDot = document.createElement('i');
+    labelDot.className = 'camera-card-dot';
+    label.appendChild(labelDot);
+    var labelText = document.createElement('span');
+    labelText.className = 'camera-card-name';
+    labelText.textContent = name;
+    label.appendChild(labelText);
+    if (entry.group.indices.length > 1) {
+      var countEl = document.createElement('span');
+      countEl.className = 'camera-card-count';
+      countEl.textContent = '+' + (entry.group.indices.length - 1);
+      label.appendChild(countEl);
+    }
+
+    var stemDown = document.createElement('span');
+    stemDown.className = 'camera-card-stem camera-card-stem-down';
+    var stemUp = document.createElement('span');
+    stemUp.className = 'camera-card-stem camera-card-stem-up';
+
+    el.appendChild(media);
+    el.appendChild(label);
+    el.appendChild(stemDown);
+    el.appendChild(stemUp);
+
+    entry.el = el;
+    entry.media = media;
+    entry.ph = phText;
+    entry.badgeTextEl = badgeText;
+    applyCameraCardSizes(entry, m);
+
+    var open = function () {
+      if (!entry.group) return;
+      var popup = entry.group.popup;
+      if (popup && popup.isOpen()) return;
+      stopCameraPreviewMedia(entry);
+      entry.group.marker.togglePopup();
+    };
+    el.addEventListener('click', function (ev) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      open();
+    });
+    el.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Enter' || ev.key === ' ') {
+        ev.preventDefault();
+        ev.stopPropagation();
+        open();
+      }
+    });
+  }
+
+  function collectCameraPreviewCandidates(size, m) {
+    var items = (state.cameras && state.cameras.items) || [];
+    if (!items.length) return [];
+    if (map.getZoom() < CAMERA_PREVIEW_ZOOM_MIN) return [];
+    if (state.overlays.kamera === false || activeCameraPopupGroup) return [];
+    var cx = size.w / 2;
+    var cy = size.h / 2;
+    var margin = 40;
+    var list = [];
+    state.cameraMarkerByPos.forEach(function (group, key) {
+      if (typeof group.lat !== 'number' || typeof group.lon !== 'number') return;
+      var p = cameraMapProject(group.lon, group.lat);
+      if (!p) return;
+      if (p.x < -margin || p.x > size.w + margin || p.y < -margin || p.y > size.h + margin) return;
+      var dx = p.x - cx;
+      var dy = p.y - cy;
+      list.push({
+        key: key,
+        group: group,
+        lon: group.lon,
+        lat: group.lat,
+        point: p,
+        d: dx * dx + dy * dy,
+      });
+    });
+    list.sort(function (a, b) {
+      return a.d - b.d;
+    });
+    var chosen = [];
+    for (var i = 0; i < list.length && chosen.length < m.maxCards; i++) {
+      var c = list[i];
+      c.box = placeCameraCard(c.point, size, m);
+      var clash = false;
+      for (var j = 0; j < chosen.length; j++) {
+        var b = chosen[j].box;
+        if (Math.abs(c.box.x - b.x) < m.w + 8 && Math.abs(c.box.y - b.y) < m.totalH + 8) {
+          clash = true;
+          break;
+        }
+      }
+      if (!clash) chosen.push(c);
+    }
+    return chosen;
+  }
+
+  function refreshCameraPreviewCards() {
+    cameraPreviewRefreshTimer = null;
+    var overlay = ensureCameraOverlay();
+    if (!overlay) return;
+    var items = (state.cameras && state.cameras.items) || [];
+    if (!items.length || state.overlays.kamera === false || activeCameraPopupGroup) {
+      hideCameraPreviewCards();
+      return;
+    }
+    var size = cameraMapSize();
+    var m = cameraCardMetrics();
+    var chosen = collectCameraPreviewCandidates(size, m);
+    if (!chosen.length) {
+      hideCameraPreviewCards();
+      return;
+    }
+    var same =
+      chosen.length === cameraPreviewCards.length &&
+      chosen.every(function (c, i) {
+        return cameraPreviewCards[i] && cameraPreviewCards[i].key === c.key;
+      });
+    if (same) {
+      overlay.hidden = false;
+      updateCameraCardPositions();
+      return;
+    }
+    var oldByKey = new Map();
+    cameraPreviewCards.forEach(function (entry) {
+      oldByKey.set(entry.key, entry);
+    });
+    var chosenKeys = new Set(
+      chosen.map(function (c) {
+        return c.key;
+      })
+    );
+    cameraPreviewCards.forEach(function (entry) {
+      if (!chosenKeys.has(entry.key)) {
+        stopCameraPreviewMedia(entry);
+        if (entry.el && entry.el.parentNode) entry.el.parentNode.removeChild(entry.el);
+      }
+    });
+    var nextCards = [];
+    chosen.forEach(function (c) {
+      var entry = oldByKey.get(c.key);
+      if (entry) {
+        entry.group = c.group;
+        entry.lon = c.lon;
+        entry.lat = c.lat;
+      } else {
+        entry = buildCameraCardEntry(c, m);
+        if (entry) overlay.appendChild(entry.el);
+      }
+      if (entry) nextCards.push(entry);
+    });
+    var liveCount = 0;
+    nextCards.forEach(function (entry) {
+      var jenis = entry.item.jenis;
+      if (jenis === 'snapshot' || jenis === 'gambar') {
+        if (entry.mode !== 'light') startCameraLightPreview(entry);
+      } else if (jenis === 'hls' || jenis === 'mjpeg') {
+        if (liveCount < m.maxLive) {
+          liveCount++;
+          if (entry.mode !== 'live') startCameraLivePreview(entry);
+        } else if (entry.mode !== 'placeholder') {
+          setCameraCardPlaceholder(entry, 'Tonton siaran', 'CCTV');
+        }
+      } else if (jenis === 'youtube') {
+        if (entry.mode !== 'placeholder') setCameraCardPlaceholder(entry, 'Buka siaran', 'VIDEO');
+      } else if (entry.mode !== 'placeholder') {
+        setCameraCardPlaceholder(entry, 'Buka halaman', 'CCTV');
+      }
+    });
+    cameraPreviewCards = nextCards;
+    overlay.hidden = false;
+    updateCameraCardPositions();
+  }
+
+  map.on('move', updateCameraCardPositions);
+  map.on('moveend', function () {
+    refreshCameraPreviewCards();
+  });
+  map.on('zoomend', function () {
+    refreshCameraPreviewCards();
+  });
+  map.on('idle', function () {
+    refreshCameraPreviewCards();
+  });
+  window.addEventListener('resize', function () {
+    scheduleCameraPreviewRefresh();
+  });
+
   function renderCameraPopup(group) {
     var root = group.root;
     root.textContent = '';
@@ -1869,6 +2483,7 @@
   }
 
   function openCameraDialog() {
+    hideCameraPreviewCards();
     renderCameras();
     var dlg = $('cameraDialog');
     if (typeof dlg.showModal === 'function') dlg.showModal();
@@ -1899,7 +2514,7 @@
     }
     if (info) {
       info.textContent =
-        'Klik penanda kamera di peta untuk langsung menonton. Atau pilih wilayah lalu tekan "Tonton siaran" (butuh internet; hanya satu stream dimuat per tombol).';
+        'Klik kartu pratinjau/penanda kamera di peta untuk langsung menonton (kartu muncul saat zoom ≥ 13). Atau pilih wilayah lalu tekan "Tonton siaran" (butuh internet; hanya satu stream dimuat per tombol).';
     }
     var filtered = [];
     items.forEach(function (item, idx) {
@@ -2025,6 +2640,7 @@
   $('cameraDialog').addEventListener('close', function () {
     stopAllCameraPlayers();
     $('cameraList').textContent = '';
+    scheduleCameraPreviewRefresh();
   });
   $('layerTerrain').addEventListener('change', function (event) {
     var checked = event.target.checked;

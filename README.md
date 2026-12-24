@@ -52,9 +52,10 @@ mode lapangan.
    `map.setTerrain` (pengangkatan 1,5×); otomatis menyalakan mode 3D.
 9. **Kamera publik resmi**: menu "Lainnya" → "Kamera publik" menampilkan kamera
    resmi dari `data/kamera.json` (Kab. Kendal & Kota Semarang: MJPEG, snapshot,
-   HLS, YouTube, gambar, atau tautan). Stream dimuat saat tombol "Tonton siaran"
-   ditekan, dengan filter wilayah, pemutar HLS lokal (`vendor/hls/`), dan
-   penyaring penanda kamera di menu Lapisan.
+   HLS, YouTube, gambar, atau tautan). Saat zoom dekat, kartu pratinjau
+   fixed-pixel tampil di titik kamera dan bisa diklik untuk menonton. Stream
+   juga dimuat lewat tombol "Tonton siaran", dengan filter wilayah, pemutar HLS
+   lokal (`vendor/hls/`), dan penyaring kamera di menu Lapisan.
 
 ## Menjalankan lokal
 
@@ -137,11 +138,17 @@ Contoh format item:
   atau `tautan` (hanya tautan halaman resmi).
 - Semua URL wajib `https://`.
 - `area` opsional untuk chip filter wilayah di dialog kamera.
-- Jika `lat`/`lon` diisi, kamera muncul sebagai penanda kamera di peta. **Klik
-  penanda di peta** untuk langsung memutar stream di popup peta (beberapa
-  stream di titik yang sama bisa dipilih lewat tombol tab di popup). Menu
-  "Lainnya" → "Kamera publik" juga menampilkan daftar + tombol "Tonton siaran"
-  (stream baru dimuat saat ditekan; menutup popup/dialog menghentikan stream).
+- Jika `lat`/`lon` diisi, kamera muncul sebagai penanda ungu berukuran piksel
+  tetap di peta. Saat zoom ≥ 13, muncul **kartu pratinjau CCTV fixed-pixel**
+  (gaya Osiris: kartu 164×92 px di desktop, 132×74 px di HP, garis stem ke
+  titik) yang posisinya diperbarui via `map.project` tanpa ikut skala zoom.
+  Maksimal 6 kartu (4 di HP) dan 3 stream berat aktif sekaligus (2 di HP);
+  kartu yang bertabrakan disaring, kartu dekat tepi atas dibalik ke bawah.
+  **Klik kartu/penanda di peta** untuk langsung memutar stream di popup peta
+  (beberapa stream di titik yang sama bisa dipilih lewat tombol tab di popup).
+  Menu "Lainnya" → "Kamera publik" juga menampilkan daftar + tombol "Tonton
+  siaran" (stream baru dimuat saat ditekan; menutup popup/dialog menghentikan
+  stream).
 - Penanda kamera bisa disembunyikan lewat menu **Lapisan** → "Kamera publik
   resmi".
 
@@ -150,7 +157,7 @@ Contoh format item:
 - `manifest.webmanifest` + `icons/icon-{180,192,512}.png` (dibuat dengan
   `python skrip/buat-ikon.py`).
 - `sw.js` menyimpan app shell & semua data ke cache `peta-kebondalem-v<N>`
-  (saat ini `peta-kebondalem-v21`).
+  (saat ini `peta-kebondalem-v22`).
 - `data/*.json` (fasilitas, kamera) dilayani **network-first**: coba jaringan
   dulu agar data terbaru dipakai, lalu simpan ke cache; bila offline/gagal,
   pakai salinan cache. Aset app shell lainnya tetap cache-first.
