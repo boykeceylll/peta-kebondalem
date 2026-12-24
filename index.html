@@ -21,10 +21,7 @@
 
     <div class="card">
       <div class="topbar" style="margin-top:0;">
-        <button id="btn3d" type="button">Tampilan 3D</button>
-        <button id="btnField" type="button">Mode lapangan</button>
-        <button id="btnContrib" type="button">Usul / Laporkan</button>
-        <button id="btnCamera" type="button">Kamera publik</button>
+        <button id="btnMore" type="button" aria-haspopup="dialog" aria-controls="moreSheet">Lainnya</button>
       </div>
       <p class="hint status-note" id="locNote" role="status" aria-live="polite" hidden></p>
       <p class="hint" id="offlineNote" hidden>Anda sedang offline: daftar &amp; data tetap tersedia dari cache; peta, tile, dan rute butuh internet.</p>
@@ -142,10 +139,24 @@
       <h2 id="infoTitle">Info peta</h2>
       <button type="button" id="infoClose" class="sheet-close">Tutup</button>
     </div>
-    <p class="hint" id="mapHint">Mode 2D aktif. Tekan "Tampilan 3D" untuk melihat bangunan timbul dan memiringkan peta. Butuh koneksi internet dan browser dengan WebGL.</p>
+    <p class="hint" id="mapHint">Mode 2D aktif. Buka menu "Lainnya" lalu pilih "Tampilan 3D" untuk melihat bangunan timbul dan memiringkan peta. Butuh koneksi internet dan browser dengan WebGL.</p>
     <p class="hint">Atur peta dasar serta lapisan sungai, jalan utama, batas perkiraan, dan terrain lewat tombol <b>Lapisan</b> di atas peta. Atribusi data © OpenStreetMap contributors selalu tampil di pojok peta.</p>
     <p class="hint">Tekan <b>Terdekat</b> di bilah bawah untuk mengambil lokasi Anda dan mengurutkan fasilitas terdekat. Tekan <b>Rute</b> pada kartu fasilitas untuk menghitung jarak dan perkiraan waktu tempuh kendaraan (butuh internet).</p>
     <p class="hint">Nomor darurat nasional 112/110/113/119 ada di tombol <b>Darurat</b>. Saat menelepon, sebutkan lokasi Anda dengan jelas.</p>
+  </dialog>
+
+  <!-- Menu Lainnya: tampilan 3D, mode lapangan, usul/lapor, kamera publik -->
+  <dialog id="moreSheet" class="bottom-sheet" aria-labelledby="moreTitle">
+    <div class="sheet-head">
+      <h2 id="moreTitle">Lainnya</h2>
+      <button type="button" id="moreClose" class="sheet-close">Tutup</button>
+    </div>
+    <div class="more-actions">
+      <button id="btn3d" type="button">Tampilan 3D</button>
+      <button id="btnField" type="button">Mode lapangan</button>
+      <button id="btnContrib" type="button">Usul / Laporkan</button>
+      <button id="btnCamera" type="button">Kamera publik</button>
+    </div>
   </dialog>
 
   <!-- Bilah bawah: aksi cepat -->

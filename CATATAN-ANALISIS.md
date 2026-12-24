@@ -23,7 +23,7 @@ memakai path relatif, sehingga bisa di-deploy di subpath (mis. GitHub Pages
 - Terrain 3D: **AWS Terrain Tiles** (`encoding: terrarium`) + `hillshade` +
   `map.setTerrain({ exaggeration: 1.5 })`.
 - PWA: `manifest.webmanifest`, ikon 180/192/512, service worker manual `sw.js`
-  (`CACHE_VERSION = peta-kebondalem-v8`).
+  (`CACHE_VERSION = peta-kebondalem-v9`).
 - Kamera publik: `data/kamera.json` sengaja `items: []`; hanya untuk kamera
   desa/instansi resmi yang diizinkan. Tidak ada CCTV pribadi/stream dibobol.
 
@@ -57,8 +57,9 @@ dalam paket/deploy. `*.bak-*` adalah backup lokal dan tidak disertakan.
 2. Rute OSRM + jarak/waktu tempuh; **Rute** jadi tombol utama di kartu fasilitas.
 3. Multi-layer: sungai, jalan utama, batas perkiraan, terrain bukit 3D, layer
    tematik = chip kategori fasilitas.
-4. Kontribusi warga tanpa server: dialog menghasilkan teks laporan; tautan
-   GitHub Issue/mailto/Google Form muncul bila `config.js` diisi.
+4. Kontribusi warga tanpa server: menu "Lainnya" → "Usul / Laporkan" membuka
+   dialog yang menghasilkan teks laporan; tautan GitHub Issue/mailto/Google
+   Form muncul bila `config.js` diisi.
 5. PWA/offline: halaman + JSON/GeoJSON di-cache; tile peta, style, dan OSRM
    tetap butuh internet.
 6. Bilah bawah selalu tampil: **Terdekat** (geolocation + urutkan jarak) dan
@@ -73,6 +74,8 @@ dalam paket/deploy. `*.bak-*` adalah backup lokal dan tidak disertakan.
    tidak diubah.
 10. Kartu fasilitas ringkas: badge + jarak satu baris, teks kecil, aksi Rute
     (primary) / Lihat peta / OSM.
+11. Empat tombol atas (Tampilan 3D, Mode lapangan, Usul / Laporkan, Kamera
+    publik) digabung ke satu menu **Lainnya** (bottom sheet).
 
 ## Titik yang perlu ditinjau
 

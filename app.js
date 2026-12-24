@@ -460,7 +460,7 @@
     $('btn3d').textContent = on ? 'Tampilan 2D' : 'Tampilan 3D';
     var hint = on
       ? 'Mode 3D aktif: bangunan tampil timbul. Geser 2 jari untuk memutar/memiringkan peta, atau gunakan kontrol kompas di kanan atas.'
-      : 'Mode 2D aktif. Tekan "Tampilan 3D" untuk melihat bangunan timbul dan memiringkan peta.';
+      : 'Mode 2D aktif. Buka "Lainnya" lalu pilih "Tampilan 3D" untuk melihat bangunan timbul dan memiringkan peta.';
     if (on && state.basemap === 'satelit') {
       hint += ' Catatan: peta satelit tidak punya layer bangunan 3D (hanya kemiringan).';
     }
@@ -1162,6 +1162,17 @@
 
   // ---------- Event ----------
 
+  $('btnMore').addEventListener('click', function () {
+    openSheet($('moreSheet'));
+  });
+  $('moreClose').addEventListener('click', function () {
+    closeSheet($('moreSheet'));
+  });
+  ['btn3d', 'btnField', 'btnContrib', 'btnCamera'].forEach(function (id) {
+    $(id).addEventListener('click', function () {
+      closeSheet($('moreSheet'));
+    });
+  });
   $('btn3d').addEventListener('click', function () {
     set3D(!state.is3D);
   });

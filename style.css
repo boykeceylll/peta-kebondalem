@@ -500,6 +500,23 @@ body.field-mode .field-bar button { min-height: 52px; font-size: 16.5px; }
 
 .emergency-grid a.emergency strong { font-size: 20px; line-height: 1.15; }
 .emergency-grid a.emergency span { font-size: 12.5px; font-weight: 500; color: var(--muted); }
+
+#btnMore { flex: 1 1 100%; font-weight: 600; }
+
+.more-actions {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.more-actions button {
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 12px;
+  text-align: left;
+  font-size: 15px;
+}
 body.field-mode header h1 { font-size: 22px; }
 body.field-mode .item h3 { font-size: 17px; }
 body.field-mode .item p,
@@ -516,6 +533,7 @@ body.field-mode .chip {
 body.field-mode .item .actions button,
 body.field-mode .item .actions a { padding: 10px 8px; font-size: 14.5px; }
 body.field-mode #btnField { outline: 2px solid var(--accent); outline-offset: 1px; }
+body.field-mode .more-actions button { min-height: 52px; font-size: 16.5px; }
 
 .maplibregl-popup-content {
   font-size: 13px;
@@ -623,12 +641,12 @@ footer a { color: var(--accent); }
   #map { height: 48vh; min-height: 280px; }
 
   .topbar { gap: 6px; }
-  .topbar button { flex: 1 1 calc(50% - 6px); padding: 8px 8px; font-size: 13px; }
+  .topbar button { flex: 1 1 100%; padding: 8px 8px; font-size: 13px; }
   #search { flex: 1 1 100%; min-width: 0; }
   #sort { flex: 1 1 100%; width: 100%; }
 
   .list { grid-template-columns: 1fr; gap: 8px; }
   .field-bar { padding-left: 10px; padding-right: 10px; }
 
-  body.field-mode .topbar button { flex: 1 1 calc(50% - 6px); }
+  body.field-mode .topbar button { flex: 1 1 100%; }
 }

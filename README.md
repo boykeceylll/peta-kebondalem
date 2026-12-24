@@ -25,8 +25,8 @@ mode lapangan.
    - Batas perkiraan Kebondalem: lingkaran putus-putus radius 1 km
      (**perkiraan**, karena OSM belum memiliki batas resmi kelurahan).
    - Layer tematik = filter kategori fasilitas (kesehatan, pendidikan, ibadah, dll.).
-4. **Kontribusi warga**: tombol "Usul / Laporkan" membuka formulir yang membuat
-   laporan siap kirim. Tanpa server: arahkan ke **GitHub Issues**, **email**,
+4. **Kontribusi warga**: menu "Lainnya" → "Usul / Laporkan" membuka formulir
+   yang membuat laporan siap kirim. Tanpa server: arahkan ke **GitHub Issues**, **email**,
    atau **Google Form** lewat `config.js`.
 5. **PWA/offline**: bisa di-install ke Home Screen (manifest + ikon), service
    worker menyimpan halaman & data JSON/GeoJSON di cache. Saat offline, daftar
@@ -35,6 +35,8 @@ mode lapangan.
    (ambil lokasi + urutkan terdekat) dan **Darurat** (membuka bottom sheet
    112/110/113/119). Tombol darurat & lokasi ganda di bagian atas dihapus.
    Mode lapangan memperbesar font/tombol dan bilah bawah.
+   Empat tombol sekunder di atas (Tampilan 3D, Mode lapangan, Usul / Laporkan,
+   Kamera publik) kini digabung dalam satu menu **Lainnya** (bottom sheet).
 7. Fitur sebelumnya: pencarian, filter kategori, urutan, penanda berwarna,
    tombol darurat, tautan rute ke OpenStreetMap, tampilan 3D bangunan.
    Chip kategori tampil dalam satu baris dan digeser horizontal (swipe).
@@ -43,12 +45,12 @@ mode lapangan.
    `Mo-Fr 08:00-17:00` → `Sen–Jum, 08.00–17.00`, `24/7` → `Buka 24 jam`).
    Kartu fasilitas dibuat ringkas: kategori & jarak satu baris, teks kecil,
    tombol **Rute** jadi tombol utama (biru), disusul "Lihat peta" & tautan OSM.
-   Pada layar ≤420px: tombol atas 2 kolom, pencarian & urutan satu baris penuh,
+   Pada layar ≤420px: menu atas satu kolom penuh, pencarian & urutan satu baris penuh,
    daftar satu kolom.
 8. **Terrain bukit 3D**: checkbox "Terrain bukit (3D)" menambahkan DEM gratis
    (AWS Terrain Tiles, encoding terrarium, tanpa API key), hillshade, dan
    `map.setTerrain` (pengangkatan 1,5×); otomatis menyalakan mode 3D.
-9. **Kamera publik resmi**: tombol "Kamera publik" menampilkan kamera dari
+9. **Kamera publik resmi**: menu "Lainnya" → "Kamera publik" menampilkan kamera dari
    `data/kamera.json` (YouTube/gambar/tautan). Bawaan kosong; hanya kamera
    desa/instansi yang resmi dipublikasikan & diizinkan.
 
@@ -111,25 +113,25 @@ Bawaan file berisi `items: []` (belum ada kamera). Contoh format item:
 - `jenis`: `youtube` (iframe youtube-nocookie), `gambar` (snapshot https),
   atau `tautan` (hanya tautan halaman resmi).
 - Semua URL wajib `https://`.
-- Jika `lat`/`lon` diisi, kamera muncul sebagai penanda 📷 di peta; tombol
-  "Kamera publik" menampilkan daftar + pratinjau.
+- Jika `lat`/`lon` diisi, kamera muncul sebagai penanda 📷 di peta; menu
+  "Lainnya" → "Kamera publik" menampilkan daftar + pratinjau.
 
 ## PWA & offline
 
 - `manifest.webmanifest` + `icons/icon-{180,192,512}.png` (dibuat dengan
   `python skrip/buat-ikon.py`).
 - `sw.js` menyimpan app shell & semua data ke cache `peta-kebondalem-v<N>`
-  (saat ini `peta-kebondalem-v8`).
+  (saat ini `peta-kebondalem-v9`).
 - `data/*.json` (fasilitas, kamera) dilayani **network-first**: coba jaringan
   dulu agar data terbaru dipakai, lalu simpan ke cache; bila offline/gagal,
   pakai salinan cache. Aset app shell lainnya tetap cache-first.
 - **Setiap kali mengubah file situs**, naikkan `CACHE_VERSION` di `sw.js`
-  (mis. jadi `peta-kebondalem-v9`) agar cache lama diganti.
+  (mis. jadi `peta-kebondalem-v10`) agar cache lama diganti.
 - Tile peta, style OpenFreeMap, dan OSRM tidak di-cache (butuh internet).
 
 ## Tampilan 3D
 
-- Tombol "Tampilan 3D" memiringkan peta (pitch 60°) dan menampilkan bangunan
+- Menu "Lainnya" → "Tampilan 3D" memiringkan peta (pitch 60°) dan menampilkan bangunan
   timbul. Style Liberty sudah punya layer `building-3d`; untuk style Dark/Terang
   ada layer fallback `fill-extrusion` dari source `openmaptiles`.
 - Peta satelit hanya bisa dimiringkan (tidak ada bangunan 3D).
