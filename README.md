@@ -38,6 +38,8 @@ mode lapangan.
 7. Fitur sebelumnya: pencarian, filter kategori, urutan, penanda berwarna,
    tombol darurat, tautan rute ke OpenStreetMap, tampilan 3D bangunan.
    Chip kategori tampil dalam satu baris dan digeser horizontal (swipe).
+   Jam buka format OpenStreetMap diterjemahkan saat tampil (mis.
+   `Mo-Fr 08:00-17:00` → `Sen–Jum, 08.00–17.00`, `24/7` → `Buka 24 jam`).
 8. **Terrain bukit 3D**: checkbox "Terrain bukit (3D)" menambahkan DEM gratis
    (AWS Terrain Tiles, encoding terrarium, tanpa API key), hillshade, dan
    `map.setTerrain` (pengangkatan 1,5×); otomatis menyalakan mode 3D.

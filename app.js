@@ -132,6 +132,80 @@
     return '± ' + value + ' ' + prefix;
   }
 
+  // format-jam:mulai
+  // Ubah opening_hours OSM (mis. "Mo-Fr 08:00-17:00") menjadi bahasa Indonesia
+  // untuk tampilan saja; data/fasilitas.json tidak diubah.
+  function formatJam(value) {
+    var raw = String(value == null ? '' : value).trim();
+    if (!raw) return '';
+
+    var HARI = {
+      Mo: 'Sen', Tu: 'Sel', We: 'Rab', Th: 'Kam',
+      Fr: 'Jum', Sa: 'Sab', Su: 'Min', PH: 'Hari libur nasional',
+    };
+    var POLA_HARI =
+      '(?:Mo|Tu|We|Th|Fr|Sa|Su|PH)' +
+      '(?:\\s*[-–]\\s*(?:Mo|Tu|We|Th|Fr|Sa|Su|PH))?' +
+      '(?:\\s*,\\s*(?:Mo|Tu|We|Th|Fr|Sa|Su|PH)' +
+      '(?:\\s*[-–]\\s*(?:Mo|Tu|We|Th|Fr|Sa|Su|PH))?)*';
+    var aturanHari = new RegExp('^(' + POLA_HARI + ')(?:\\s+(.*))?$');
+    var tokenHari = /\b(Mo|Tu|We|Th|Fr|Sa|Su|PH)\b/g;
+
+    function hariIndonesia(expr) {
+      return expr
+        .replace(
+          /\b(Mo|Tu|We|Th|Fr|Sa|Su|PH)\s*[-–]\s*(Mo|Tu|We|Th|Fr|Sa|Su|PH)\b/g,
+          function (_, a, b) {
+            if (a === 'Mo' && b === 'Su') return 'Setiap hari';
+            return HARI[a] + '–' + HARI[b];
+          }
+        )
+        .replace(tokenHari, function (_, d) {
+          return HARI[d];
+        })
+        .replace(/\s*,\s*/g, ', ');
+    }
+
+    function jamIndonesia(teks) {
+      return teks.replace(
+        /(\d{1,2}:\d{2})\s*[-–]\s*(\d{1,2}:\d{2})/g,
+        function (_, a, b) {
+          return a.replace(':', '.') + '–' + b.replace(':', '.');
+        }
+      );
+    }
+
+    var hasil = raw
+      .split(';')
+      .map(function (bagian) {
+        var rule = bagian.trim().replace(/\s+/g, ' ');
+        if (!rule) return '';
+        if (/^24\s*\/\s*7$/.test(rule)) return 'Buka 24 jam';
+
+        var cocok = rule.match(aturanHari);
+        var hari = '';
+        var sisa = rule;
+        if (cocok) {
+          hari = hariIndonesia(cocok[1]);
+          sisa = (cocok[2] || '').trim();
+        }
+
+        if (/^(off|closed)$/i.test(sisa)) return (hari ? hari + ': ' : '') + 'tutup';
+        if (!sisa && hari) return hari;
+
+        if (/\d{1,2}:\d{2}\s*[-–]\s*\d{1,2}:\d{2}/.test(sisa)) {
+          var jam = jamIndonesia(sisa);
+          return hari ? hari + ', ' + jam : jam;
+        }
+
+        return rule; // format lain (mis. sudah bahasa Indonesia) dibiarkan
+      })
+      .filter(Boolean);
+
+    return hasil.length ? hasil.join('; ') : raw;
+  }
+  // format-jam:selesai
+
   function popupHtml(item) {
     var cat = categoryById(item.kategori);
     var html = '<h3>' + esc(item.nama) + '</h3>';
@@ -141,7 +215,7 @@
       var tel = String(item.telepon).replace(/[^0-9+]/g, '');
       html += '<p>Telp: <a href="tel:' + esc(tel) + '">' + esc(item.telepon) + '</a></p>';
     }
-    if (item.jam) html += '<p>Jam: ' + esc(item.jam) + '</p>';
+    if (item.jam) html += '<p>Jam: ' + esc(formatJam(item.jam)) + '</p>';
     if (item.website && /^https?:\/\//i.test(item.website)) {
       html += '<p><a href="' + esc(item.website) + '" target="_blank" rel="noopener">Situs web</a></p>';
     }
@@ -675,7 +749,7 @@
       }
       if (item.jam) {
         var jam = document.createElement('p');
-        jam.textContent = 'Jam: ' + item.jam;
+        jam.textContent = 'Jam: ' + formatJam(item.jam);
         card.appendChild(jam);
       }
 
