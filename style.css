@@ -1712,3 +1712,18 @@ p, li, dd { max-width: 65ch; }
   .siaga-item { flex-wrap: wrap; }
   .pick-bar { max-height: 60vh; overflow-y: auto; }
 }
+
+/* ---------- Tahap 3C: kelompok dipisah jarak dan warna latar, bukan garis ---------- */
+.item, .siaga-item, .siaga-stat, .camera-item { border: 0; background: var(--color-bg); }
+.list, .siaga-list { gap: var(--space-3); }
+.item { gap: 2px; padding: var(--space-4); }
+.siaga-item { padding: var(--space-3) var(--space-4); }
+.siaga-alert, .route-box, .map-notice, .contrib-success, .pesan-galat, .camera-status.is-error, .lapor-darurat { border: 0; }
+.layer-toggles label { border: 0; background: var(--color-bg); }
+.siaga-focus { border-color: transparent; }
+.lokasi { padding: 0; border: 0; margin-top: var(--space-5); }
+.lokasi legend { padding: 0; margin-bottom: var(--space-2); }
+.verif { padding: 0; border: 0; background: none; }
+.item .actions { padding-top: var(--space-3); }
+footer { text-align: left; }
+footer p { margin: 0 0 var(--space-2); }
