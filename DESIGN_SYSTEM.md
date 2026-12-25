@@ -13,7 +13,7 @@ Premium Modern Civic-Tech: putih sebagai permukaan, biru untuk aksi, abu-abu unt
 ## 3. Tokens (APPROVED, di `:root` style.css)
 - Latar `#F3F7F6`; permukaan `#FFFFFF`; teks `#102A33`; utama `#0B5E7A`; aman/terverifikasi `#2F7D4F`; darurat `#B3261E`.
 - Turunan (hover, latar info/sukses/bahaya, garis) ada di blok "Turunan". Semua pasangan teks/latar >= 4,5:1.
-- Font: Plus Jakarta Sans lokal, cadangan system-ui. Teks isi 16px (18px mode lapangan); keterangan kecil 14px; kartu CCTV di peta 12px.
+- Font: Plus Jakarta Sans lokal, cadangan system-ui. Satu skala dalam `rem`: 14 (keterangan), 16 (isi), 18 (judul kartu), 22 (judul panel dan halaman), 28 (nomor darurat). Tebal 400/600/700. Mode lapangan memperbesar seluruh skala lewat ukuran huruf `html`.
 - Kontrol minimal 44px. Breakpoint tata letak: 1024px (daftar 380px + peta).
 - Peta HP: 55dvh, min 220px, menempel di atas; daftar bergeser di atasnya.
 - Pola latar: `icons/pola-latar.svg`, opacity 0,05.
@@ -28,7 +28,7 @@ Premium Modern Civic-Tech: putih sebagai permukaan, biru untuk aksi, abu-abu unt
 - Kartu fasilitas (APPROVED): kategori, jarak, judul, status, aksi; Rute primary; aksi 2×2 di ≤420px; terpilih = cincin brand.
 - Pencarian (APPROVED): ikon kaca pembesar; tombol "Hapus pencarian dan filter" bila ada filter; empty state menjelaskan langkah berikutnya.
 - Badge status: teks + gaya garis (utuh/putus/titik), tidak hanya warna (APPROVED).
-- Penanda (APPROVED): 24px, area sentuh sekitar 40px, warna kategori + ikon putih; terpilih = cincin gelap; hover lebih terang; fokus 3px.
+- Penanda: 28px, area sentuh 44px, warna kategori + ikon putih; kelompok (cluster) 44px berisi jumlah, laporan warga dikelompokkan terpisah; terpilih = cincin gelap; fokus 3px.
 - Popup (APPROVED): radius 10, tinggi maks 220px dengan gulir, tombol tutup 36px; kontrol peta 44px.
 - Sheet/dialog: radius 16/14, tombol Tutup 44px, Esc menutup.
 - Tooltip: hanya pelengkap, tidak memuat informasi wajib.

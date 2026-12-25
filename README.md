@@ -562,6 +562,7 @@ Pengambilan data butuh internet (Overpass API, BIG). Data juga bisa diedit manua
 peta-kebondalem/
 ├── index.html
 ├── style.css
+├── bahasa/ (id.js dan en.js: semua teks, kunci sama; bahasa.js: pilihan bahasa)
 ├── app.js
 ├── peta2d.js (peta cadangan tanpa WebGL)
 ├── config.js
