@@ -1,0 +1,35 @@
+# Konfigurasi Cloudflare Worker backend laporan warga Kebondalem.
+# Berbeda dari wrangler.toml di root repo yang dipakai Cloudflare Pages (dist/).
+# Jalankan perintah wrangler dari folder backend/ ini.
+#
+# Rahasia TIDAK ditulis di sini; gunakan `npx wrangler secret put NAMA`:
+#   ADMIN_TOKEN, IP_HASH_SALT, TURNSTILE_SECRET (bila Turnstile aktif)
+
+name = "peta-kebondalem-laporan"
+main = "src/index.js"
+compatibility_date = "2026-12-24"
+workers_dev = true
+
+[vars]
+# Origin situs yang boleh memanggil API (pisahkan dengan koma, tanpa spasi).
+# Ganti/tambah sesuai domain situs Anda, mis.:
+#   "https://USERNAME.github.io,https://peta-kebondalem.pages.dev"
+# Untuk uji lokal sementara tambahkan http://127.0.0.1:8080 atau http://localhost:8080.
+ALLOWED_ORIGINS = "https://peta-kebondalem.pages.dev"
+LAPORAN_TTL_JAM = "48"
+RATE_LIMIT_JENDELA_MENIT = "10"
+RATE_LIMIT_MAKS_JENDELA = "3"
+RATE_LIMIT_MAKS_HARI = "15"
+# "true" = wajib Turnstile dan gagal tertutup bila TURNSTILE_SECRET belum diisi.
+# Bila TURNSTILE_SECRET diisi, verifikasi Turnstile otomatis diwajibkan.
+TURNSTILE_REQUIRED = "false"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "peta-kebondalem-laporan"
+# Ganti dengan database_id hasil `npx wrangler d1 create peta-kebondalem-laporan`.
+database_id = "GANTI_DENGAN_DATABASE_ID_DARI_WRANGLER_D1_CREATE"
+
+[triggers]
+# Pembersihan harian baris kedaluwarsa/lama (02.00 WIB = 19.00 UTC).
+crons = ["0 19 * * *"]

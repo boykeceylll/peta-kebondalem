@@ -9,6 +9,13 @@ window.PETA_CONFIG = {
   googleFormUrl: '',
   // Opsional: email pengelola untuk menerima laporan (mailto:).
   kontakEmail: '',
+  // Opsional (Fase 2): URL backend Cloudflare Worker laporan warga, mis.
+  // 'https://peta-kebondalem-laporan.NAMA.workers.dev' (tanpa garis miring akhir).
+  // Kosong = alur lama (salin/GitHub/Google Form/email) tetap dipakai.
+  laporanApiUrl: '',
+  // Opsional: sitekey publik Turnstile Cloudflare (bukan secret!). Isi bila
+  // backend mewajibkan Turnstile; widget dimuat dari challenges.cloudflare.com.
+  turnstileSiteKey: '',
   // Server OSRM untuk rute. Default memakai server demo publik (batas wajar).
   osrmUrl: 'https://router.project-osrm.org',
 };

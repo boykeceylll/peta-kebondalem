@@ -1,0 +1,28 @@
+-- Skema D1 untuk laporan warga "Kebondalem Siaga" (Fase 2).
+-- Jalankan: npx wrangler d1 execute peta-kebondalem-laporan --file=schema.sql --remote
+-- Tidak ada kolom kontak/IP mentah; hanya hash IP bergaram untuk rate limit.
+
+CREATE TABLE IF NOT EXISTS laporan (
+  id TEXT PRIMARY KEY,
+  jenis TEXT NOT NULL CHECK (jenis IN ('usul', 'koreksi')),
+  judul TEXT NOT NULL,
+  kategori TEXT NOT NULL DEFAULT '',
+  deskripsi TEXT NOT NULL DEFAULT '',
+  perubahan TEXT NOT NULL DEFAULT '',
+  id_data TEXT NOT NULL DEFAULT '',
+  lat REAL NOT NULL,
+  lon REAL NOT NULL,
+  wilayah TEXT NOT NULL DEFAULT '',
+  status TEXT NOT NULL DEFAULT 'baru'
+    CHECK (status IN ('baru', 'terverifikasi', 'ditolak', 'kedaluwarsa')),
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  expires_at TEXT NOT NULL,
+  ip_hash TEXT NOT NULL DEFAULT ''
+);
+
+CREATE INDEX IF NOT EXISTS idx_laporan_publik
+  ON laporan (status, expires_at, created_at DESC);
+
+CREATE INDEX IF NOT EXISTS idx_laporan_ip
+  ON laporan (ip_hash, created_at);

@@ -79,13 +79,22 @@
     markers: new Map(),
     is3D: false,
     basemap: 'jalan',
-    overlays: { sungai: true, jalan: true, batas: true, kamera: true, risiko: true, darurat: true, admin: false },
+    overlays: { sungai: true, jalan: true, batas: true, kamera: true, risiko: true, darurat: true, laporan: true, admin: false },
     geo: { sungai: null, jalan: null, batas: null },
     route: null,
     terrain: false,
     risiko: null,
     riskEntries: [],
     riskById: new Map(),
+    laporan: [],
+    laporanEntries: [],
+    laporanById: new Map(),
+    laporanLastFetch: 0,
+    laporanGagal: false,
+    laporanFetching: false,
+    laporanTimer: null,
+    turnstileWidget: null,
+    turnstileToken: '',
     admin: null,
     adminEntries: [],
     adminById: new Map(),
@@ -173,7 +182,7 @@
     var lockedControls = [];
     if (button) setButtonBusy(button, true, spec.label);
     if (mapBusy) {
-      ['basemap', 'layerSungai', 'layerJalan', 'layerBatas', 'layerTerrain', 'layerKamera', 'layerRisiko', 'layerDarurat', 'layerAdmin'].forEach(function (id) {
+      ['basemap', 'layerSungai', 'layerJalan', 'layerBatas', 'layerTerrain', 'layerKamera', 'layerRisiko', 'layerDarurat', 'layerLaporan', 'layerAdmin'].forEach(function (id) {
         var control = $(id);
         if (control) {
           lockedControls.push({ element: control, disabled: control.disabled });
@@ -452,6 +461,7 @@
     applyRiskVisibility();
     applyAdminVisibility();
     applyCameraVisibility();
+    applyLaporanVisibility();
   }
 
   function applyRiskVisibility() {
@@ -1342,6 +1352,18 @@
       $('cLon').value = c.lng.toFixed(5);
     }
     if (!$('cKategori').options.length && state.data) fillCategorySelect();
+    var modeNote = $('cModeNote');
+    if (laporanApiUrl()) {
+      modeNote.textContent =
+        'Laporan dikirim ke server peta dengan status awal "baru" (belum diverifikasi), tampil sementara, lalu hilang otomatis setelah kedaluwarsa. Jangan cantumkan data pribadi; untuk darurat hubungi 112/110/113/119.';
+      modeNote.hidden = false;
+      resetTurnstile();
+    } else {
+      modeNote.textContent = '';
+      modeNote.hidden = true;
+    }
+    $('cSukses').hidden = true;
+    $('cSukses').textContent = '';
     if (item) {
       var cat = categoryById(item.kategori);
       $('cJenis').value = 'Laporkan data salah';
@@ -1356,6 +1378,7 @@
     syncPerubahan();
     if (typeof dlg.showModal === 'function') dlg.showModal();
     else dlg.setAttribute('open', '');
+    siapkanTurnstile();
   }
 
   function buildReport() {
@@ -3074,6 +3097,601 @@
     root.appendChild(secSumber);
   }
 
+  // ---------- Laporan warga near-realtime (Fase 2) ----------
+  // Backend: Cloudflare Workers + D1 (folder backend/). Frontend hanya polling
+  // JSON tiap 25 detik saat tab terlihat; API lintas-origin tidak di-cache SW.
+
+  var LAPORAN_POLL_MS = 25000;
+  var LAPORAN_MAKS = 100;
+  var turnstileScriptPromise = null;
+
+  function laporanApiUrl() {
+    var url = String(CFG.laporanApiUrl || '').trim().replace(/\/+$/, '');
+    if (!url) return '';
+    if (/^https:\/\/[A-Za-z0-9.-]+(?::\d+)?(?:\/[A-Za-z0-9._~\-/]*)?$/.test(url)) return url;
+    if (/^http:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?(?:\/[A-Za-z0-9._~\-/]*)?$/.test(url)) return url;
+    return '';
+  }
+
+  function turnstileSiteKey() {
+    var key = String(CFG.turnstileSiteKey || '').trim();
+    return /^[A-Za-z0-9_-]{10,80}$/.test(key) ? key : '';
+  }
+
+  function tabTerlihat() {
+    return document.visibilityState !== 'hidden';
+  }
+
+  function labelJenisLaporan(jenis) {
+    return jenis === 'koreksi' ? 'Laporan data salah' : 'Usul fasilitas baru';
+  }
+
+  function labelStatusLaporan(status) {
+    return status === 'terverifikasi' ? 'Laporan warga · terverifikasi admin' : 'Laporan warga · belum diverifikasi';
+  }
+
+  function formatWaktuIso(iso) {
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return '';
+    var bulan = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+    function dua(n) {
+      return n < 10 ? '0' + n : String(n);
+    }
+    return (
+      d.getDate() + ' ' + bulan[d.getMonth()] + ' ' + d.getFullYear() + ', ' + dua(d.getHours()) + '.' + dua(d.getMinutes())
+    );
+  }
+
+  function normalisasiLaporan(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    var id = typeof raw.id === 'string' && /^[A-Za-z0-9-]{8,64}$/.test(raw.id) ? raw.id : '';
+    if (!id) return null;
+    var lat = typeof raw.lat === 'number' ? raw.lat : NaN;
+    var lon = typeof raw.lon === 'number' ? raw.lon : NaN;
+    if (!isFinite(lat) || !isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) return null;
+    var expires = typeof raw.expires_at === 'string' ? raw.expires_at : '';
+    var created = typeof raw.created_at === 'string' ? raw.created_at : '';
+    if (!expires || !(Date.parse(expires) > Date.now())) return null;
+    function teks(v, maks) {
+      return typeof v === 'string' ? v.trim().slice(0, maks) : '';
+    }
+    return {
+      id: id,
+      jenis: raw.jenis === 'koreksi' ? 'koreksi' : 'usul',
+      judul: teks(raw.judul, 120) || 'Laporan warga',
+      kategori: teks(raw.kategori, 60),
+      deskripsi: teks(raw.deskripsi, 600),
+      perubahan: teks(raw.perubahan, 80),
+      lat: lat,
+      lon: lon,
+      wilayah: teks(raw.wilayah, 40) || 'Kecamatan Kendal',
+      status: raw.status === 'terverifikasi' ? 'terverifikasi' : 'baru',
+      sumber: 'warga',
+      created_at: created,
+      expires_at: expires,
+    };
+  }
+
+  function laporanAktif() {
+    var now = Date.now();
+    return (state.laporan || []).filter(function (item) {
+      return item && isFinite(item.lat) && isFinite(item.lon) && Date.parse(item.expires_at) > now;
+    });
+  }
+
+  function applyLaporanVisibility() {
+    var tampil = state.overlays.laporan !== false;
+    state.laporanEntries.forEach(function (entry) {
+      entry.el.style.display = tampil ? '' : 'none';
+      if (!tampil && entry.popup && entry.popup.isOpen()) entry.marker.togglePopup();
+    });
+  }
+
+  function buatPopupLaporan(item) {
+    var box = risikoEl('div', 'laporan-popup-body');
+    box.appendChild(risikoEl('h3', '', item.judul));
+    box.appendChild(
+      risikoEl(
+        'span',
+        'laporan-badge ' + (item.status === 'terverifikasi' ? 'laporan-badge-ok' : 'laporan-badge-baru'),
+        labelStatusLaporan(item.status)
+      )
+    );
+    box.appendChild(
+      risikoEl('p', 'laporan-jenis', labelJenisLaporan(item.jenis) + (item.kategori ? ' · ' + item.kategori : ''))
+    );
+    if (item.perubahan) box.appendChild(risikoEl('p', 'laporan-jenis', 'Jenis perubahan: ' + item.perubahan));
+    if (item.deskripsi) box.appendChild(risikoEl('p', 'laporan-deskripsi', item.deskripsi));
+    if (isFinite(item.lat) && isFinite(item.lon)) {
+      box.appendChild(
+        risikoEl(
+          'p',
+          'risk-popup-meta',
+          'Koordinat: ' + item.lat.toFixed(5) + ', ' + item.lon.toFixed(5) +
+            ' · ± ' + formatJarak(haversineM(DEFAULT_CENTER, [item.lat, item.lon])) + ' dari pusat' +
+            (item.wilayah ? ' · ' + item.wilayah : '')
+        )
+      );
+    }
+    var waktu = formatWaktuIso(item.created_at);
+    var kedaluwarsa = formatWaktuIso(item.expires_at);
+    box.appendChild(
+      risikoEl(
+        'p',
+        'risk-popup-meta',
+        'Dilaporkan: ' + (waktu || item.created_at || '-') + (kedaluwarsa ? ' · Berlaku sampai: ' + kedaluwarsa : '')
+      )
+    );
+    box.appendChild(
+      risikoEl(
+        'p',
+        'risk-popup-meta',
+        item.status === 'terverifikasi'
+          ? 'Sumber: laporan warga (sudah diverifikasi admin).'
+          : 'Sumber: laporan warga (belum diverifikasi; belum tentu benar).'
+      )
+    );
+    box.appendChild(
+      risikoEl(
+        'p',
+        'risk-popup-note',
+        'Bukan layanan darurat dan bukan peringatan resmi. Jangan mendekati lokasi bahaya. Darurat: 112 (nasional) / 110 / 113 / 119.'
+      )
+    );
+    return box;
+  }
+
+  function buatMarkerLaporan(item) {
+    var terverifikasi = item.status === 'terverifikasi';
+    var el = document.createElement('div');
+    el.className = 'marker-laporan ' + (terverifikasi ? 'marker-laporan-terverifikasi' : 'marker-laporan-baru');
+    el.textContent = terverifikasi ? '✓' : '!';
+    el.title =
+      'Laporan warga (' + (terverifikasi ? 'terverifikasi admin' : 'belum diverifikasi') + '): ' + item.judul;
+    el.setAttribute('role', 'button');
+    el.setAttribute('tabindex', '0');
+    el.setAttribute(
+      'aria-label',
+      'Laporan warga: ' + item.judul + ', ' + (terverifikasi ? 'terverifikasi admin' : 'belum diverifikasi') +
+        '. Buka keterangan.'
+    );
+    var popup = new maplibregl.Popup({
+      offset: 16,
+      maxWidth: '300px',
+      className: 'risk-popup laporan-popup',
+    }).setDOMContent(buatPopupLaporan(item));
+    var marker = new maplibregl.Marker({ element: el, anchor: 'center' })
+      .setLngLat([item.lon, item.lat])
+      .setPopup(popup)
+      .addTo(map);
+    popup.on('open', function () {
+      el.classList.add('is-open');
+    });
+    popup.on('close', function () {
+      el.classList.remove('is-open');
+    });
+    return { id: item.id, marker: marker, el: el, popup: popup, data: item };
+  }
+
+  function hapusMarkerLaporan(entry) {
+    if (!entry) return;
+    if (entry.popup && entry.popup.isOpen()) {
+      if (typeof entry.popup.remove === 'function') entry.popup.remove();
+      else entry.popup.close();
+    }
+    if (entry.marker && typeof entry.marker.remove === 'function') entry.marker.remove();
+    if (entry.el && entry.el.parentNode) entry.el.parentNode.removeChild(entry.el);
+  }
+
+  function renderLaporanMarkers() {
+    var items = laporanAktif();
+    var byId = new Map();
+    items.forEach(function (item) {
+      byId.set(item.id, item);
+    });
+    state.laporanEntries.slice().forEach(function (entry) {
+      if (!byId.has(entry.id)) hapusMarkerLaporan(entry);
+    });
+    var baru = [];
+    items.forEach(function (item) {
+      var ada = state.laporanById.get(item.id);
+      if (ada) {
+        var lama = ada.data || {};
+        var sama =
+          lama.status === item.status &&
+          lama.judul === item.judul &&
+          lama.deskripsi === item.deskripsi &&
+          lama.jenis === item.jenis &&
+          lama.kategori === item.kategori &&
+          lama.perubahan === item.perubahan &&
+          lama.wilayah === item.wilayah &&
+          lama.lat === item.lat &&
+          lama.lon === item.lon &&
+          lama.created_at === item.created_at &&
+          lama.expires_at === item.expires_at;
+        if (sama) {
+          baru.push(ada);
+          return;
+        }
+        hapusMarkerLaporan(ada);
+      }
+      var entry = buatMarkerLaporan(item);
+      if (entry) baru.push(entry);
+    });
+    state.laporanEntries = baru;
+    state.laporanById = new Map(baru.map(function (entry) { return [entry.id, entry]; }));
+    applyLaporanVisibility();
+  }
+
+  function buangLaporanKedaluwarsa() {
+    var sebelum = (state.laporan || []).length;
+    var sekarang = Date.now();
+    state.laporan = (state.laporan || []).filter(function (item) {
+      return item && Date.parse(item.expires_at) > sekarang;
+    });
+    if (state.laporan.length !== sebelum) {
+      renderLaporanMarkers();
+      renderSiagaLaporan();
+    }
+  }
+
+  function muatLaporan() {
+    var api = laporanApiUrl();
+    if (!api || !tabTerlihat() || state.laporanFetching) return Promise.resolve(false);
+    state.laporanFetching = true;
+    return fetch(api + '/api/laporan?limit=' + LAPORAN_MAKS, {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+      cache: 'no-store',
+      credentials: 'omit',
+    })
+      .then(function (res) {
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return res.json();
+      })
+      .then(function (data) {
+        var list = data && Array.isArray(data.items) ? data.items : [];
+        var bersih = [];
+        var terlihat = {};
+        list.forEach(function (raw) {
+          var item = normalisasiLaporan(raw);
+          if (item && !terlihat[item.id]) {
+            terlihat[item.id] = true;
+            bersih.push(item);
+          }
+        });
+        bersih.sort(function (a, b) {
+          return Date.parse(b.created_at || 0) - Date.parse(a.created_at || 0);
+        });
+        state.laporan = bersih.slice(0, LAPORAN_MAKS);
+        state.laporanLastFetch = Date.now();
+        state.laporanGagal = false;
+        renderLaporanMarkers();
+        renderSiagaLaporan();
+        return true;
+      })
+      .catch(function (err) {
+        state.laporanGagal = true;
+        state.laporanLastFetch = Date.now();
+        if (window.console && console.warn) console.warn('[laporan] ' + ((err && err.message) || err));
+        buangLaporanKedaluwarsa();
+        renderSiagaLaporan();
+        return false;
+      })
+      .then(function (ok) {
+        state.laporanFetching = false;
+        return ok;
+      });
+  }
+
+  function aturTimerLaporan() {
+    if (state.laporanTimer) {
+      clearInterval(state.laporanTimer);
+      state.laporanTimer = null;
+    }
+    if (!laporanApiUrl() || !tabTerlihat()) return;
+    state.laporanTimer = setInterval(function () {
+      if (!tabTerlihat()) return;
+      buangLaporanKedaluwarsa();
+      muatLaporan();
+    }, LAPORAN_POLL_MS);
+  }
+
+  function mulaiLaporan() {
+    if (!laporanApiUrl()) {
+      renderSiagaLaporan();
+      return;
+    }
+    renderSiagaLaporan();
+    aturTimerLaporan();
+    if (tabTerlihat()) muatLaporan();
+  }
+
+  function laporanPerluSegar() {
+    return !state.laporanLastFetch || Date.now() - state.laporanLastFetch >= 20000;
+  }
+
+  function laporanSaatTerlihat() {
+    if (!tabTerlihat()) {
+      if (state.laporanTimer) {
+        clearInterval(state.laporanTimer);
+        state.laporanTimer = null;
+      }
+      return;
+    }
+    aturTimerLaporan();
+    if (laporanApiUrl() && laporanPerluSegar()) muatLaporan();
+  }
+
+  function segarkanLaporanJikaPerlu() {
+    if (tabTerlihat() && laporanApiUrl() && laporanPerluSegar()) muatLaporan();
+  }
+
+  function fokusLaporan(id) {
+    var entry = state.laporanById.get(id);
+    if (!entry) return;
+    if (state.overlays.laporan === false) {
+      state.overlays.laporan = true;
+      var kotak = $('layerLaporan');
+      if (kotak) kotak.checked = true;
+      applyLaporanVisibility();
+    }
+    closeSheet($('siagaSheet'));
+    var d = entry.data;
+    if (typeof map.flyTo === 'function') {
+      map.flyTo({
+        center: [d.lon, d.lat],
+        zoom: 16.5,
+        pitch: state.is3D ? 55 : 0,
+        bearing: state.is3D ? -20 : 0,
+        speed: 0.8,
+        essential: true,
+      });
+    }
+    if (entry.popup && !entry.popup.isOpen()) entry.marker.togglePopup();
+    actionStatus(
+      'Menampilkan laporan warga: ' + d.judul + ' (' +
+        (d.status === 'terverifikasi' ? 'terverifikasi admin' : 'belum diverifikasi') + ').'
+    );
+  }
+
+  function renderSiagaLaporan() {
+    var root = $('siagaLaporan');
+    if (!root) return;
+    root.textContent = '';
+    var aktif = laporanAktif();
+    var sec = risikoEl('div', 'siaga-section laporan-section');
+    sec.appendChild(risikoEl('h3', '', 'Laporan warga terbaru' + (aktif.length ? ' (' + aktif.length + ')' : '')));
+    if (!laporanApiUrl()) {
+      sec.appendChild(
+        risikoEl(
+          'p',
+          'siaga-note',
+          'Laporan warga near-realtime belum diaktifkan: isi laporanApiUrl di config.js. Sementara itu gunakan menu Lainnya → Usul / Laporkan untuk mengirim lewat jalur yang tersedia.'
+        )
+      );
+      root.appendChild(sec);
+      return;
+    }
+    var info;
+    if (state.laporanGagal) {
+      info = 'Gagal memperbarui dari server; menampilkan data terakhir yang belum kedaluwarsa.';
+    } else if (state.laporanLastFetch) {
+      info =
+        'Diperbarui ' + formatWaktuIso(new Date(state.laporanLastFetch).toISOString()) +
+        ' · otomatis tiap 25 detik saat tab terlihat.';
+    } else {
+      info = 'Memuat laporan warga…';
+    }
+    sec.appendChild(risikoEl('p', 'siaga-note', info));
+    sec.appendChild(
+      risikoEl(
+        'p',
+        'laporan-disclaimer',
+        'Laporan warga berstatus belum diverifikasi atau terverifikasi admin, berlaku sementara lalu hilang otomatis. Belum tentu benar; bukan peringatan resmi dan bukan layanan darurat. Jangan mendekati lokasi bahaya. Darurat: 112/110/113/119.'
+      )
+    );
+    if (!aktif.length) {
+      sec.appendChild(risikoEl('p', 'siaga-note', 'Belum ada laporan warga aktif saat ini.'));
+    } else {
+      var ul = risikoEl('ul', 'siaga-list laporan-list');
+      aktif.forEach(function (item) {
+        var li = risikoEl('li', 'siaga-item laporan-item');
+        li.appendChild(
+          risikoEl(
+            'span',
+            'laporan-dot ' + (item.status === 'terverifikasi' ? 'laporan-dot-ok' : 'laporan-dot-baru'),
+            item.status === 'terverifikasi' ? '✓' : '!'
+          )
+        );
+        var body = risikoEl('div', 'siaga-item-body');
+        body.appendChild(risikoEl('strong', '', item.judul));
+        body.appendChild(
+          risikoEl(
+            'span',
+            'siaga-item-meta',
+            labelStatusLaporan(item.status) + ' · ' + labelJenisLaporan(item.jenis) +
+              (item.kategori ? ' · ' + item.kategori : '')
+          )
+        );
+        body.appendChild(
+          risikoEl(
+            'span',
+            'siaga-item-meta',
+            'Dilaporkan ' + (formatWaktuIso(item.created_at) || '-') + (item.wilayah ? ' · ' + item.wilayah : '')
+          )
+        );
+        if (item.deskripsi) {
+          body.appendChild(
+            risikoEl(
+              'span',
+              'siaga-item-meta',
+              item.deskripsi.length > 140 ? item.deskripsi.slice(0, 137) + '…' : item.deskripsi
+            )
+          );
+        }
+        var btn = risikoEl('button', 'siaga-focus', 'Lihat');
+        btn.type = 'button';
+        btn.setAttribute('aria-label', 'Lihat laporan warga ' + item.judul + ' di peta');
+        btn.addEventListener('click', function () {
+          fokusLaporan(item.id);
+        });
+        li.appendChild(body);
+        li.appendChild(btn);
+        ul.appendChild(li);
+      });
+      sec.appendChild(ul);
+    }
+    root.appendChild(sec);
+  }
+
+  // ---------- Form laporan: kirim ke API atau fallback alur lama ----------
+
+  function cariWilayahAdmin(lat, lon) {
+    var gj = state.admin;
+    if (!gj || !Array.isArray(gj.features)) return '';
+    function dalamRing(ring) {
+      if (!Array.isArray(ring) || ring.length < 4) return false;
+      var dalam = false;
+      for (var i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+        var xi = ring[i][0];
+        var yi = ring[i][1];
+        var xj = ring[j][0];
+        var yj = ring[j][1];
+        var potong = yi > lat !== yj > lat && lon < ((xj - xi) * (lat - yi)) / (yj - yi) + xi;
+        if (potong) dalam = !dalam;
+      }
+      return dalam;
+    }
+    for (var i = 0; i < gj.features.length; i++) {
+      var f = gj.features[i];
+      var props = f && f.properties;
+      var geom = f && f.geometry;
+      if (!props || !props.nama || !geom || !Array.isArray(geom.coordinates)) continue;
+      if (geom.type === 'Polygon') {
+        if (geom.coordinates[0] && dalamRing(geom.coordinates[0])) return props.nama;
+      } else if (geom.type === 'MultiPolygon') {
+        for (var p = 0; p < geom.coordinates.length; p++) {
+          if (geom.coordinates[p][0] && dalamRing(geom.coordinates[p][0])) return props.nama;
+        }
+      }
+    }
+    return '';
+  }
+
+  function payloadLaporan() {
+    var jenis = $('cJenis').value === 'Laporkan data salah' ? 'koreksi' : 'usul';
+    var lat = Number($('cLat').value.trim());
+    var lon = Number($('cLon').value.trim());
+    return {
+      jenis: jenis,
+      judul: $('cNama').value.trim(),
+      kategori: $('cKategori').value,
+      deskripsi: $('cKet').value.trim(),
+      perubahan: jenis === 'koreksi' ? $('cPerubahan').value : '',
+      id_data: jenis === 'koreksi' && $('cKategori').dataset.id ? $('cKategori').dataset.id : '',
+      lat: lat,
+      lon: lon,
+      wilayah: cariWilayahAdmin(lat, lon),
+      turnstileToken: state.turnstileToken || '',
+    };
+  }
+
+  function tampilkanFallbackLaporan(report, why) {
+    $('contribText').value = report.text;
+    configureContribLinks(report);
+    if (why) $('contribNote').textContent = why + $('contribNote').textContent;
+    $('contribForm').hidden = true;
+    $('contribResult').hidden = false;
+  }
+
+  function kirimKeApi(payload) {
+    var api = laporanApiUrl();
+    return fetch(api + '/api/laporan', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify(payload),
+      cache: 'no-store',
+      credentials: 'omit',
+    }).then(function (res) {
+      return res
+        .json()
+        .catch(function () {
+          return {};
+        })
+        .then(function (data) {
+          return { status: res.status, ok: res.ok, data: data || {} };
+        });
+    });
+  }
+
+  function muatSkripTurnstile() {
+    if (window.turnstile) return Promise.resolve(window.turnstile);
+    if (turnstileScriptPromise) return turnstileScriptPromise;
+    turnstileScriptPromise = new Promise(function (resolve, reject) {
+      var s = document.createElement('script');
+      s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+      s.async = true;
+      s.defer = true;
+      s.onload = function () {
+        resolve(window.turnstile || null);
+      };
+      s.onerror = function () {
+        turnstileScriptPromise = null;
+        reject(new Error('Skrip Turnstile gagal dimuat.'));
+      };
+      document.head.appendChild(s);
+    });
+    return turnstileScriptPromise;
+  }
+
+  function siapkanTurnstile() {
+    var box = $('cTurnstile');
+    if (!box) return;
+    var api = laporanApiUrl();
+    var key = turnstileSiteKey();
+    if (!api || !key) {
+      box.hidden = true;
+      box.textContent = '';
+      return;
+    }
+    box.hidden = false;
+    if (window.turnstile && state.turnstileWidget != null) return;
+    muatSkripTurnstile()
+      .then(function (ts) {
+        if (!ts || state.turnstileWidget != null) return;
+        box.textContent = '';
+        state.turnstileWidget = ts.render(box, {
+          sitekey: key,
+          theme: 'light',
+          callback: function (token) {
+            state.turnstileToken = token || '';
+          },
+          'expired-callback': function () {
+            state.turnstileToken = '';
+          },
+          'error-callback': function () {
+            state.turnstileToken = '';
+          },
+        });
+      })
+      .catch(function (err) {
+        box.textContent = 'Verifikasi keamanan gagal dimuat. Periksa koneksi lalu buka ulang dialog.';
+        if (window.console && console.warn) console.warn('[turnstile] ' + ((err && err.message) || err));
+      });
+  }
+
+  function resetTurnstile() {
+    state.turnstileToken = '';
+    if (window.turnstile && state.turnstileWidget != null) {
+      try {
+        window.turnstile.reset(state.turnstileWidget);
+      } catch (err) {
+        // abaikan
+      }
+    }
+  }
+
   function loadRisiko() {
     fetch('data/risiko.json')
       .then(function (res) {
@@ -3422,15 +4040,92 @@
   });
   $('contribForm').addEventListener('submit', function (event) {
     event.preventDefault();
-    var error = coordError($('cLat').value.trim(), $('cLon').value.trim());
-    $('cError').textContent = error;
+    $('cSukses').hidden = true;
+    $('cSukses').textContent = '';
+    var latTeks = $('cLat').value.trim();
+    var lonTeks = $('cLon').value.trim();
+    var error = coordError(latTeks, lonTeks);
+    if (!error) {
+      var namaCek = $('cNama').value.trim();
+      if (namaCek.length < 3) error = 'Nama tempat minimal 3 karakter.';
+      else if (/[\u0000-\u001f\u007f]/.test(namaCek)) error = 'Nama tempat mengandung karakter tidak valid.';
+    }
+    $('cError').textContent = error || '';
     $('cError').hidden = !error;
     if (error) return;
+
     var report = buildReport();
-    $('contribText').value = report.text;
-    configureContribLinks(report);
-    $('contribForm').hidden = true;
-    $('contribResult').hidden = false;
+    var api = laporanApiUrl();
+    if (!api) {
+      tampilkanFallbackLaporan(report, '');
+      return;
+    }
+    $('cSukses').hidden = true;
+    if (turnstileSiteKey() && !state.turnstileToken) {
+      $('cError').textContent = 'Selesaikan verifikasi keamanan (Turnstile) terlebih dahulu.';
+      $('cError').hidden = false;
+      return;
+    }
+    var payload = payloadLaporan();
+    var btn = $('cKirim');
+    if (btn) {
+      btn.disabled = true;
+      btn.setAttribute('aria-busy', 'true');
+      btn.textContent = 'Mengirim laporan…';
+    }
+    kirimKeApi(payload)
+      .then(function (hasil) {
+        if (hasil.ok && hasil.data && hasil.data.ok) {
+          $('cError').hidden = true;
+          $('cError').textContent = '';
+          $('cSukses').textContent =
+            'Laporan terkirim dengan status "baru" (belum diverifikasi) dan tampil di peta. Laporan hilang otomatis setelah kedaluwarsa; admin dapat memverifikasi atau menolaknya.';
+          $('cSukses').hidden = false;
+          $('cNama').value = '';
+          $('cKet').value = '';
+          resetTurnstile();
+          var item = normalisasiLaporan(hasil.data.item);
+          if (item) {
+            state.laporan = [item].concat(
+              (state.laporan || []).filter(function (x) {
+                return x.id !== item.id;
+              })
+            );
+            state.laporanGagal = false;
+            if (state.overlays.laporan === false) {
+              state.overlays.laporan = true;
+              var kotak = $('layerLaporan');
+              if (kotak) kotak.checked = true;
+            }
+            renderLaporanMarkers();
+            renderSiagaLaporan();
+          }
+          muatLaporan();
+          actionStatus('Laporan terkirim dengan status baru (belum diverifikasi).');
+          return;
+        }
+        var status = Number(hasil.status || 0);
+        var pesan = (hasil.data && hasil.data.error) || 'HTTP ' + status;
+        if (status >= 400 && status < 500) {
+          $('cError').textContent = pesan;
+          $('cError').hidden = false;
+          resetTurnstile();
+          return;
+        }
+        resetTurnstile();
+        tampilkanFallbackLaporan(report, 'Server laporan sedang bermasalah (' + pesan + '). ');
+      })
+      .catch(function (err) {
+        resetTurnstile();
+        tampilkanFallbackLaporan(report, 'Gagal menghubungi server laporan (' + ((err && err.message) || 'jaringan') + '). ');
+      })
+      .then(function () {
+        if (btn) {
+          btn.disabled = false;
+          btn.removeAttribute('aria-busy');
+          btn.textContent = 'Buat laporan';
+        }
+      });
   });
 
   $('cJenis').addEventListener('change', syncPerubahan);
@@ -3459,6 +4154,8 @@
   });
   $('btnSiaga').addEventListener('click', function () {
     renderSiaga();
+    renderSiagaLaporan();
+    segarkanLaporanJikaPerlu();
     openSheet($('siagaSheet'));
   });
   $('siagaClose').addEventListener('click', function () {
@@ -3469,6 +4166,8 @@
   });
   $('riskStrip').addEventListener('click', function () {
     renderSiaga();
+    renderSiagaLaporan();
+    segarkanLaporanJikaPerlu();
     openSheet($('siagaSheet'));
   });
   $('btnWilayah').addEventListener('click', function () {
@@ -3522,6 +4221,10 @@
     state.overlays.darurat = event.target.checked;
     applyOverlayVisibility();
   });
+  $('layerLaporan').addEventListener('change', function (event) {
+    state.overlays.laporan = event.target.checked;
+    applyLaporanVisibility();
+  });
   $('layerAdmin').addEventListener('change', function (event) {
     state.overlays.admin = event.target.checked;
     applyOverlayVisibility();
@@ -3553,7 +4256,10 @@
     $('offlineNote').hidden = navigator.onLine !== false;
   }
   window.addEventListener('online', updateOnline);
+  window.addEventListener('online', segarkanLaporanJikaPerlu);
   window.addEventListener('offline', updateOnline);
+  window.addEventListener('focus', segarkanLaporanJikaPerlu);
+  document.addEventListener('visibilitychange', laporanSaatTerlihat);
   updateOnline();
 
   map.on('error', function (event) {
@@ -3612,6 +4318,7 @@
   loadCameras();
   loadRisiko();
   loadAdministrasi();
+  mulaiLaporan();
 
   // File opsional: kegagalannya tidak boleh menggagalkan data utama.
   function optionalJson(url) {

@@ -1,0 +1,9 @@
+{
+  "name": "peta-kebondalem-laporan",
+  "private": true,
+  "type": "module",
+  "description": "Backend Cloudflare Worker + D1 untuk laporan warga Kebondalem Siaga (Fase 2).",
+  "scripts": {
+    "uji": "node uji/uji-worker.mjs"
+  }
+}

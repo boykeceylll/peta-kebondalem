@@ -1,0 +1,5 @@
+# Contoh variabel lokal untuk `npx wrangler dev` (JANGAN commit .dev.vars asli).
+# Salin file ini menjadi .dev.vars lalu isi nilai acak panjang; .dev.vars diabaikan git.
+ADMIN_TOKEN=ganti-dengan-token-admin-acak-panjang
+IP_HASH_SALT=ganti-dengan-garam-acak-panjang
+# TURNSTILE_SECRET=isi-secret-turnstile-dari-dashboard-cloudflare

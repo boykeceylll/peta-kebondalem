@@ -1,9 +1,9 @@
 /* Service Worker PWA — cache halaman & data agar tetap bisa dibuka offline.
  * Naikkan CACHE_VERSION setiap kali file situs diubah agar cache diperbarui.
- * Tile peta, style, dan rute (domain lain) tetap diambil dari internet.
+ * Tile peta, style, rute, dan API lintas-origin (laporan warga) tidak di-cache.
  */
 const CACHE_PREFIX = 'peta-kebondalem-';
-const CACHE_VERSION = CACHE_PREFIX + 'v25';
+const CACHE_VERSION = CACHE_PREFIX + 'v26';
 const ASSETS = [
   './index.html',
   './style.css',
@@ -63,7 +63,10 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
 
   const url = new URL(req.url);
-  if (url.origin !== self.location.origin) return; // biarkan internet untuk tile/style/OSRM
+  if (url.origin !== self.location.origin) return; // biarkan internet untuk tile/style/OSRM/API laporan
+
+  // Jangan pernah cache endpoint API laporan warga (mis. bila dipasang reverse proxy same-origin).
+  if (/\/api\/laporan(?:\/|$)/.test(url.pathname)) return;
 
   // Halaman utama diambil dari cache versi aktif, sama seperti CSS/JS-nya,
   // sehingga HTML baru tidak pernah berpasangan dengan JS lama.

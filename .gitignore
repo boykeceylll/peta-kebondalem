@@ -1,3 +1,4 @@
+# backup lokal
 *.bak-*
 *.bak
 .DS_Store
@@ -5,3 +6,8 @@ dist/
 rilis/
 *.zip
 __pycache__/
+# Cloudflare Worker lokal / secret dev (jangan pernah commit)
+.wrangler/
+backend/.wrangler/
+backend/.dev.vars
+node_modules/

@@ -1,9 +1,11 @@
 # Peta Fasilitas Umum Kebondalem, Kendal
 
-Website peta statis (gratis, publik, tanpa server/backend) untuk **Kelurahan
+Website peta statis (gratis, publik) untuk **Kelurahan
 Kebondalem, Kecamatan Kendal, Kabupaten Kendal, Jawa Tengah** dan sekitarnya,
-dengan tampilan 2D/3D, rute, multi-layer, kontribusi warga, PWA offline, dan
-mode lapangan.
+dengan tampilan 2D/3D, rute, multi-layer, kontribusi warga, PWA offline, mode
+lapangan, dan laporan warga near-realtime. Frontend tetap statis (bisa di
+GitHub Pages/Netlify/Cloudflare Pages); backend opsionalnya memakai **Cloudflare
+Workers Free + D1 Free** untuk menyimpan laporan warga sementara (Fase 2).
 
 - Peta: **MapLibre GL JS 5.24.2** (vendor lokal di `vendor/maplibre/`).
 - Peta dasar: **OpenFreeMap** (Jalan `liberty`, Terang `positron`, Gelap `dark`;
@@ -25,9 +27,12 @@ mode lapangan.
    - Batas perkiraan Kebondalem: lingkaran putus-putus radius 1 km
      (**perkiraan**, karena OSM belum memiliki batas resmi kelurahan).
    - Layer tematik = filter kategori fasilitas (kesehatan, pendidikan, ibadah, dll.).
-4. **Kontribusi warga**: menu "Lainnya" → "Usul / Laporkan" membuka formulir
-   yang membuat laporan siap kirim. Tanpa server: arahkan ke **GitHub Issues**, **email**,
-   atau **Google Form** lewat `config.js`.
+4. **Kontribusi warga**: menu "Lainnya" → "Usul / Laporkan" membuka formulir.
+   Bila `laporanApiUrl` diisi di `config.js`, laporan dikirim ke backend
+   Cloudflare Worker + D1 dan tampil sementara di peta dengan status awal
+   `baru` (**belum diverifikasi**). Bila URL kosong atau server gagal dihubungi,
+   alur lama tetap tersedia sebagai fallback: salin teks laporan, **GitHub
+   Issues**, **email**, atau **Google Form** lewat `config.js`.
 5. **PWA/offline**: bisa di-install ke Home Screen (manifest + ikon), service
    worker menyimpan halaman & data JSON/GeoJSON di cache. Saat offline, daftar
    fasilitas tetap muncul; peta/tile/rute tetap butuh internet.
@@ -71,8 +76,9 @@ mode lapangan.
     peringatan "Risiko statis · perkiraan · bukan kondisi terkini" selalu
     tampil selama lapisan risiko aktif. Data ini **statis dan indikatif**,
     bukan kondisi terkini, bukan delineasi resmi, dan bukan pengganti layanan
-    darurat. Laporan warga terkini (Fase 2), mode lapangan offline lanjutan
-    (Fase 3), dan rute aman (Fase 4) belum termasuk.
+    darurat. Laporan warga terkini kini tersedia di Fase 2 (lihat fitur 12);
+    mode lapangan offline lanjutan (Fase 3) dan rute aman (Fase 4) belum
+    termasuk.
 11. **Peta administrasi Kecamatan Kendal — 20 desa/kelurahan**: tombol
     **Wilayah** di atas peta membuka bottom sheet berisi catatan batas
     perkiraan, total luas perkiraan, tombol untuk menampilkan/menyembunyikan
@@ -84,6 +90,29 @@ mode lapangan.
     Peta Administrasi Kecamatan Kendal Kabupaten Kendal (WGS 1984) yang
     didigitalisasi menjadi `data/administrasi-kendal.geojson`. Batas dan luas
     bersifat perkiraan/indikatif, **bukan batas administrasi resmi**.
+12. **Laporan warga near-realtime — Fase 2 (`backend/`)**: laporan warga tampil
+    di peta sebagai penanda oranye (baru/belum diverifikasi) atau hijau
+    (terverifikasi admin), dengan popup berisi status, jenis laporan, waktu,
+    masa berlaku, sumber, dan disclaimer darurat. Daftar laporan aktif juga
+    tampil di bottom sheet **Siaga** bagian "Laporan warga terbaru".
+    - Frontend melakukan **polling 25 detik** ke `GET /api/laporan` **hanya
+      saat tab terlihat**; timer dihentikan saat tab tersembunyi dan refresh
+      dilakukan saat tab kembali terlihat/fokus setelah data basi (>20 detik).
+    - Backend **Cloudflare Workers Free + D1 Free** (`backend/src/index.js`,
+      `backend/schema.sql`, `backend/wrangler.toml`): validasi ketat, batas
+      koordinat Kecamatan Kendal, rate limit per hash IP (IP mentah tidak
+      disimpan), CORS hanya origin terdaftar, Turnstile opsional/wajib saat
+      secret diisi, auto-expire (default 48 jam, dapat diatur `LAPORAN_TTL_JAM`),
+      moderasi admin via `PATCH /api/laporan/:id`, dan cron pembersihan harian.
+    - Status awal selalu `baru` dengan label **"Laporan warga · belum
+      diverifikasi"**; admin dapat mengubah ke `terverifikasi`, `ditolak`,
+      `kedaluwarsa`, atau `baru`. Laporan ditolak/kedaluwarsa tidak dikembalikan
+      endpoint publik. Kontak, IP mentah, dan `ip_hash` tidak pernah dikirim ke
+      publik.
+    - Laporan warga **belum tentu benar**, bukan peringatan resmi, dan **bukan
+      layanan darurat**; hubungi 112/110/113/119 dan jangan mendekati lokasi
+      bahaya. Tanpa `laporanApiUrl` di `config.js`, fitur backend tidak aktif dan
+      formulir memakai alur lama.
 
 ## Menjalankan lokal
 
@@ -108,16 +137,23 @@ window.PETA_CONFIG = {
   githubRepo: '',      // mis. 'username/peta-kebondalem' -> laporan jadi GitHub Issue
   googleFormUrl: '',   // opsional: URL Google Form
   kontakEmail: '',     // opsional: email pengelola (mailto)
+  laporanApiUrl: '',   // opsional (Fase 2): URL Cloudflare Worker laporan warga
+  turnstileSiteKey: '',// opsional: sitekey publik Turnstile (bukan secret)
   osrmUrl: 'https://router.project-osrm.org',
 };
 ```
 
+- `laporanApiUrl` terisi: formulir mengirim laporan ke backend Worker + D1;
+  jika kosong/gagal, alur fallback lama tetap dipakai.
+- `turnstileSiteKey` terisi (bersamaan dengan `laporanApiUrl`): widget Turnstile
+  dimuat dari Cloudflare sebelum laporan bisa dikirim.
 - `githubRepo` terisi: tombol "Buat issue GitHub" otomatis muncul dengan judul
   dan isi laporan terisi.
 - `kontakEmail` terisi: tombol "Kirim email" (mailto).
 - `googleFormUrl` terisi: tombol "Buka formulir".
 - Semua kosong: laporan tetap bisa disalin dari kotak teks.
 - Jangan menaruh rahasia/API key rahasia di `config.js` (file ini publik).
+  Turnstile **sitekey** memang publik; **secret**-nya hanya di Worker Secret.
 
 ## Rute (OSRM)
 
@@ -250,18 +286,158 @@ Kendal Kabupaten Kendal, sistem koordinat Geografis WGS 1984.
   `skrip/batas-administrasi-kecamatan-kendal.jpg` berukuran 950×644 atau
   sesuaikan konstanta kalibrasi/legenda di skrip.
 
+## Laporan warga near-realtime — Fase 2 (`backend/`)
+
+Frontend tetap statis; backend terpisah berupa **Cloudflare Worker + D1 (free
+tier)** di folder `backend/`. Jangan mencampur `backend/wrangler.toml` dengan
+`wrangler.toml` root (yang dipakai Cloudflare Pages untuk `dist/`): jalankan
+perintah wrangler dari folder `backend/`.
+
+### Data & status
+
+Tabel `laporan` (`backend/schema.sql`): `id`, `jenis` (`usul`/`koreksi`),
+`judul`, `kategori`, `deskripsi`, `perubahan`, `id_data`, `lat`, `lon`,
+`wilayah`, `status`, `created_at`, `updated_at`, `expires_at`, `ip_hash`.
+
+- Status awal selalu **`baru`**; label publik **"Laporan warga · belum
+  diverifikasi"**. Status lain: `terverifikasi`, `ditolak`, `kedaluwarsa`.
+- Endpoint publik hanya mengembalikan status `baru`/`terverifikasi` yang
+  `expires_at`-nya belum lewat. `id_data` dan `ip_hash` tidak pernah
+  dikembalikan; IP mentah tidak pernah disimpan (hanya SHA-256 bergaram untuk
+  rate limit).
+- Masa berlaku default **48 jam** (`LAPORAN_TTL_JAM`), lalu hilang otomatis
+  dari daftar publik. Cron harian (`0 19 * * *` UTC) membersihkan baris
+  kedaluwarsa >7 hari dan laporan `ditolak` >30 hari.
+- Sumber selalu `warga`; laporan warga bukan data resmi, bukan peringatan dini,
+  bukan pengganti layanan darurat 112/110/113/119.
+
+### Endpoint
+
+| Metode | Path | Keterangan |
+| --- | --- | --- |
+| `GET` | `/api/laporan?limit=100` | Daftar laporan aktif (publik), `Cache-Control: no-store` |
+| `POST` | `/api/laporan` | Kirim laporan baru (JSON), wajib `Content-Type: application/json` |
+| `PATCH` | `/api/laporan/:id` | Moderasi admin, header `Authorization: Bearer <ADMIN_TOKEN>` |
+| `OPTIONS` | `/api/*` | Preflight CORS hanya untuk origin di `ALLOWED_ORIGINS` |
+
+Contoh payload `POST` (dibuat otomatis oleh formulir):
+
+```json
+{
+  "jenis": "usul",
+  "judul": "Posyandu RW 1",
+  "kategori": "Kesehatan",
+  "deskripsi": "Usul posyandu dekat balai RW.",
+  "perubahan": "",
+  "id_data": "",
+  "lat": -6.9327,
+  "lon": 110.2056,
+  "wilayah": "Kebondalem",
+  "turnstileToken": ""
+}
+```
+
+Validasi server: `jenis` hanya `usul`/`koreksi`; `judul` 3–120 karakter;
+`kategori` ≤60; `deskripsi` ≤600; `perubahan` ≤80; `id_data` pola
+`[A-Za-z0-9_.:-]{1,80}`; koordinat numerik dan berada di sekitar Kecamatan
+Kendal (`lat` -6,961…-6,878; `lon` 110,180…110,243); body ≤8 KB; rate limit
+default 3 laporan/10 menit dan 15 laporan/24 jam per hash IP (429 + `Retry-After`).
+CORS hanya origin persis yang terdaftar di `ALLOWED_ORIGINS` (tanpa wildcard).
+
+Moderasi admin (contoh, token dari shell Anda sendiri — jangan ditempel ke
+repo/chat):
+
+```bash
+API="https://peta-kebondalem-laporan.NAMA.workers.dev"
+curl -X PATCH "$API/api/laporan/ID_LAPORAN" \
+  -H "Authorization: Bearer $ADMIN_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"status":"terverifikasi"}'
+```
+
+Status yang sah: `baru`, `terverifikasi`, `ditolak`, `kedaluwarsa`.
+
+### Deploy backend (gratis)
+
+Prasyarat: akun Cloudflare gratis dan `npx wrangler` (butuh login
+`npx wrangler login`). Semua perintah dijalankan dari folder `backend/`.
+
+```bash
+cd ~/peta-kebondalem/backend
+npx wrangler d1 create peta-kebondalem-laporan
+# salin database_id hasil perintah di atas ke backend/wrangler.toml
+npx wrangler d1 execute peta-kebondalem-laporan --file=schema.sql --remote
+npx wrangler secret put ADMIN_TOKEN       # token acak panjang untuk moderasi
+npx wrangler secret put IP_HASH_SALT      # garam acak untuk hash IP
+# opsional bila Turnstile diaktifkan:
+npx wrangler secret put TURNSTILE_SECRET
+npx wrangler deploy
+```
+
+1. Sebelum deploy, sesuaikan `ALLOWED_ORIGINS` di `backend/wrangler.toml` dengan
+   origin situs persis, mis. `"https://USERNAME.github.io,https://peta-kebondalem.pages.dev"`
+   (jangan pakai wildcard). Untuk uji lokal sementara tambahkan
+   `http://127.0.0.1:8080`; hapus lagi sebelum produksi.
+2. Isi `laporanApiUrl` di `config.js` dengan URL Worker hasil deploy (tanpa `/`
+   di akhir), mis. `https://peta-kebondalem-laporan.NAMA.workers.dev`.
+3. Opsional Turnstile: buat widget di dashboard Cloudflare Turnstile untuk
+   domain situs, isi `turnstileSiteKey` (publik) di `config.js`, simpan
+   `TURNSTILE_SECRET` lewat `wrangler secret put`, lalu set
+   `TURNSTILE_REQUIRED = "true"` di `backend/wrangler.toml`. Bila secret
+   Turnstile ada, backend otomatis mewajibkan verifikasi; bila wajib tetapi
+   secret belum ada, server gagal tertutup (503). Tanpa Turnstile, andalkan
+   rate limit + moderasi admin.
+4. Variabel non-rahasia lain di `backend/wrangler.toml`: `LAPORAN_TTL_JAM`,
+   `RATE_LIMIT_JENDELA_MENIT`, `RATE_LIMIT_MAKS_JENDELA`,
+   `RATE_LIMIT_MAKS_HARI`.
+5. Rahasia hanya lewat Worker Secret/`.dev.vars` lokal (`.dev.vars` diabaikan
+   git; contoh nama variabel ada di `backend/.dev.vars.example`). Jangan pernah
+   menaruh `ADMIN_TOKEN`/`TURNSTILE_SECRET`/`IP_HASH_SALT` di `config.js` atau
+   dokumen.
+
+Batas gratis Cloudflare (acuan dokumentasi resmi Des 2026): Workers Free
+100.000 request/hari; D1 Free 5 juta baris dibaca/hari, 100.000 baris
+ditulis/hari, 5 GB penyimpanan, 10 database. Polling 25 detik hanya saat tab
+terlihat (sekitar 1.152 request per 8 jam per tab aktif) dan laporan lama
+dibersihkan cron agar kuota aman untuk situs lingkungan.
+
+### Uji & pengembangan lokal
+
+```bash
+node backend/uji/uji-worker.mjs   # uji Worker + skema D1 (Node 22+, node:sqlite)
+```
+
+Uji memakai SQLite in-memory untuk menguji CORS, validasi, rate limit, status
+publik, moderasi admin, Turnstile (mock), dan cron pembersihan. Untuk
+`wrangler dev` lokal, buat database lokal lalu jalankan dari `backend/`:
+
+```bash
+npx wrangler d1 execute peta-kebondalem-laporan --file=schema.sql --local
+npx wrangler dev --local
+```
+
+Service worker sengaja **tidak** meng-cache API lintas-origin (maupun
+`/api/laporan` same-origin bila dipasang reverse proxy). Saat offline atau
+server gagal, peta tetap memakai cache data statis dan formulir kembali ke
+alur salin/GitHub/Google Form/email.
+
 ## PWA & offline
 
 - `manifest.webmanifest` + `icons/icon-{180,192,512}.png` (dibuat dengan
   `python skrip/buat-ikon.py`).
 - `sw.js` menyimpan app shell & semua data ke cache `peta-kebondalem-v<N>`
-  (saat ini `peta-kebondalem-v25`).
+  (saat ini `peta-kebondalem-v26`).
 - `data/*.json` (fasilitas, kamera) dilayani **network-first**: coba jaringan
   dulu agar data terbaru dipakai, lalu simpan ke cache; bila offline/gagal,
   pakai salinan cache. Aset app shell lainnya tetap cache-first.
+- Endpoint laporan warga (`/api/laporan`) **tidak pernah di-cache** oleh service
+  worker (baik lintas-origin ke Worker maupun `/api/laporan` same-origin bila
+  dipasang reverse proxy); permintaan API selalu langsung ke jaringan.
 - **Setiap kali mengubah file situs**, naikkan `CACHE_VERSION` di `sw.js`
-  (mis. jadi `peta-kebondalem-v10`) agar cache lama diganti.
-- Tile peta, style OpenFreeMap, dan OSRM tidak di-cache (butuh internet).
+  (mis. jadi `peta-kebondalem-v27`) agar cache lama diganti. Perubahan file
+  di `backend/` (Worker) tidak membutuhkan kenaikan versi cache frontend.
+- Tile peta, style OpenFreeMap, OSRM, dan API laporan tidak di-cache (butuh
+  internet).
 
 ## Tampilan 3D
 
@@ -390,6 +566,13 @@ peta-kebondalem/
 │   ├── kamera.json
 │   ├── risiko.json
 │   └── administrasi-kendal.geojson
+├── backend/ (opsional; TIDAK ikut dist/ frontend)
+│   ├── wrangler.toml (Worker + D1 + cron)
+│   ├── schema.sql (tabel laporan)
+│   ├── package.json
+│   ├── .dev.vars.example
+│   ├── src/index.js (Cloudflare Worker API /api/laporan)
+│   └── uji/uji-worker.mjs (uji backend via node:sqlite)
 ├── icons/ (icon-180/192/512.png)
 ├── vendor/maplibre/
 ├── vendor/hls/ (pemutar HLS lokal, hls.light.min.js + LICENSE)
@@ -419,5 +602,10 @@ peta-kebondalem/
 - `data/fasilitas.json`: hasil OSM, ditulis ulang oleh `skrip/segarkan-data.mjs`. Jangan menambah entri manual di sini.
 - `data/tambahan.json`: entri dari sumber resmi non-OSM (wajib `sumber` dan `sumber_url`).
 - `data/verifikasi.json`: `{ "<id>": { "status": "terverifikasi|perlu-diperiksa|belum", "sumber": "", "tanggal": "YYYY-MM-DD", "catatan": "" } }`. Tanpa entri = belum terverifikasi. "terverifikasi" tanpa sumber dan tanggal ditampilkan sebagai "perlu diperiksa".
-- Laporan warga: isi `googleFormUrl` di `config.js` (`https://forms.gle/...` atau `https://docs.google.com/forms/...`).
+- Laporan warga (Fase 2): isi `laporanApiUrl` di `config.js` dengan URL
+  Cloudflare Worker (`backend/`) agar laporan terkirim ke server dan tampil
+  near-realtime; `turnstileSiteKey` opsional (publik). Bila kosong, alur lama
+  tetap dipakai (`googleFormUrl`, `githubRepo`, `kontakEmail`, atau salin teks).
+- Laporan warga di peta bersifat sementara (default 48 jam), berstatus awal
+  `baru`/**belum diverifikasi**, dan bukan layanan darurat.
 - Audit data: `node skrip/audit-data.mjs`.

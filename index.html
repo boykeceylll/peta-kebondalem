@@ -68,10 +68,11 @@
     <footer id="footer"></footer>
   </div>
 
-  <!-- Dialog kontribusi warga (tanpa server: GitHub Issue / email / Google Form) -->
+  <!-- Dialog kontribusi warga (API laporan warga; fallback GitHub Issue / email / Google Form) -->
   <dialog id="contribDialog" class="dialog" aria-labelledby="contribTitle">
     <form id="contribForm">
       <h2 id="contribTitle">Usul fasilitas / laporkan data</h2>
+      <p class="hint" id="cModeNote" hidden></p>
       <label>Jenis laporan
         <select id="cJenis">
           <option value="Usul fasilitas baru">Usul fasilitas baru</option>
@@ -104,8 +105,10 @@
         <textarea id="cKet" rows="3" maxlength="600" placeholder="Detail singkat (alamat, jam buka, apa yang salah)"></textarea>
       </label>
       <p class="hint" id="cError" role="alert" hidden></p>
+      <p class="hint contrib-success" id="cSukses" role="status" hidden></p>
+      <div id="cTurnstile" class="turnstile-wrap" hidden></div>
       <div class="dialog-actions">
-        <button type="submit" class="primary">Buat laporan</button>
+        <button type="submit" class="primary" id="cKirim">Buat laporan</button>
         <button type="button" id="cTutup">Tutup</button>
       </div>
     </form>
@@ -158,6 +161,7 @@
         <label><input type="checkbox" id="layerKamera" checked> Kamera publik resmi</label>
         <label><input type="checkbox" id="layerRisiko" checked> Pantau risiko (statis)</label>
         <label><input type="checkbox" id="layerDarurat" checked> Fasilitas darurat</label>
+        <label><input type="checkbox" id="layerLaporan" checked> Laporan warga (belum diverifikasi)</label>
         <label><input type="checkbox" id="layerAdmin"> Batas desa/kelurahan Kec. Kendal</label>
         <label><input type="checkbox" id="layerTerrain"> Terrain bukit (3D)</label>
       </div>
@@ -165,6 +169,7 @@
     <p class="hint">Lapisan sungai &amp; jalan utama dari OpenStreetMap. Garis putus-putus = lingkaran perkiraan radius 1 km, bukan batas administratif. Data fasilitas mencakup radius 3 km. Titik kamera publik (ungu) berukuran tetap dalam piksel; saat peta diperbesar (zoom ≥ 13), muncul kartu pratinjau CCTV berukuran tetap di tiap titik yang bisa diklik untuk membuka pemutar. Terrain memakai data elevasi gratis AWS Terrain Tiles.</p>
     <p class="hint">Lapisan risiko dasar adalah data statis dan indikatif, bukan kondisi terkini: titik pantau genangan, simpang lampu merah, dan fasilitas darurat dari OpenStreetMap, dengan profil risiko Kabupaten Kendal dari InaRISK BNPB (lihat tombol <b>Siaga</b>). Lapisan ini bukan pengganti layanan darurat: hubungi 112/110/113/119.</p>
     <p class="hint">Lapisan batas desa/kelurahan Kecamatan Kendal berisi 20 wilayah hasil digitalisasi gambar Peta Administrasi Kecamatan Kendal (WGS 1984). Batas dan luasnya perkiraan/indikatif, bukan batas administrasi resmi; lihat tombol <b>Wilayah</b>.</p>
+    <p class="hint">Lapisan <b>Laporan warga</b> menampilkan laporan warga terbaru (± 100 terakhir) berstatus belum diverifikasi atau terverifikasi admin. Laporan warga bersifat sementara, hilang otomatis setelah kedaluwarsa, dan bukan layanan darurat. Pemuatan otomatis (polling 25 detik) hanya berjalan saat tab situs terlihat.</p>
   </dialog>
 
   <!-- Dialog info & bantuan -->
@@ -180,6 +185,7 @@
     <p class="hint">Nomor darurat nasional 112/110/113/119 ada di tombol <b>Darurat</b>. Saat menelepon, sebutkan lokasi Anda dengan jelas.</p>
     <p class="hint">Tombol <b>Siaga</b> menjelaskan lapisan risiko dasar statis (titik pantau genangan, simpang lampu merah, fasilitas darurat dari OpenStreetMap) dan profil risiko Kabupaten Kendal dari InaRISK BNPB. Data tersebut perkiraan/indikatif, bukan kondisi terkini dan bukan pengganti layanan darurat.</p>
     <p class="hint">Tombol <b>Wilayah</b> membuka peta administrasi Kecamatan Kendal: 20 desa/kelurahan dengan warna sesuai gambar peta sumber. Batas dan luas hasil digitalisasi bersifat perkiraan, bukan batas administrasi resmi. Aktifkan lapisan lewat tombol <b>Lapisan</b> → "Batas desa/kelurahan Kec. Kendal".</p>
+    <p class="hint"><b>Laporan warga</b> (menu Lainnya → Usul / Laporkan) dikirim ke backend gratis Cloudflare Workers + D1 agar tampil near-realtime di peta dengan status awal "belum diverifikasi", lalu kedaluwarsa otomatis. Pemuatan otomatis tiap 25 detik hanya berjalan saat tab situs terlihat. Laporan warga belum tentu benar, bukan peringatan resmi, dan bukan pengganti layanan darurat 112/110/113/119; jangan mendekati lokasi bahaya.</p>
   </dialog>
 
   <!-- Bottom sheet Kebondalem Siaga: profil risiko statis & legenda -->
@@ -191,6 +197,7 @@
     <div id="siagaContent" class="siaga-content">
       <p class="hint">Memuat data risiko dasar…</p>
     </div>
+    <div id="siagaLaporan" class="siaga-content siaga-laporan"></div>
   </dialog>
 
   <!-- Bottom sheet peta administrasi Kecamatan Kendal -->
