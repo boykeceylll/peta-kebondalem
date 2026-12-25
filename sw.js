@@ -3,7 +3,7 @@
  * Tile peta, style, dan rute (domain lain) tetap diambil dari internet.
  */
 const CACHE_PREFIX = 'peta-kebondalem-';
-const CACHE_VERSION = CACHE_PREFIX + 'v23';
+const CACHE_VERSION = CACHE_PREFIX + 'v24';
 const ASSETS = [
   './index.html',
   './style.css',
@@ -23,6 +23,7 @@ const ASSETS = [
   './data/jalan-utama.geojson',
   './data/batas-perkiraan.geojson',
   './data/kamera.json',
+  './data/risiko.json',
 ];
 
 // Cari hanya di cache versi aktif, bukan di versi lama atau proyek lain.

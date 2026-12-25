@@ -1,0 +1,1394 @@
+{
+  "meta": {
+    "judul": "Peta risiko dasar & titik pantau Kebondalem–Kendal",
+    "versi": 1,
+    "diperbarui": "2026-12-25",
+    "sifat": "risiko_dasar_statis",
+    "cakupan": "Kelurahan Kebondalem dan sekitar (radius ±3 km dari pusat)",
+    "peringatan": "Data risiko dasar statis — bukan kondisi terkini, bukan delineasi resmi, dan bukan pengganti layanan darurat. Untuk darurat hubungi 112/110/113/119.",
+    "sumber": [
+      {
+        "nama": "InaRISK BNPB — profil risiko Kab. Kendal 2024",
+        "url": "https://inarisk.bnpb.go.id/"
+      },
+      {
+        "nama": "OpenStreetMap contributors (ODbL 1.0)",
+        "url": "https://www.openstreetmap.org/copyright"
+      }
+    ],
+    "metode_zona_banjir": "Radius 150 m di sekitar perlintasan jalan utama dan saluran air/sungai OpenStreetMap; indikatif untuk titik pantau genangan, bukan peta rendaman resmi.",
+    "catatan_insiden": "Belum ada laporan insiden terkini; lapisan laporan warga direncanakan pada fase berikutnya.",
+    "keterbatasan": "Titik rawan kebakaran dan riwayat kejadian kecelakaan/banjir belum tersedia dari sumber yang dapat diverifikasi, sehingga tidak dicantumkan."
+  },
+  "profil": {
+    "wilayah": "Kabupaten Kendal",
+    "kode_wilayah": "3324",
+    "tahun": 2024,
+    "sumber": "InaRISK BNPB",
+    "sumber_url": "https://inarisk.bnpb.go.id/",
+    "indeks_risiko": 0.7248,
+    "ambang": {
+      "rendah": 0.4,
+      "tinggi": 0.8
+    },
+    "kategori": "Sedang",
+    "metode_kategori": "Ambang InaRISK: di bawah 0,4 rendah; 0,4–0,8 sedang; 0,8 ke atas tinggi.",
+    "penduduk": 1032816,
+    "rumah_risiko_tinggi_banjir": 221056,
+    "terpapar": [
+      {
+        "nama": "Banjir",
+        "jiwa": 470491
+      },
+      {
+        "nama": "Banjir Bandang",
+        "jiwa": 70652
+      },
+      {
+        "nama": "Tanah Longsor",
+        "jiwa": 71037
+      },
+      {
+        "nama": "Kekeringan",
+        "jiwa": 1032816
+      },
+      {
+        "nama": "Cuaca Ekstrem",
+        "jiwa": 849730
+      },
+      {
+        "nama": "Likuefaksi",
+        "jiwa": 499419
+      },
+      {
+        "nama": "Gelombang Ekstrem dan Abrasi",
+        "jiwa": 1270
+      },
+      {
+        "nama": "Letusan Gunungapi",
+        "jiwa": 162
+      }
+    ]
+  },
+  "zona": [
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "banjir-01",
+        "kategori": "banjir",
+        "nama": "Pantau genangan — Jalan Tentara Pelajar × saluran drainase",
+        "keterangan": "Perlintasan Jalan Tentara Pelajar dengan saluran drainase (490 m dari pusat Kebondalem). Titik pantau genangan; bukan lokasi banjir aktual.",
+        "radius_m": 150,
+        "sumber": "OpenStreetMap (jalan utama × perairan)",
+        "catatan": "Zona indikatif radius 150 m, bukan delineasi rendaman banjir resmi.",
+        "lon": 110.202158,
+        "lat": -6.935443
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              110.202158,
+              -6.934095
+            ],
+            [
+              110.20246,
+              -6.934129
+            ],
+            [
+              110.202747,
+              -6.934229
+            ],
+            [
+              110.203005,
+              -6.934389
+            ],
+            [
+              110.20322,
+              -6.934602
+            ],
+            [
+              110.203381,
+              -6.934858
+            ],
+            [
+              110.203482,
+              -6.935143
+            ],
+            [
+              110.203516,
+              -6.935443
+            ],
+            [
+              110.203482,
+              -6.935742
+            ],
+            [
+              110.203381,
+              -6.936027
+            ],
+            [
+              110.20322,
+              -6.936283
+            ],
+            [
+              110.203005,
+              -6.936496
+            ],
+            [
+              110.202747,
+              -6.936657
+            ],
+            [
+              110.20246,
+              -6.936756
+            ],
+            [
+              110.202158,
+              -6.93679
+            ],
+            [
+              110.201856,
+              -6.936756
+            ],
+            [
+              110.201569,
+              -6.936657
+            ],
+            [
+              110.201312,
+              -6.936496
+            ],
+            [
+              110.201097,
+              -6.936283
+            ],
+            [
+              110.200935,
+              -6.936027
+            ],
+            [
+              110.200835,
+              -6.935742
+            ],
+            [
+              110.200801,
+              -6.935443
+            ],
+            [
+              110.200835,
+              -6.935143
+            ],
+            [
+              110.200935,
+              -6.934858
+            ],
+            [
+              110.201097,
+              -6.934602
+            ],
+            [
+              110.201312,
+              -6.934389
+            ],
+            [
+              110.201569,
+              -6.934229
+            ],
+            [
+              110.201856,
+              -6.934129
+            ],
+            [
+              110.202158,
+              -6.934095
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "banjir-02",
+        "kategori": "banjir",
+        "nama": "Pantau genangan — Jalan Pemuda × aliran air",
+        "keterangan": "Perlintasan Jalan Pemuda dengan aliran air (1231 m dari pusat Kebondalem). Titik pantau genangan; bukan lokasi banjir aktual.",
+        "radius_m": 150,
+        "sumber": "OpenStreetMap (jalan utama × perairan)",
+        "catatan": "Zona indikatif radius 150 m, bukan delineasi rendaman banjir resmi.",
+        "lon": 110.200086,
+        "lat": -6.923037
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              110.200086,
+              -6.921689
+            ],
+            [
+              110.200388,
+              -6.921723
+            ],
+            [
+              110.200675,
+              -6.921823
+            ],
+            [
+              110.200932,
+              -6.921983
+            ],
+            [
+              110.201147,
+              -6.922197
+            ],
+            [
+              110.201309,
+              -6.922452
+            ],
+            [
+              110.201409,
+              -6.922737
+            ],
+            [
+              110.201443,
+              -6.923037
+            ],
+            [
+              110.201409,
+              -6.923337
+            ],
+            [
+              110.201309,
+              -6.923621
+            ],
+            [
+              110.201147,
+              -6.923877
+            ],
+            [
+              110.200932,
+              -6.92409
+            ],
+            [
+              110.200675,
+              -6.924251
+            ],
+            [
+              110.200388,
+              -6.92435
+            ],
+            [
+              110.200086,
+              -6.924384
+            ],
+            [
+              110.199784,
+              -6.92435
+            ],
+            [
+              110.199497,
+              -6.924251
+            ],
+            [
+              110.19924,
+              -6.92409
+            ],
+            [
+              110.199025,
+              -6.923877
+            ],
+            [
+              110.198863,
+              -6.923621
+            ],
+            [
+              110.198763,
+              -6.923337
+            ],
+            [
+              110.198729,
+              -6.923037
+            ],
+            [
+              110.198763,
+              -6.922737
+            ],
+            [
+              110.198863,
+              -6.922452
+            ],
+            [
+              110.199025,
+              -6.922197
+            ],
+            [
+              110.19924,
+              -6.921983
+            ],
+            [
+              110.199497,
+              -6.921823
+            ],
+            [
+              110.199784,
+              -6.921723
+            ],
+            [
+              110.200086,
+              -6.921689
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "banjir-03",
+        "kategori": "banjir",
+        "nama": "Pantau genangan — Jalan Soekarno-Hatta × aliran air",
+        "keterangan": "Perlintasan Jalan Soekarno-Hatta dengan aliran air (1424 m dari pusat Kebondalem). Titik pantau genangan; bukan lokasi banjir aktual.",
+        "radius_m": 150,
+        "sumber": "OpenStreetMap (jalan utama × perairan)",
+        "catatan": "Zona indikatif radius 150 m, bukan delineasi rendaman banjir resmi.",
+        "lon": 110.201565,
+        "lat": -6.920501
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              110.201565,
+              -6.919154
+            ],
+            [
+              110.201867,
+              -6.919188
+            ],
+            [
+              110.202154,
+              -6.919287
+            ],
+            [
+              110.202412,
+              -6.919448
+            ],
+            [
+              110.202627,
+              -6.919661
+            ],
+            [
+              110.202788,
+              -6.919917
+            ],
+            [
+              110.202889,
+              -6.920202
+            ],
+            [
+              110.202923,
+              -6.920501
+            ],
+            [
+              110.202889,
+              -6.920801
+            ],
+            [
+              110.202788,
+              -6.921086
+            ],
+            [
+              110.202627,
+              -6.921342
+            ],
+            [
+              110.202412,
+              -6.921555
+            ],
+            [
+              110.202154,
+              -6.921715
+            ],
+            [
+              110.201867,
+              -6.921815
+            ],
+            [
+              110.201565,
+              -6.921849
+            ],
+            [
+              110.201263,
+              -6.921815
+            ],
+            [
+              110.200976,
+              -6.921715
+            ],
+            [
+              110.200719,
+              -6.921555
+            ],
+            [
+              110.200504,
+              -6.921342
+            ],
+            [
+              110.200342,
+              -6.921086
+            ],
+            [
+              110.200242,
+              -6.920801
+            ],
+            [
+              110.200208,
+              -6.920501
+            ],
+            [
+              110.200242,
+              -6.920202
+            ],
+            [
+              110.200342,
+              -6.919917
+            ],
+            [
+              110.200504,
+              -6.919661
+            ],
+            [
+              110.200719,
+              -6.919448
+            ],
+            [
+              110.200976,
+              -6.919287
+            ],
+            [
+              110.201263,
+              -6.919188
+            ],
+            [
+              110.201565,
+              -6.919154
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "banjir-04",
+        "kategori": "banjir",
+        "nama": "Pantau genangan — Jalan Tentara Pelajar × aliran air",
+        "keterangan": "Perlintasan Jalan Tentara Pelajar dengan aliran air (1564 m dari pusat Kebondalem). Titik pantau genangan; bukan lokasi banjir aktual.",
+        "radius_m": 150,
+        "sumber": "OpenStreetMap (jalan utama × perairan)",
+        "catatan": "Zona indikatif radius 150 m, bukan delineasi rendaman banjir resmi.",
+        "lon": 110.191433,
+        "lat": -6.932702
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              110.191433,
+              -6.931355
+            ],
+            [
+              110.191735,
+              -6.931388
+            ],
+            [
+              110.192022,
+              -6.931488
+            ],
+            [
+              110.192279,
+              -6.931649
+            ],
+            [
+              110.192494,
+              -6.931862
+            ],
+            [
+              110.192656,
+              -6.932117
+            ],
+            [
+              110.192756,
+              -6.932402
+            ],
+            [
+              110.19279,
+              -6.932702
+            ],
+            [
+              110.192756,
+              -6.933002
+            ],
+            [
+              110.192656,
+              -6.933287
+            ],
+            [
+              110.192494,
+              -6.933542
+            ],
+            [
+              110.192279,
+              -6.933756
+            ],
+            [
+              110.192022,
+              -6.933916
+            ],
+            [
+              110.191735,
+              -6.934016
+            ],
+            [
+              110.191433,
+              -6.93405
+            ],
+            [
+              110.191131,
+              -6.934016
+            ],
+            [
+              110.190844,
+              -6.933916
+            ],
+            [
+              110.190587,
+              -6.933756
+            ],
+            [
+              110.190372,
+              -6.933542
+            ],
+            [
+              110.19021,
+              -6.933287
+            ],
+            [
+              110.190109,
+              -6.933002
+            ],
+            [
+              110.190075,
+              -6.932702
+            ],
+            [
+              110.190109,
+              -6.932402
+            ],
+            [
+              110.19021,
+              -6.932117
+            ],
+            [
+              110.190372,
+              -6.931862
+            ],
+            [
+              110.190587,
+              -6.931649
+            ],
+            [
+              110.190844,
+              -6.931488
+            ],
+            [
+              110.191131,
+              -6.931388
+            ],
+            [
+              110.191433,
+              -6.931355
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "banjir-05",
+        "kategori": "banjir",
+        "nama": "Pantau genangan — Jalan Raya Kendal - Semarang × sungai",
+        "keterangan": "Perlintasan Jalan Raya Kendal - Semarang dengan sungai (1660 m dari pusat Kebondalem). Titik pantau genangan; bukan lokasi banjir aktual.",
+        "radius_m": 150,
+        "sumber": "OpenStreetMap (jalan utama × perairan)",
+        "catatan": "Zona indikatif radius 150 m, bukan delineasi rendaman banjir resmi.",
+        "lon": 110.217245,
+        "lat": -6.942115
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              110.217245,
+              -6.940767
+            ],
+            [
+              110.217547,
+              -6.940801
+            ],
+            [
+              110.217833,
+              -6.940901
+            ],
+            [
+              110.218091,
+              -6.941061
+            ],
+            [
+              110.218306,
+              -6.941275
+            ],
+            [
+              110.218468,
+              -6.94153
+            ],
+            [
+              110.218568,
+              -6.941815
+            ],
+            [
+              110.218602,
+              -6.942115
+            ],
+            [
+              110.218568,
+              -6.942415
+            ],
+            [
+              110.218468,
+              -6.942699
+            ],
+            [
+              110.218306,
+              -6.942955
+            ],
+            [
+              110.218091,
+              -6.943168
+            ],
+            [
+              110.217833,
+              -6.943329
+            ],
+            [
+              110.217547,
+              -6.943428
+            ],
+            [
+              110.217245,
+              -6.943462
+            ],
+            [
+              110.216942,
+              -6.943428
+            ],
+            [
+              110.216656,
+              -6.943329
+            ],
+            [
+              110.216398,
+              -6.943168
+            ],
+            [
+              110.216183,
+              -6.942955
+            ],
+            [
+              110.216022,
+              -6.942699
+            ],
+            [
+              110.215921,
+              -6.942415
+            ],
+            [
+              110.215887,
+              -6.942115
+            ],
+            [
+              110.215921,
+              -6.941815
+            ],
+            [
+              110.216022,
+              -6.94153
+            ],
+            [
+              110.216183,
+              -6.941275
+            ],
+            [
+              110.216398,
+              -6.941061
+            ],
+            [
+              110.216656,
+              -6.940901
+            ],
+            [
+              110.216942,
+              -6.940801
+            ],
+            [
+              110.217245,
+              -6.940767
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "banjir-06",
+        "kategori": "banjir",
+        "nama": "Pantau genangan — Jalan Soekarno-Hatta × aliran air",
+        "keterangan": "Perlintasan Jalan Soekarno-Hatta dengan aliran air (1788 m dari pusat Kebondalem). Titik pantau genangan; bukan lokasi banjir aktual.",
+        "radius_m": 150,
+        "sumber": "OpenStreetMap (jalan utama × perairan)",
+        "catatan": "Zona indikatif radius 150 m, bukan delineasi rendaman banjir resmi.",
+        "lon": 110.194489,
+        "lat": -6.920964
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              110.194489,
+              -6.919616
+            ],
+            [
+              110.194791,
+              -6.91965
+            ],
+            [
+              110.195078,
+              -6.91975
+            ],
+            [
+              110.195335,
+              -6.91991
+            ],
+            [
+              110.19555,
+              -6.920124
+            ],
+            [
+              110.195712,
+              -6.920379
+            ],
+            [
+              110.195812,
+              -6.920664
+            ],
+            [
+              110.195846,
+              -6.920964
+            ],
+            [
+              110.195812,
+              -6.921264
+            ],
+            [
+              110.195712,
+              -6.921548
+            ],
+            [
+              110.19555,
+              -6.921804
+            ],
+            [
+              110.195335,
+              -6.922017
+            ],
+            [
+              110.195078,
+              -6.922178
+            ],
+            [
+              110.194791,
+              -6.922277
+            ],
+            [
+              110.194489,
+              -6.922311
+            ],
+            [
+              110.194187,
+              -6.922277
+            ],
+            [
+              110.1939,
+              -6.922178
+            ],
+            [
+              110.193642,
+              -6.922017
+            ],
+            [
+              110.193428,
+              -6.921804
+            ],
+            [
+              110.193266,
+              -6.921548
+            ],
+            [
+              110.193165,
+              -6.921264
+            ],
+            [
+              110.193131,
+              -6.920964
+            ],
+            [
+              110.193165,
+              -6.920664
+            ],
+            [
+              110.193266,
+              -6.920379
+            ],
+            [
+              110.193428,
+              -6.920124
+            ],
+            [
+              110.193642,
+              -6.91991
+            ],
+            [
+              110.1939,
+              -6.91975
+            ],
+            [
+              110.194187,
+              -6.91965
+            ],
+            [
+              110.194489,
+              -6.919616
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "banjir-07",
+        "kategori": "banjir",
+        "nama": "Pantau genangan — Jalan Raya Kendal - Semarang × aliran air",
+        "keterangan": "Perlintasan Jalan Raya Kendal - Semarang dengan aliran air (1983 m dari pusat Kebondalem). Titik pantau genangan; bukan lokasi banjir aktual.",
+        "radius_m": 150,
+        "sumber": "OpenStreetMap (jalan utama × perairan)",
+        "catatan": "Zona indikatif radius 150 m, bukan delineasi rendaman banjir resmi.",
+        "lon": 110.219896,
+        "lat": -6.943471
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              110.219896,
+              -6.942124
+            ],
+            [
+              110.220198,
+              -6.942158
+            ],
+            [
+              110.220485,
+              -6.942257
+            ],
+            [
+              110.220742,
+              -6.942418
+            ],
+            [
+              110.220957,
+              -6.942631
+            ],
+            [
+              110.221119,
+              -6.942887
+            ],
+            [
+              110.221219,
+              -6.943172
+            ],
+            [
+              110.221253,
+              -6.943471
+            ],
+            [
+              110.221219,
+              -6.943771
+            ],
+            [
+              110.221119,
+              -6.944056
+            ],
+            [
+              110.220957,
+              -6.944312
+            ],
+            [
+              110.220742,
+              -6.944525
+            ],
+            [
+              110.220485,
+              -6.944685
+            ],
+            [
+              110.220198,
+              -6.944785
+            ],
+            [
+              110.219896,
+              -6.944819
+            ],
+            [
+              110.219593,
+              -6.944785
+            ],
+            [
+              110.219307,
+              -6.944685
+            ],
+            [
+              110.219049,
+              -6.944525
+            ],
+            [
+              110.218834,
+              -6.944312
+            ],
+            [
+              110.218673,
+              -6.944056
+            ],
+            [
+              110.218572,
+              -6.943771
+            ],
+            [
+              110.218538,
+              -6.943471
+            ],
+            [
+              110.218572,
+              -6.943172
+            ],
+            [
+              110.218673,
+              -6.942887
+            ],
+            [
+              110.218834,
+              -6.942631
+            ],
+            [
+              110.219049,
+              -6.942418
+            ],
+            [
+              110.219307,
+              -6.942257
+            ],
+            [
+              110.219593,
+              -6.942158
+            ],
+            [
+              110.219896,
+              -6.942124
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "banjir-08",
+        "kategori": "banjir",
+        "nama": "Pantau genangan — Jalan Tentara Pelajar × saluran drainase",
+        "keterangan": "Perlintasan Jalan Tentara Pelajar dengan saluran drainase (2142 m dari pusat Kebondalem). Titik pantau genangan; bukan lokasi banjir aktual.",
+        "radius_m": 150,
+        "sumber": "OpenStreetMap (jalan utama × perairan)",
+        "catatan": "Zona indikatif radius 150 m, bukan delineasi rendaman banjir resmi.",
+        "lon": 110.186216,
+        "lat": -6.931828
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              110.186216,
+              -6.930481
+            ],
+            [
+              110.186518,
+              -6.930514
+            ],
+            [
+              110.186805,
+              -6.930614
+            ],
+            [
+              110.187062,
+              -6.930775
+            ],
+            [
+              110.187277,
+              -6.930988
+            ],
+            [
+              110.187439,
+              -6.931243
+            ],
+            [
+              110.187539,
+              -6.931528
+            ],
+            [
+              110.187573,
+              -6.931828
+            ],
+            [
+              110.187539,
+              -6.932128
+            ],
+            [
+              110.187439,
+              -6.932413
+            ],
+            [
+              110.187277,
+              -6.932668
+            ],
+            [
+              110.187062,
+              -6.932882
+            ],
+            [
+              110.186805,
+              -6.933042
+            ],
+            [
+              110.186518,
+              -6.933142
+            ],
+            [
+              110.186216,
+              -6.933176
+            ],
+            [
+              110.185914,
+              -6.933142
+            ],
+            [
+              110.185627,
+              -6.933042
+            ],
+            [
+              110.185369,
+              -6.932882
+            ],
+            [
+              110.185154,
+              -6.932668
+            ],
+            [
+              110.184993,
+              -6.932413
+            ],
+            [
+              110.184892,
+              -6.932128
+            ],
+            [
+              110.184858,
+              -6.931828
+            ],
+            [
+              110.184892,
+              -6.931528
+            ],
+            [
+              110.184993,
+              -6.931243
+            ],
+            [
+              110.185154,
+              -6.930988
+            ],
+            [
+              110.185369,
+              -6.930775
+            ],
+            [
+              110.185627,
+              -6.930614
+            ],
+            [
+              110.185914,
+              -6.930514
+            ],
+            [
+              110.186216,
+              -6.930481
+            ]
+          ]
+        ]
+      }
+    }
+  ],
+  "titik": [
+    {
+      "id": "banjir-01",
+      "kategori": "banjir",
+      "nama": "Pantau genangan — Jalan Tentara Pelajar × saluran drainase",
+      "keterangan": "Perlintasan Jalan Tentara Pelajar dengan saluran drainase (490 m dari pusat Kebondalem). Titik pantau genangan; bukan lokasi banjir aktual.",
+      "radius_m": 150,
+      "sumber": "OpenStreetMap (jalan utama × perairan)",
+      "catatan": "Zona indikatif radius 150 m, bukan delineasi rendaman banjir resmi.",
+      "lon": 110.202158,
+      "lat": -6.935443,
+      "tipe": "titik"
+    },
+    {
+      "id": "banjir-02",
+      "kategori": "banjir",
+      "nama": "Pantau genangan — Jalan Pemuda × aliran air",
+      "keterangan": "Perlintasan Jalan Pemuda dengan aliran air (1231 m dari pusat Kebondalem). Titik pantau genangan; bukan lokasi banjir aktual.",
+      "radius_m": 150,
+      "sumber": "OpenStreetMap (jalan utama × perairan)",
+      "catatan": "Zona indikatif radius 150 m, bukan delineasi rendaman banjir resmi.",
+      "lon": 110.200086,
+      "lat": -6.923037,
+      "tipe": "titik"
+    },
+    {
+      "id": "banjir-03",
+      "kategori": "banjir",
+      "nama": "Pantau genangan — Jalan Soekarno-Hatta × aliran air",
+      "keterangan": "Perlintasan Jalan Soekarno-Hatta dengan aliran air (1424 m dari pusat Kebondalem). Titik pantau genangan; bukan lokasi banjir aktual.",
+      "radius_m": 150,
+      "sumber": "OpenStreetMap (jalan utama × perairan)",
+      "catatan": "Zona indikatif radius 150 m, bukan delineasi rendaman banjir resmi.",
+      "lon": 110.201565,
+      "lat": -6.920501,
+      "tipe": "titik"
+    },
+    {
+      "id": "banjir-04",
+      "kategori": "banjir",
+      "nama": "Pantau genangan — Jalan Tentara Pelajar × aliran air",
+      "keterangan": "Perlintasan Jalan Tentara Pelajar dengan aliran air (1564 m dari pusat Kebondalem). Titik pantau genangan; bukan lokasi banjir aktual.",
+      "radius_m": 150,
+      "sumber": "OpenStreetMap (jalan utama × perairan)",
+      "catatan": "Zona indikatif radius 150 m, bukan delineasi rendaman banjir resmi.",
+      "lon": 110.191433,
+      "lat": -6.932702,
+      "tipe": "titik"
+    },
+    {
+      "id": "banjir-05",
+      "kategori": "banjir",
+      "nama": "Pantau genangan — Jalan Raya Kendal - Semarang × sungai",
+      "keterangan": "Perlintasan Jalan Raya Kendal - Semarang dengan sungai (1660 m dari pusat Kebondalem). Titik pantau genangan; bukan lokasi banjir aktual.",
+      "radius_m": 150,
+      "sumber": "OpenStreetMap (jalan utama × perairan)",
+      "catatan": "Zona indikatif radius 150 m, bukan delineasi rendaman banjir resmi.",
+      "lon": 110.217245,
+      "lat": -6.942115,
+      "tipe": "titik"
+    },
+    {
+      "id": "banjir-06",
+      "kategori": "banjir",
+      "nama": "Pantau genangan — Jalan Soekarno-Hatta × aliran air",
+      "keterangan": "Perlintasan Jalan Soekarno-Hatta dengan aliran air (1788 m dari pusat Kebondalem). Titik pantau genangan; bukan lokasi banjir aktual.",
+      "radius_m": 150,
+      "sumber": "OpenStreetMap (jalan utama × perairan)",
+      "catatan": "Zona indikatif radius 150 m, bukan delineasi rendaman banjir resmi.",
+      "lon": 110.194489,
+      "lat": -6.920964,
+      "tipe": "titik"
+    },
+    {
+      "id": "banjir-07",
+      "kategori": "banjir",
+      "nama": "Pantau genangan — Jalan Raya Kendal - Semarang × aliran air",
+      "keterangan": "Perlintasan Jalan Raya Kendal - Semarang dengan aliran air (1983 m dari pusat Kebondalem). Titik pantau genangan; bukan lokasi banjir aktual.",
+      "radius_m": 150,
+      "sumber": "OpenStreetMap (jalan utama × perairan)",
+      "catatan": "Zona indikatif radius 150 m, bukan delineasi rendaman banjir resmi.",
+      "lon": 110.219896,
+      "lat": -6.943471,
+      "tipe": "titik"
+    },
+    {
+      "id": "banjir-08",
+      "kategori": "banjir",
+      "nama": "Pantau genangan — Jalan Tentara Pelajar × saluran drainase",
+      "keterangan": "Perlintasan Jalan Tentara Pelajar dengan saluran drainase (2142 m dari pusat Kebondalem). Titik pantau genangan; bukan lokasi banjir aktual.",
+      "radius_m": 150,
+      "sumber": "OpenStreetMap (jalan utama × perairan)",
+      "catatan": "Zona indikatif radius 150 m, bukan delineasi rendaman banjir resmi.",
+      "lon": 110.186216,
+      "lat": -6.931828,
+      "tipe": "titik"
+    },
+    {
+      "id": "simpang-01",
+      "kategori": "simpang",
+      "nama": "Simpang lampu merah — Jalan Pahlawan I",
+      "keterangan": "Titik lampu lalu lintas OpenStreetMap (4 node berdekatan). Dipakai sebagai titik pantau kemacetan/kecelakaan; belum ada data kejadian.",
+      "sumber": "OpenStreetMap (highway=traffic_signals)",
+      "catatan": "Bukan data kecelakaan atau kemacetan terkini.",
+      "lat": -6.935396,
+      "lon": 110.202229
+    },
+    {
+      "id": "simpang-02",
+      "kategori": "simpang",
+      "nama": "Simpang lampu merah — Jalan Raya Kendal - Semarang",
+      "keterangan": "Titik lampu lalu lintas OpenStreetMap (3 node berdekatan). Dipakai sebagai titik pantau kemacetan/kecelakaan; belum ada data kejadian.",
+      "sumber": "OpenStreetMap (highway=traffic_signals)",
+      "catatan": "Bukan data kecelakaan atau kemacetan terkini.",
+      "lat": -6.936319,
+      "lon": 110.210398
+    },
+    {
+      "id": "simpang-03",
+      "kategori": "simpang",
+      "nama": "Simpang lampu merah — Jalan Stadion",
+      "keterangan": "Titik lampu lalu lintas OpenStreetMap (3 node berdekatan). Dipakai sebagai titik pantau kemacetan/kecelakaan; belum ada data kejadian.",
+      "sumber": "OpenStreetMap (highway=traffic_signals)",
+      "catatan": "Bukan data kecelakaan atau kemacetan terkini.",
+      "lat": -6.924585,
+      "lon": 110.204959
+    },
+    {
+      "id": "simpang-04",
+      "kategori": "simpang",
+      "nama": "Simpang lampu merah — Jalan Habiproyo",
+      "keterangan": "Titik lampu lalu lintas OpenStreetMap (3 node berdekatan). Dipakai sebagai titik pantau kemacetan/kecelakaan; belum ada data kejadian.",
+      "sumber": "OpenStreetMap (highway=traffic_signals)",
+      "catatan": "Bukan data kecelakaan atau kemacetan terkini.",
+      "lat": -6.923449,
+      "lon": 110.201628
+    },
+    {
+      "id": "simpang-05",
+      "kategori": "simpang",
+      "nama": "Simpang lampu merah — Jalan Soekarno-Hatta",
+      "keterangan": "Titik lampu lalu lintas OpenStreetMap (3 node berdekatan). Dipakai sebagai titik pantau kemacetan/kecelakaan; belum ada data kejadian.",
+      "sumber": "OpenStreetMap (highway=traffic_signals)",
+      "catatan": "Bukan data kecelakaan atau kemacetan terkini.",
+      "lat": -6.921029,
+      "lon": 110.203095
+    },
+    {
+      "id": "simpang-06",
+      "kategori": "simpang",
+      "nama": "Simpang lampu merah — Jalan Tentara Pelajar",
+      "keterangan": "Titik lampu lalu lintas OpenStreetMap (1 node berdekatan). Dipakai sebagai titik pantau kemacetan/kecelakaan; belum ada data kejadian.",
+      "sumber": "OpenStreetMap (highway=traffic_signals)",
+      "catatan": "Bukan data kecelakaan atau kemacetan terkini.",
+      "lat": -6.931821,
+      "lon": 110.186187
+    },
+    {
+      "id": "darurat-rsud",
+      "kategori": "darurat",
+      "nama": "RSUD dr. H. Soewondo Kendal",
+      "jenis": "Rumah sakit rujukan",
+      "alamat": "Jl. Laut, Kendal",
+      "telepon": "",
+      "keterangan": "Rumah sakit umum daerah Kabupaten Kendal (OpenStreetMap).",
+      "sumber": "OpenStreetMap",
+      "catatan": "Daftar belum lengkap; hubungi 112/110/113/119 untuk darurat.",
+      "lat": -6.918071,
+      "lon": 110.206677
+    },
+    {
+      "id": "darurat-polres",
+      "kategori": "darurat",
+      "nama": "Polres Kendal",
+      "jenis": "Kepolisian",
+      "alamat": "",
+      "telepon": "",
+      "keterangan": "Kantor Kepolisian Resor Kendal (OpenStreetMap). Untuk darurat hubungi 110.",
+      "sumber": "OpenStreetMap",
+      "catatan": "Daftar belum lengkap; hubungi 112/110/113/119 untuk darurat.",
+      "lat": -6.925296,
+      "lon": 110.207406
+    },
+    {
+      "id": "darurat-pmi",
+      "kategori": "darurat",
+      "nama": "PMI Kabupaten Kendal",
+      "jenis": "PMI",
+      "alamat": "Jln. Soekarno-Hatta",
+      "telepon": "+62 294 381139",
+      "keterangan": "Markas PMI Kabupaten Kendal (OpenStreetMap).",
+      "sumber": "OpenStreetMap",
+      "catatan": "Daftar belum lengkap; hubungi 112/110/113/119 untuk darurat.",
+      "lat": -6.921953,
+      "lon": 110.181838
+    },
+    {
+      "id": "darurat-pmi-udd",
+      "kategori": "darurat",
+      "nama": "UDD PMI Kabupaten Kendal",
+      "jenis": "Unit donor darah",
+      "alamat": "Jl. Soekarno-Hatta",
+      "telepon": "+62 294 384807",
+      "keterangan": "Unit Donor Darah PMI Kabupaten Kendal (OpenStreetMap).",
+      "sumber": "OpenStreetMap",
+      "catatan": "Daftar belum lengkap; hubungi 112/110/113/119 untuk darurat.",
+      "lat": -6.9219,
+      "lon": 110.181619
+    },
+    {
+      "id": "darurat-pmi-posko",
+      "kategori": "darurat",
+      "nama": "Posko PMI Kabupaten Kendal",
+      "jenis": "Posko PMI",
+      "alamat": "Jln. Soekarno-Hatta barat",
+      "telepon": "+62 838 9396 6065",
+      "keterangan": "Posko PMI Kabupaten Kendal (OpenStreetMap).",
+      "sumber": "OpenStreetMap",
+      "catatan": "Daftar belum lengkap; hubungi 112/110/113/119 untuk darurat.",
+      "lat": -6.921872,
+      "lon": 110.181442
+    }
+  ]
+}

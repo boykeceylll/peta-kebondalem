@@ -56,6 +56,23 @@ mode lapangan.
    fixed-pixel tampil di titik kamera dan bisa diklik untuk menonton. Stream
    juga dimuat lewat tombol "Tonton siaran", dengan filter wilayah, pemutar HLS
    lokal (`vendor/hls/`), dan penyaring kamera di menu Lapisan.
+10. **Kebondalem Siaga — peta risiko dasar statis (Fase 1)**: tombol **Siaga**
+    di atas peta membuka bottom sheet berisi disclaimer, profil risiko
+    Kabupaten Kendal dari **InaRISK BNPB** (indeks risiko 2024, jiwa terpapar,
+    rumah di daerah risiko tinggi), legenda, dan daftar titik. Di peta ada dua
+    lapisan statis yang bisa dimatikan lewat menu **Lapisan**:
+    - **Pantau risiko (statis)**: 8 zona pantau genangan (lingkaran radius
+      150 m indikatif) dan 6 simpang lampu merah OpenStreetMap sebagai titik
+      pantau banjir/macet/kecelakaan — bukan data kejadian.
+    - **Fasilitas darurat**: RSUD dr. H. Soewondo, Polres Kendal, PMI/UDD/Posko
+      PMI Kabupaten Kendal (OpenStreetMap).
+    Penanda di peta bisa diklik (atau ditekan Enter/Spasi) untuk membuka popup
+    berisi sumber, tanggal data, dan pengingat darurat 112/110/113/119. Strip
+    peringatan "Risiko statis · perkiraan · bukan kondisi terkini" selalu
+    tampil selama lapisan risiko aktif. Data ini **statis dan indikatif**,
+    bukan kondisi terkini, bukan delineasi resmi, dan bukan pengganti layanan
+    darurat. Laporan warga terkini (Fase 2), mode lapangan offline lanjutan
+    (Fase 3), dan rute aman (Fase 4) belum termasuk.
 
 ## Menjalankan lokal
 
@@ -153,12 +170,49 @@ Contoh format item:
 - Penanda kamera bisa disembunyikan lewat menu **Lapisan** → "Kamera publik
   resmi".
 
+## Kebondalem Siaga — risiko dasar statis (`data/risiko.json`)
+
+Data dibangun ulang dengan `node skrip/buat-risiko.mjs` (butuh data
+`sungai.geojson`, `jalan-utama.geojson`, dan konstanta profil InaRISK di dalam
+skrip; tidak memanggil jaringan). File ini **statis** dan bukan data insiden
+terkini.
+
+- **Profil risiko Kab. Kendal** (`profil`): InaRISK BNPB —
+  <https://inarisk.bnpb.go.id/> — data IKD tahun 2024 (`kode wilayah 3324`):
+  indeks risiko 0,7248 (kategori sedang memakai ambang InaRISK: <0,4 rendah;
+  0,4–0,8 sedang; ≥0,8 tinggi), penduduk 1.032.816 jiwa, jiwa terpapar banjir
+  470.491, dan 221.056 rumah di daerah risiko tinggi banjir. Angka profil adalah
+  data tingkat kabupaten, bukan per kelurahan.
+- **Zona pantau genangan** (`zona`, 8 poligon): lingkaran radius 150 m di
+  sekitar perlintasan jalan utama OpenStreetMap dengan sungai/saluran/aliran
+  air. Dibentuk otomatis dari `jalan-utama.geojson` × `sungai.geojson`; murni
+  **indikatif** untuk titik pantau genangan, bukan delineasi rendaman banjir
+  resmi.
+- **Titik** (`titik`, 19): 8 titik pantau genangan (tengah zona), 6 simpang
+  lampu merah (`highway=traffic_signals` OSM yang dikelompokkan per ≤90 m),
+  dan 5 fasilitas darurat (RSUD dr. H. Soewondo, Polres Kendal, PMI/UDD/Posko
+  PMI Kabupaten Kendal). Semua berasal dari OpenStreetMap dan bisa belum
+  lengkap.
+- Setiap item memuat `sumber`, `keterangan`, `catatan`, dan koordinat; `meta`
+  memuat `diperbarui`, `peringatan`, `metode_zona_banjir`, dan `sumber`.
+- Tampilan: tombol **Siaga** di atas peta (profil, disclaimer, legenda, daftar
+  titik dengan tombol "Lihat"), strip peringatan di bawah toolbar peta, serta
+  dua checkbox di menu **Lapisan** (`layerRisiko`, `layerDarurat`).
+- Untuk memperbarui angka InaRISK atau daftar fasilitas, edit konstanta di
+  `skrip/buat-risiko.mjs`, jalankan ulang skrip, lalu naikkan `CACHE_VERSION`
+  di `sw.js`.
+- Batasan Fase 1: belum ada laporan warga terkini/real-time, auto-kedaluwarsa,
+  atau rute menghindari bahaya (fase berikutnya). Titik rawan kebakaran dan
+  riwayat kejadian kecelakaan/banjir belum tersedia dari sumber yang dapat
+  diverifikasi, jadi tidak dicantumkan (tidak dikarang). Jangan menampilkan
+  data ini sebagai peringatan dini resmi. Untuk darurat hubungi 112/110/113/119.
+
 ## PWA & offline
 
 - `manifest.webmanifest` + `icons/icon-{180,192,512}.png` (dibuat dengan
   `python skrip/buat-ikon.py`).
 - `sw.js` menyimpan app shell & semua data ke cache `peta-kebondalem-v<N>`
-  (saat ini `peta-kebondalem-v23`).
+  (saat ini `peta-kebondalem-v24`).
 - `data/*.json` (fasilitas, kamera) dilayani **network-first**: coba jaringan
   dulu agar data terbaru dipakai, lalu simpan ke cache; bila offline/gagal,
   pakai salinan cache. Aset app shell lainnya tetap cache-first.
@@ -260,6 +314,7 @@ Isi: kode situs, data, ikon, vendor MapLibre, skrip, konfigurasi deploy, dan
 ```bash
 node skrip/segarkan-data.mjs      # fasilitas -> data/fasilitas.json
 node skrip/segarkan-lapisan.mjs   # sungai, jalan utama, batas perkiraan
+node skrip/buat-risiko.mjs        # profil risiko + titik pantau -> data/risiko.json
 python skrip/buat-ikon.py         # buat ulang ikon PWA
 ```
 
@@ -288,7 +343,8 @@ peta-kebondalem/
 │   ├── sungai.geojson
 │   ├── jalan-utama.geojson
 │   ├── batas-perkiraan.geojson
-│   └── kamera.json
+│   ├── kamera.json
+│   └── risiko.json
 ├── icons/ (icon-180/192/512.png)
 ├── vendor/maplibre/
 ├── vendor/hls/ (pemutar HLS lokal, hls.light.min.js + LICENSE)
@@ -297,6 +353,7 @@ peta-kebondalem/
 │   ├── segarkan-data.mjs
 │   ├── segarkan-lapisan.mjs
 │   ├── segarkan-kamera.mjs
+│   ├── buat-risiko.mjs
 │   ├── buat-ikon.py
 │   ├── siapkan-deploy.mjs
 │   └── buat-paket.py

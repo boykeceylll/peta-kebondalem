@@ -79,10 +79,13 @@
     markers: new Map(),
     is3D: false,
     basemap: 'jalan',
-    overlays: { sungai: true, jalan: true, batas: true, kamera: true },
+    overlays: { sungai: true, jalan: true, batas: true, kamera: true, risiko: true, darurat: true },
     geo: { sungai: null, jalan: null, batas: null },
     route: null,
     terrain: false,
+    risiko: null,
+    riskEntries: [],
+    riskById: new Map(),
     cameras: null,
     cameraMarkers: new Map(),
     cameraMarkerByPos: new Map(),
@@ -167,7 +170,7 @@
     var lockedControls = [];
     if (button) setButtonBusy(button, true, spec.label);
     if (mapBusy) {
-      ['basemap', 'layerSungai', 'layerJalan', 'layerBatas', 'layerTerrain', 'layerKamera'].forEach(function (id) {
+      ['basemap', 'layerSungai', 'layerJalan', 'layerBatas', 'layerTerrain', 'layerKamera', 'layerRisiko', 'layerDarurat'].forEach(function (id) {
         var control = $(id);
         if (control) {
           lockedControls.push({ element: control, disabled: control.disabled });
@@ -443,7 +446,56 @@
     setVis(['sungai-line'], state.overlays.sungai);
     setVis(['jalan-utama-line'], state.overlays.jalan);
     setVis(['batas-fill', 'batas-line'], state.overlays.batas);
+    applyRiskVisibility();
     applyCameraVisibility();
+  }
+
+  function applyRiskVisibility() {
+    var showPantau = state.overlays.risiko !== false;
+    var showDarurat = state.overlays.darurat !== false;
+    setVis(['risiko-zona-fill', 'risiko-zona-line'], showPantau);
+    state.riskEntries.forEach(function (entry) {
+      var tampil = entry.kategori === 'darurat' ? showDarurat : showPantau;
+      entry.el.style.display = tampil ? '' : 'none';
+      if (!tampil && entry.popup && entry.popup.isOpen()) entry.marker.togglePopup();
+    });
+    var strip = $('riskStrip');
+    if (strip) strip.hidden = !(state.risiko && (showPantau || showDarurat));
+  }
+
+  function ensureRiskLayers() {
+    if (!styleReady || !state.risiko) return;
+    var zona = (state.risiko.zona || []).filter(function (f) {
+      return f && f.geometry;
+    });
+    if (!map.getSource('risiko-zona')) {
+      map.addSource('risiko-zona', {
+        type: 'geojson',
+        data: { type: 'FeatureCollection', features: zona },
+      });
+    }
+    if (!map.getLayer('risiko-zona-fill')) {
+      map.addLayer({
+        id: 'risiko-zona-fill',
+        type: 'fill',
+        source: 'risiko-zona',
+        paint: { 'fill-color': '#2f8fe8', 'fill-opacity': 0.16 },
+      });
+    }
+    if (!map.getLayer('risiko-zona-line')) {
+      map.addLayer({
+        id: 'risiko-zona-line',
+        type: 'line',
+        source: 'risiko-zona',
+        paint: {
+          'line-color': '#0f5da8',
+          'line-width': 1.5,
+          'line-dasharray': [2, 2],
+          'line-opacity': 0.9,
+        },
+      });
+    }
+    applyRiskVisibility();
   }
 
   function ensureRouteLayers() {
@@ -545,6 +597,7 @@
     }
 
     if (state.terrain) applyTerrainLayer();
+    ensureRiskLayers();
     applyOverlayVisibility();
     ensureRouteLayers();
     map.moveLayer('rute-line');
@@ -2609,6 +2662,390 @@
     });
   }
 
+  // ---------- Kebondalem Siaga: peta risiko dasar statis (Fase 1) ----------
+  // Data statis dari data/risiko.json (dibangun skrip/buat-risiko.mjs):
+  // profil risiko InaRISK BNPB + titik pantau/fasilitas darurat OpenStreetMap.
+  // Bukan kondisi terkini, bukan peringatan dini, bukan pengganti layanan darurat.
+  var RISIKO_JENIS = {
+    banjir: { kode: 'B', kelas: 'banjir', label: 'Titik pantau genangan' },
+    simpang: { kode: 'S', kelas: 'simpang', label: 'Simpang lampu merah' },
+    darurat: { kode: '+', kelas: 'darurat', label: 'Fasilitas darurat' },
+  };
+
+  function risikoInfo(t) {
+    return RISIKO_JENIS[t && t.kategori] || { kode: '?', kelas: 'lain', label: 'Data risiko statis' };
+  }
+
+  function formatAngka(n) {
+    if (typeof n !== 'number' || !isFinite(n)) return '-';
+    return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  }
+
+  function formatIndeks(n) {
+    if (typeof n !== 'number' || !isFinite(n)) return '-';
+    return n.toFixed(4).replace('.', ',');
+  }
+
+  function formatJarak(m) {
+    if (typeof m !== 'number' || !isFinite(m)) return '-';
+    return m >= 1000 ? (m / 1000).toFixed(1).replace('.', ',') + ' km' : Math.round(m) + ' m';
+  }
+
+  function formatTanggalIso(iso) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || ''));
+    if (!m) return String(iso || '');
+    var bulan = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+    return parseInt(m[3], 10) + ' ' + (bulan[parseInt(m[2], 10) - 1] || m[2]) + ' ' + m[1];
+  }
+
+  function risikoEl(tag, className, text) {
+    var node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text != null) node.textContent = text;
+    return node;
+  }
+
+  function buatPopupRisiko(t, info) {
+    var box = document.createElement('div');
+    box.appendChild(risikoEl('h3', '', t.nama || info.label));
+
+    var kategori = risikoEl('p', '', '');
+    kategori.appendChild(risikoEl('strong', '', info.label));
+    if (typeof t.lat === 'number' && typeof t.lon === 'number') {
+      kategori.appendChild(
+        document.createTextNode(
+          ' · ± ' + formatJarak(haversineM(DEFAULT_CENTER, [t.lat, t.lon])) + ' dari pusat'
+        )
+      );
+    }
+    box.appendChild(kategori);
+
+    if (t.jenis || t.alamat) {
+      box.appendChild(risikoEl('p', '', [t.jenis, t.alamat].filter(Boolean).join(' · ')));
+    }
+    if (t.keterangan) box.appendChild(risikoEl('p', '', t.keterangan));
+    if (t.telepon) {
+      var telP = risikoEl('p', '', 'Telepon: ');
+      var telLink = risikoEl('a', '', t.telepon);
+      telLink.href = 'tel:' + String(t.telepon).replace(/[^0-9+]/g, '');
+      telP.appendChild(telLink);
+      box.appendChild(telP);
+    }
+    var tanggal = state.risiko && state.risiko.meta ? state.risiko.meta.diperbarui : '';
+    box.appendChild(
+      risikoEl(
+        'p',
+        'risk-popup-meta',
+        'Sumber: ' + (t.sumber || 'OpenStreetMap') + ' · data statis' +
+          (tanggal ? ' ' + formatTanggalIso(tanggal) : '')
+      )
+    );
+    if (t.catatan) box.appendChild(risikoEl('p', 'risk-popup-note', t.catatan));
+    box.appendChild(
+      risikoEl(
+        'p',
+        'risk-popup-note',
+        'Bukan kondisi terkini. Darurat: 112 (nasional) / 110 / 113 / 119.'
+      )
+    );
+    return box;
+  }
+
+  function tambahMarkerRisiko(t) {
+    if (!t || typeof t.lat !== 'number' || typeof t.lon !== 'number') return;
+    var info = risikoInfo(t);
+    var el = document.createElement('div');
+    el.className = 'marker-risiko marker-risiko-' + info.kelas;
+    el.textContent = info.kode;
+    el.title = (t.nama || info.label) + ' (data statis)';
+    el.setAttribute('role', 'button');
+    el.setAttribute('tabindex', '0');
+    el.setAttribute(
+      'aria-label',
+      (t.nama || info.label) + ' — ' + info.label + ', data statis. Buka keterangan.'
+    );
+    var popup = new maplibregl.Popup({
+      offset: 14,
+      maxWidth: '280px',
+      className: 'risk-popup',
+    }).setDOMContent(buatPopupRisiko(t, info));
+    var marker = new maplibregl.Marker({ element: el, anchor: 'center' })
+      .setLngLat([t.lon, t.lat])
+      .setPopup(popup)
+      .addTo(map);
+    var entry = {
+      marker: marker,
+      el: el,
+      popup: popup,
+      kategori: t.kategori,
+      data: t,
+      info: info,
+    };
+    popup.on('open', function () {
+      el.classList.add('is-open');
+    });
+    popup.on('close', function () {
+      el.classList.remove('is-open');
+    });
+    state.riskEntries.push(entry);
+    if (t.id) state.riskById.set(t.id, entry);
+  }
+
+  function fokusRisiko(id) {
+    var entry = state.riskById.get(id);
+    if (!entry || !entry.data) return;
+    var t = entry.data;
+    var perlu = t.kategori === 'darurat' ? 'darurat' : 'risiko';
+    if (state.overlays[perlu] === false) {
+      state.overlays[perlu] = true;
+      var kotak = $(perlu === 'darurat' ? 'layerDarurat' : 'layerRisiko');
+      if (kotak) kotak.checked = true;
+      applyRiskVisibility();
+    }
+    closeSheet($('siagaSheet'));
+    if (typeof map.flyTo === 'function') {
+      map.flyTo({
+        center: [t.lon, t.lat],
+        zoom: 16.5,
+        pitch: state.is3D ? 55 : 0,
+        bearing: state.is3D ? -20 : 0,
+        speed: 0.8,
+        essential: true,
+      });
+    }
+    if (entry.popup && !entry.popup.isOpen()) entry.marker.togglePopup();
+    actionStatus(
+      'Menampilkan ' + (t.nama || entry.info.label) + ' di peta. Data statis, bukan kondisi terkini.'
+    );
+  }
+
+  function renderSiaga(gagal) {
+    var root = $('siagaContent');
+    if (!root) return;
+    root.textContent = '';
+    var data = state.risiko;
+    if (!data || !data.meta) {
+      root.appendChild(
+        risikoEl(
+          'p',
+          'hint',
+          gagal
+            ? 'Gagal memuat data risiko dasar. Data ini statis dan tersimpan di situs; muat ulang halaman saat online. Untuk darurat tetap hubungi 112/110/113/119.'
+            : 'Memuat data risiko dasar…'
+        )
+      );
+      return;
+    }
+    var meta = data.meta || {};
+    var profil = data.profil || {};
+    var titik = (data.titik || []).filter(function (t) {
+      return t && typeof t.lat === 'number' && typeof t.lon === 'number';
+    });
+    var tanggal = formatTanggalIso(meta.diperbarui);
+
+    var tags = risikoEl('div', 'siaga-tags');
+    tags.appendChild(risikoEl('span', 'siaga-tag siaga-tag-warn', 'Data statis'));
+    tags.appendChild(risikoEl('span', 'siaga-tag', 'Bukan kondisi terkini'));
+    tags.appendChild(risikoEl('span', 'siaga-tag', 'Perkiraan / indikatif'));
+    root.appendChild(tags);
+
+    var alertBox = risikoEl('div', 'siaga-alert');
+    alertBox.setAttribute('role', 'note');
+    alertBox.appendChild(risikoEl('strong', '', 'Bukan pengganti layanan darurat.'));
+    alertBox.appendChild(
+      document.createTextNode(
+        ' Data ini statis dan indikatif: bukan peringatan dini atau kondisi terkini. ' +
+          'Jika terjadi darurat, hubungi 112 (nasional), 110 (polisi), 113 (pemadam kebakaran), ' +
+          'atau 119 (ambulans), sebutkan lokasi Anda, dan jangan mendekati lokasi bahaya.'
+      )
+    );
+    root.appendChild(alertBox);
+
+    var secProfil = risikoEl('section', 'siaga-section');
+    secProfil.appendChild(risikoEl('h3', '', 'Profil risiko Kabupaten Kendal'));
+    secProfil.appendChild(
+      risikoEl(
+        'p',
+        'siaga-source',
+        'Sumber: ' + (profil.sumber || 'InaRISK BNPB') + ', data tahun ' +
+          (profil.tahun || '-') + ' (data dasar diperbarui ' + (tanggal || '-') + ').'
+      )
+    );
+
+    var banjirJiwa = null;
+    (profil.terpapar || []).forEach(function (row) {
+      if (row && String(row.nama || '').toLowerCase() === 'banjir') banjirJiwa = row.jiwa;
+    });
+    var stats = risikoEl('div', 'siaga-stats');
+    function tambahStat(nilai, label, catatan) {
+      var box = risikoEl('div', 'siaga-stat');
+      box.appendChild(risikoEl('strong', '', nilai));
+      box.appendChild(risikoEl('span', '', label));
+      if (catatan) box.appendChild(risikoEl('small', '', catatan));
+      stats.appendChild(box);
+    }
+    tambahStat(
+      formatIndeks(profil.indeks_risiko),
+      'Indeks risiko',
+      'Kategori ' + (profil.kategori || '-') +
+        ' (ambang InaRISK: <0,4 rendah; 0,4–0,8 sedang; ≥0,8 tinggi)'
+    );
+    tambahStat(
+      formatAngka(banjirJiwa),
+      'Jiwa terpapar banjir',
+      'dari ' + formatAngka(profil.penduduk) + ' penduduk Kab. Kendal'
+    );
+    tambahStat(
+      formatAngka(profil.rumah_risiko_tinggi_banjir),
+      'Rumah di daerah risiko tinggi banjir',
+      'angka tingkat kabupaten (InaRISK)'
+    );
+    secProfil.appendChild(stats);
+    if (profil.metode_kategori) {
+      secProfil.appendChild(risikoEl('p', 'siaga-note', profil.metode_kategori));
+    }
+
+    if (profil.terpapar && profil.terpapar.length) {
+      var det = risikoEl('details', 'siaga-details');
+      det.appendChild(
+        risikoEl('summary', '', 'Rincian jiwa terpapar per jenis bahaya (InaRISK)')
+      );
+      var ulRinci = document.createElement('ul');
+      profil.terpapar.forEach(function (row) {
+        ulRinci.appendChild(
+          risikoEl('li', '', (row.nama || '-') + ': ' + formatAngka(row.jiwa) + ' jiwa')
+        );
+      });
+      det.appendChild(ulRinci);
+      secProfil.appendChild(det);
+    }
+    var linkSumber = risikoEl('p', 'siaga-source');
+    linkSumber.appendChild(document.createTextNode('Sumber resmi: '));
+    var linkInarisk = risikoEl('a', '', 'InaRISK BNPB');
+    linkInarisk.href = 'https://inarisk.bnpb.go.id/';
+    linkInarisk.target = '_blank';
+    linkInarisk.rel = 'noopener';
+    linkSumber.appendChild(linkInarisk);
+    linkSumber.appendChild(document.createTextNode(' · angka profil bersifat statis.'));
+    secProfil.appendChild(linkSumber);
+    root.appendChild(secProfil);
+
+    var secLegenda = risikoEl('section', 'siaga-section');
+    secLegenda.appendChild(risikoEl('h3', '', 'Legenda lapisan risiko'));
+    var ulLegenda = risikoEl('ul', 'siaga-legend');
+    function legendaItem(sampel, judul, isi) {
+      var li = risikoEl('li', '');
+      var icon = risikoEl('span', sampel, '');
+      icon.setAttribute('aria-hidden', 'true');
+      li.appendChild(icon);
+      var span = risikoEl('span', '', '');
+      span.appendChild(risikoEl('strong', '', judul));
+      span.appendChild(document.createTextNode(' — ' + isi));
+      li.appendChild(span);
+      ulLegenda.appendChild(li);
+    }
+    legendaItem('legend-area', 'Zona pantau genangan (radius 150 m)',
+      'lingkaran indikatif di sekitar perlintasan jalan utama × perairan/saluran, bukan delineasi rendaman resmi.');
+    legendaItem('legend-dot legend-dot-banjir', 'Titik pantau genangan (B)',
+      'perlintasan jalan utama dengan saluran/sungai (OpenStreetMap).');
+    legendaItem('legend-dot legend-dot-simpang', 'Simpang lampu merah (S)',
+      'node lampu lalu lintas OpenStreetMap; titik pantau macet/kecelakaan, belum ada data kejadian.');
+    legendaItem('legend-dot legend-dot-darurat', 'Fasilitas darurat (+)',
+      'RS, Polres, PMI dari OpenStreetMap; daftar belum lengkap.');
+    secLegenda.appendChild(ulLegenda);
+    if (meta.metode_zona_banjir) {
+      secLegenda.appendChild(risikoEl('p', 'siaga-note', meta.metode_zona_banjir));
+    }
+    if (meta.keterbatasan) {
+      secLegenda.appendChild(risikoEl('p', 'siaga-note', meta.keterbatasan));
+    }
+    root.appendChild(secLegenda);
+
+    var urut = titik.slice().sort(function (a, b) {
+      return (
+        haversineM(DEFAULT_CENTER, [a.lat, a.lon]) -
+        haversineM(DEFAULT_CENTER, [b.lat, b.lon])
+      );
+    });
+    var secList = risikoEl('section', 'siaga-section');
+    secList.appendChild(risikoEl('h3', '', 'Titik pantau & fasilitas darurat (' + urut.length + ')'));
+    secList.appendChild(
+      risikoEl('p', 'siaga-source', 'Urut dari pusat Kebondalem. Tekan "Lihat" untuk membuka di peta.')
+    );
+    var list = risikoEl('ul', 'siaga-list');
+    urut.forEach(function (t) {
+      var info = risikoInfo(t);
+      var li = risikoEl('li', 'siaga-item');
+      var icon = risikoEl('span', 'legend-dot legend-dot-' + info.kelas, info.kode);
+      icon.setAttribute('aria-hidden', 'true');
+      li.appendChild(icon);
+      var body = risikoEl('div', 'siaga-item-body');
+      body.appendChild(risikoEl('strong', '', t.nama || info.label));
+      var jarak = haversineM(DEFAULT_CENTER, [t.lat, t.lon]);
+      var sub = info.label + (t.jenis ? ' · ' + t.jenis : '') + ' · ± ' + formatJarak(jarak) + ' dari pusat';
+      body.appendChild(risikoEl('span', 'siaga-item-meta', sub));
+      li.appendChild(body);
+      var btn = risikoEl('button', 'siaga-focus', 'Lihat');
+      btn.type = 'button';
+      btn.setAttribute('aria-label', 'Lihat ' + (t.nama || info.label) + ' di peta');
+      btn.addEventListener('click', function () {
+        fokusRisiko(t.id);
+      });
+      li.appendChild(btn);
+      list.appendChild(li);
+    });
+    secList.appendChild(list);
+    root.appendChild(secList);
+
+    var secSumber = risikoEl('section', 'siaga-section siaga-foot');
+    secSumber.appendChild(risikoEl('h3', '', 'Sumber & catatan'));
+    if (meta.peringatan) secSumber.appendChild(risikoEl('p', 'siaga-note', meta.peringatan));
+    var catatan = [];
+    if (tanggal) catatan.push('Data dasar diperbarui ' + tanggal + '.');
+    if (meta.catatan_insiden) catatan.push(meta.catatan_insiden);
+    if (catatan.length) secSumber.appendChild(risikoEl('p', 'siaga-note', catatan.join(' ')));
+    var ulSumber = risikoEl('ul', 'siaga-legend');
+    (meta.sumber || []).forEach(function (src) {
+      var li = risikoEl('li', '');
+      li.appendChild(risikoEl('span', '', '•'));
+      var span = risikoEl('span', '', '');
+      if (src.url && /^https:\/\//i.test(src.url)) {
+        var a = risikoEl('a', '', src.nama || src.url);
+        a.href = src.url;
+        a.target = '_blank';
+        a.rel = 'noopener';
+        span.appendChild(a);
+      } else {
+        span.textContent = src.nama || '';
+      }
+      li.appendChild(span);
+      ulSumber.appendChild(li);
+    });
+    if (ulSumber.childNodes.length) secSumber.appendChild(ulSumber);
+    root.appendChild(secSumber);
+  }
+
+  function loadRisiko() {
+    fetch('data/risiko.json')
+      .then(function (res) {
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return res.json();
+      })
+      .then(function (data) {
+        if (!data || !data.meta) throw new Error('format data risiko tidak dikenal');
+        state.risiko = data;
+        (data.titik || []).forEach(tambahMarkerRisiko);
+        ensureRiskLayers();
+        applyOverlayVisibility();
+        renderSiaga();
+      })
+      .catch(function (err) {
+        console.warn('[risiko] ' + (err.message || err));
+        state.risiko = null;
+        renderSiaga(true);
+      });
+  }
+
   // ---------- Event ----------
 
   $('btnMore').addEventListener('click', function () {
@@ -2719,6 +3156,20 @@
   $('emergencySheet').addEventListener('click', function (event) {
     if (event.target === event.currentTarget) closeSheet(event.currentTarget);
   });
+  $('btnSiaga').addEventListener('click', function () {
+    renderSiaga();
+    openSheet($('siagaSheet'));
+  });
+  $('siagaClose').addEventListener('click', function () {
+    closeSheet($('siagaSheet'));
+  });
+  $('siagaSheet').addEventListener('click', function (event) {
+    if (event.target === event.currentTarget) closeSheet(event.currentTarget);
+  });
+  $('riskStrip').addEventListener('click', function () {
+    renderSiaga();
+    openSheet($('siagaSheet'));
+  });
   [['btnLayers', 'layerSheet', 'layerClose'], ['btnInfo', 'infoDialog', 'infoClose']].forEach(
     function (ids) {
       $(ids[0]).addEventListener('click', function () {
@@ -2751,6 +3202,14 @@
   $('layerKamera').addEventListener('change', function (event) {
     state.overlays.kamera = event.target.checked;
     applyCameraVisibility();
+  });
+  $('layerRisiko').addEventListener('change', function (event) {
+    state.overlays.risiko = event.target.checked;
+    applyOverlayVisibility();
+  });
+  $('layerDarurat').addEventListener('change', function (event) {
+    state.overlays.darurat = event.target.checked;
+    applyOverlayVisibility();
   });
 
   $('resetFilter').addEventListener('click', function () {
@@ -2834,6 +3293,7 @@
   }
 
   loadCameras();
+  loadRisiko();
 
   // File opsional: kegagalannya tidak boleh menggagalkan data utama.
   function optionalJson(url) {

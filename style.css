@@ -1145,3 +1145,152 @@ html { scroll-padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px)); }
 @media (max-width: 340px) {
   .app-header #subtitle { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
 }
+
+/* ---------- Kebondalem Siaga: risiko dasar statis (Fase 1) ---------- */
+#riskStrip {
+  display: block;
+  width: 100%;
+  min-height: var(--control-height);
+  margin: 0 0 var(--space-2);
+  padding: 8px 10px;
+  text-align: left;
+  background: #fff7ea;
+  border: 1px solid #f0d9b5;
+  border-radius: var(--radius-sm);
+  color: #6b3d00;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+#riskStrip:hover:not(:disabled) { background: #fff1d9; }
+
+/* Penanda risiko (ukuran tetap piksel; area sentuh diperbesar lewat ::after) */
+.marker-risiko {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: 700 11px/1 var(--font-sans);
+  color: #fff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.marker-risiko::after { content: ""; position: absolute; inset: -11px; border-radius: 50%; }
+.marker-risiko-banjir { background: #1b6fd1; }
+.marker-risiko-simpang { background: #8a4b00; }
+.marker-risiko-darurat { background: #b42323; }
+.marker-risiko:hover { filter: brightness(1.12); }
+.marker-risiko:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 3px; }
+.marker-risiko.is-open { box-shadow: 0 0 0 3px #fff, 0 0 0 6px var(--color-text); z-index: 4; }
+
+.risk-popup .maplibregl-popup-content { max-height: 270px; }
+.risk-popup-meta { color: var(--muted); font-size: 11.5px; }
+.risk-popup-note { color: var(--color-warning); font-size: 11.5px; }
+
+/* Panel Siaga */
+.siaga-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.siaga-tag {
+  display: inline-block;
+  padding: 2px 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-muted);
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+.siaga-tag-warn { background: var(--color-danger-bg); border-color: #f2b8b8; color: var(--color-danger); }
+.siaga-alert {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border: 1px solid #f2b8b8;
+  border-radius: 10px;
+  background: #fff7f7;
+  color: #7a1a1a;
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+.siaga-section { margin-top: 14px; }
+.siaga-section h3 { margin: 0 0 4px; font-size: 15px; }
+.siaga-source, .siaga-note { margin: 4px 0 0; color: var(--muted); font-size: 12px; line-height: 1.45; }
+.siaga-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
+.siaga-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--color-surface-muted);
+}
+.siaga-stat strong { font-size: 17px; line-height: 1.2; }
+.siaga-stat span { font-size: 11.5px; font-weight: 600; line-height: 1.3; }
+.siaga-stat small { font-size: 10.5px; color: var(--muted); line-height: 1.35; }
+.siaga-details { margin-top: 6px; font-size: 12.5px; }
+.siaga-details summary {
+  display: flex;
+  align-items: center;
+  min-height: var(--control-height);
+  color: var(--color-brand);
+  font-weight: 600;
+  cursor: pointer;
+}
+.siaga-details ul { margin: 0 0 4px; padding-left: 20px; color: var(--muted); line-height: 1.6; }
+.siaga-legend, .siaga-list { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 6px; }
+.siaga-legend li { display: flex; align-items: flex-start; gap: 8px; color: var(--muted); font-size: 12.5px; line-height: 1.4; }
+.siaga-legend strong { color: var(--text); }
+.legend-dot {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+  color: #fff;
+  font: 700 11px/1 var(--font-sans);
+}
+.legend-dot-banjir { background: #1b6fd1; }
+.legend-dot-simpang { background: #8a4b00; }
+.legend-dot-darurat { background: #b42323; }
+.legend-area {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1.5px dashed #0f5da8;
+  background: rgba(47, 143, 232, 0.2);
+}
+.siaga-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.siaga-item-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.siaga-item-body strong { font-size: 12.5px; line-height: 1.3; }
+.siaga-item-meta { color: var(--muted); font-size: 11px; line-height: 1.35; }
+.siaga-focus {
+  flex: none;
+  min-height: var(--control-height);
+  padding: 6px 12px;
+  border-color: #b8d4f2;
+  background: #eef5fd;
+  color: var(--color-brand);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+@media (max-width: 420px) {
+  .siaga-stats { grid-template-columns: 1fr; }
+}
