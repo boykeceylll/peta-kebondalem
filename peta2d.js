@@ -129,6 +129,8 @@
       var src = sumber[lap.spec.source];
       if (!lap.tampil || !src || !src.data || (lap.spec.type !== 'line' && lap.spec.type !== 'fill')) return;
       lap.objek = L.geoJSON(src.data, {
+        attribution: src.atribusi,
+        smoothFactor: src.tolerance === 0 ? 0 : 1,
         interactive: false,
         style: function (f) { return gayaLapisan(lap.spec, peta.getZoom(), f && f.properties); },
       }).addTo(lmap);
@@ -224,6 +226,8 @@
     peta.addSource = function (id, spec) {
       sumber[id] = {
         data: spec.data,
+        atribusi: spec.attribution,
+        tolerance: spec.tolerance,
         setData: function (data) {
           sumber[id].data = data;
           Object.keys(lapisan).forEach(function (k) {

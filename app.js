@@ -6,6 +6,7 @@
   // Pusat Kecamatan Kendal: titik tengah 20 kelurahan (skrip/ambil-batas.mjs).
   var CENTER_LNGLAT = [110.20796, -6.91703];
   var DEFAULT_CENTER = [-6.91703, 110.20796]; // [lat, lon] untuk hitung jarak
+  var SUMBER_BATAS = 'Sumber: Badan Informasi Geospasial (BIG), 2026';
   var OSRM = String(CFG.osrmUrl || 'https://router.project-osrm.org').replace(/\/+$/, '');
   var FIELD_KEY = 'peta-kebondalem-mode-lapangan';
 
@@ -547,7 +548,12 @@
   function ensureAdminLayers() {
     if (!styleReady || !state.admin) return;
     if (!map.getSource('admin-kendal')) {
-      map.addSource('admin-kendal', { type: 'geojson', data: state.admin });
+      map.addSource('admin-kendal', {
+        type: 'geojson',
+        data: state.admin,
+        tolerance: 0, // garis batas digambar apa adanya
+        attribution: SUMBER_BATAS,
+      });
     }
     if (!map.getLayer('admin-kendal-fill')) {
       map.addLayer({
@@ -1354,7 +1360,7 @@
     link.rel = 'noopener';
     link.textContent = 'Lisensi & atribusi';
     footer.appendChild(link);
-    footer.appendChild(document.createTextNode(' · Batas kelurahan: Badan Informasi Geospasial'));
+    footer.appendChild(document.createTextNode(' · Batas kelurahan (indikatif). ' + SUMBER_BATAS));
   }
 
   // ---------- Lokasi pengguna ----------
@@ -4241,12 +4247,12 @@
         'Luas sekitar ' + formatLuas(props.luas_km2) + ' km².'
       )
     );
-    box.appendChild(risikoEl('p', 'risk-popup-meta', 'Sumber: Badan Informasi Geospasial, edisi Juni 2026.'));
+    box.appendChild(risikoEl('p', 'risk-popup-meta', SUMBER_BATAS + ' (edisi Juni).'));
     box.appendChild(
       risikoEl(
         'p',
         'risk-popup-note',
-        'Garis disederhanakan. Jangan dipakai untuk urusan tanah atau hukum.'
+        'Batas bersifat indikatif. Jangan dipakai untuk urusan tanah atau hukum.'
       )
     );
     return box;
@@ -4364,7 +4370,8 @@
     }
 
     root.appendChild(risikoEl('p', 'siaga-note',
-      fitur.length + ' kelurahan. Sumber: Badan Informasi Geospasial, edisi Juni 2026; garis disederhanakan.'));
+      fitur.length + ' kelurahan. Batas bersifat indikatif, bukan rujukan untuk urusan tanah atau hukum.'));
+    root.appendChild(risikoEl('p', 'siaga-source', SUMBER_BATAS + ' (edisi Juni).'));
 
     var labelToggle = risikoEl('label', 'wilayah-toggle');
     var cb = document.createElement('input');

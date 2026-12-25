@@ -1707,6 +1707,8 @@ body.memilih-titik:not(.tanpa-peta) #map { height: 100%; min-height: 0; border: 
 
 @media (max-width: 899px) {
   .field-bar { box-shadow: 0 -2px 10px rgba(16, 42, 51, 0.08); }
+  /* Atribusi bisa dua baris; tombol zoom peta 2D tetap di atasnya. */
+  .leaflet-bottom.leaflet-left { bottom: 40px; }
   #daftar { padding-bottom: calc(var(--space-5) + var(--space-4)); }
 }
 @media (min-width: 900px) {

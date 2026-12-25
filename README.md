@@ -250,8 +250,10 @@ Juni 2026. Nama mengikuti sumber itu (Pekauman, Jetis, Banyutowo).
 - Bangun ulang: `node skrip/ambil-batas.mjs`. Skrip menulis
   `data/administrasi-kendal.geojson` untuk situs dan `backend/src/wilayah.js`
   untuk Worker, dari poligon yang sama. Setelah itu naikkan `CACHE_VERSION`.
-- Batas disederhanakan 4 m per ruas bersama, sehingga tidak muncul celah
-  antarkelurahan. Titik di dekat garis bisa jatuh ke kelurahan sebelah.
+- Geometri dipakai persis seperti dari BIG, hanya dipotong ke 20 kelurahan
+  Kecamatan Kendal. Tidak ada pembulatan atau penyederhanaan.
+- Atribusi yang tampil di situs: "Sumber: Badan Informasi Geospasial (BIG),
+  2026", disertai keterangan bahwa batas bersifat indikatif.
 - `pusat` adalah titik tengah kecamatan, dipakai sebagai cadangan jarak bila
   lokasi pengguna belum diketahui.
 - `skrip/digitasi-administrasi.py` adalah cara lama (digitalisasi gambar) dan

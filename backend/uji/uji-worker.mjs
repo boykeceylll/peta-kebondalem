@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
 import { D1Lokal } from './d1-lokal.mjs';
 import worker from '../src/index.js';
+import { cariKelurahan } from '../src/wilayah.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const MIGRASI = fs.readFileSync(path.join(__dirname, '..', 'migrasi', '0001_lokasi_fleksibel.sql'), 'utf8');
@@ -437,6 +438,15 @@ try {
     assert.equal((await res.json()).item.wilayah, harap, nama);
     cek(true, 'kelurahan: ' + nama);
   }
+
+  // Poligon Worker harus sama dengan poligon situs.
+  const batas = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'data', 'administrasi-kendal.geojson'), 'utf8'));
+  assert.equal(batas.features.length, 20);
+  for (const f of batas.features) {
+    const [lon, lat] = f.properties.titik_label;
+    assert.equal(cariKelurahan(lat, lon), f.properties.nama);
+  }
+  cek(true, 'titik label 20 kelurahan cocok');
 
   // Batas kirim juga berlaku untuk laporan tanpa koordinat.
   const ipPatokan = { Origin: ORIGIN, 'CF-Connecting-IP': '203.0.113.70' };
