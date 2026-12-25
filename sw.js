@@ -11,11 +11,12 @@
  * - Tile peta, style, rute, dan API lintas-origin (laporan warga) tidak di-cache.
  */
 const CACHE_PREFIX = 'peta-kebondalem-';
-const CACHE_VERSION = CACHE_PREFIX + 'v27';
+const CACHE_VERSION = CACHE_PREFIX + 'v28';
 const ASSETS = [
   './index.html',
   './style.css',
   './app.js',
+  './peta2d.js',
   './motion.js',
   './config.js',
   './manifest.webmanifest',
@@ -24,6 +25,8 @@ const ASSETS = [
   './icons/icon-512.png',
   './vendor/maplibre/maplibre-gl.js',
   './vendor/maplibre/maplibre-gl.css',
+  './vendor/leaflet/leaflet.js',
+  './vendor/leaflet/leaflet.css',
   './data/fasilitas.json',
   './data/tambahan.json',
   './data/verifikasi.json',

@@ -8,6 +8,10 @@ GitHub Pages/Netlify/Cloudflare Pages); backend opsionalnya memakai **Cloudflare
 Workers Free + D1 Free** untuk menyimpan laporan warga sementara (Fase 2).
 
 - Peta: **MapLibre GL JS 5.24.2** (vendor lokal di `vendor/maplibre/`).
+- Peta cadangan 2D: **Leaflet 1.9.4** (`vendor/leaflet/`) lewat `peta2d.js`, dipakai
+  otomatis bila browser tidak mendukung WebGL. Tile jalan dari OpenStreetMap,
+  satelit dari Esri. Tidak ada 3D, terrain, peta Terang/Gelap, atau kartu
+  pratinjau CCTV. Bila Leaflet juga gagal, daftar, menu, dan form tetap berjalan.
 - Peta dasar: **OpenFreeMap** (Jalan `liberty`, Terang `positron`, Gelap `dark`;
   gratis tanpa API key) dan **Esri World Imagery** (satelit, dengan atribusi).
 - Data fasilitas: **OpenStreetMap** via Overpass API (© OpenStreetMap contributors, ODbL 1.0).
@@ -426,7 +430,7 @@ alur salin/GitHub/Google Form/email.
 - `manifest.webmanifest` + `icons/icon-{180,192,512}.png` (dibuat dengan
   `python skrip/buat-ikon.py`).
 - `sw.js` menyimpan app shell & semua data ke cache `peta-kebondalem-v<N>`
-  (saat ini `peta-kebondalem-v27`). Saat aktivasi, cache versi lama milik situs
+  (saat ini `peta-kebondalem-v28`). Saat aktivasi, cache versi lama milik situs
   ini dihapus, lalu `skipWaiting()` dan `clients.claim()` membuat versi baru
   langsung menggantikan yang lama.
 - **Navigasi halaman** (request `mode: navigate`) dilayani **network-first**:
@@ -445,7 +449,7 @@ alur salin/GitHub/Google Form/email.
   worker (baik lintas-origin ke Worker maupun `/api/laporan` same-origin bila
   dipasang reverse proxy); permintaan API selalu langsung ke jaringan.
 - **Setiap kali mengubah file situs**, naikkan `CACHE_VERSION` di `sw.js`
-  (mis. jadi `peta-kebondalem-v28`) agar cache lama diganti. Perubahan file
+  (mis. jadi `peta-kebondalem-v29`) agar cache lama diganti. Perubahan file
   di `backend/` (Worker) tidak membutuhkan kenaikan versi cache frontend.
 - Tile peta, style OpenFreeMap, OSRM, dan API laporan tidak di-cache (butuh
   internet).
@@ -537,7 +541,7 @@ python skrip/buat-paket.py --out ~/storage/downloads/peta-kebondalem-analisis-cl
 
 Isi: kode situs, data, ikon, vendor MapLibre, skrip, konfigurasi deploy, dan
 `CATATAN-ANALISIS.md`. Tidak menyertakan `.git`, backup `*.bak-*`, `dist/`,
-`vendor/leaflet/` (lama), atau ZIP lain.
+atau ZIP lain.
 
 ## Memperbarui data
 
@@ -560,6 +564,7 @@ peta-kebondalem/
 ├── index.html
 ├── style.css
 ├── app.js
+├── peta2d.js (peta cadangan tanpa WebGL)
 ├── config.js
 ├── manifest.webmanifest
 ├── sw.js
@@ -587,7 +592,7 @@ peta-kebondalem/
 ├── icons/ (icon-180/192/512.png)
 ├── vendor/maplibre/
 ├── vendor/hls/ (pemutar HLS lokal, hls.light.min.js + LICENSE)
-├── vendor/leaflet/ (lama, tidak dipakai & tidak ikut deploy)
+├── vendor/leaflet/ (peta cadangan 2D)
 ├── skrip/
 │   ├── segarkan-data.mjs
 │   ├── segarkan-lapisan.mjs

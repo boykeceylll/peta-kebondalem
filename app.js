@@ -35,9 +35,32 @@
   ];
   var TERRAIN_EXAGGERATION = 1.5;
 
+  // Dua mesin peta dengan API yang sama: MapLibre (3D, butuh WebGL) dan
+  // PETA2D (Leaflet, peta2d.js) sebagai cadangan. Kegagalan peta tidak boleh
+  // menghentikan daftar, menu, maupun form laporan.
+  var GL = window.maplibregl;
+  var modePeta = '3d'; // '3d' | '2d' | 'tanpa'
   var map;
+
+  function catatMasalah(bagian, err) {
+    if (window.console && console.warn) console.warn('[' + bagian + ']', (err && err.message) || err);
+  }
+
+  function tampilkanPesanPeta(teks, cobaLagi) {
+    var kotak = document.getElementById('mapNotice');
+    var tombol = document.getElementById('mapRetry');
+    document.getElementById('mapNoticeText').textContent = teks || '';
+    kotak.hidden = !teks;
+    tombol.onclick = cobaLagi || null;
+    tombol.hidden = !cobaLagi;
+  }
+
+  function muatUlangHalaman() {
+    window.location.reload();
+  }
+
   try {
-    map = new maplibregl.Map({
+    map = new GL.Map({
       container: 'map',
       style: STYLES.jalan,
       center: CENTER_LNGLAT,
@@ -47,23 +70,32 @@
       maxPitch: 70,
       attributionControl: { compact: false },
     });
+    map.addControl(new GL.NavigationControl({ visualizePitch: true }), 'top-right');
   } catch (err) {
-    document.getElementById('map').innerHTML =
-      '<p style="padding:16px;color:#5c6b7a">Peta 3D membutuhkan browser yang mendukung WebGL.</p>';
-    document.getElementById('info').textContent = 'Gagal membuat peta: ' + (err.message || err);
-    return;
+    catatMasalah('peta', err);
+    var wadahPeta = document.getElementById('map');
+    wadahPeta.textContent = '';
+    wadahPeta.className = '';
+    modePeta = '2d';
+    document.body.classList.add('peta-2d');
+    GL = window.PETA2D;
+    map = new GL.Map({ container: 'map', style: STYLES.jalan, center: CENTER_LNGLAT, zoom: 15 });
+    tampilkanPesanPeta('Perangkat ini tidak bisa menampilkan peta 3D. Peta 2D dipakai sebagai gantinya.', muatUlangHalaman);
+    map.on('gagal', function () {
+      modePeta = 'tanpa';
+      document.body.classList.add('tanpa-peta');
+      tampilkanPesanPeta('Peta tidak bisa dimuat. Daftar fasilitas dan laporan tetap bisa dipakai.', muatUlangHalaman);
+    });
   }
-
-  map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right');
 
   // Penanda pusat Kebondalem.
   var centerEl = document.createElement('div');
   centerEl.className = 'marker-center';
   centerEl.title = 'Pusat Kebondalem';
-  new maplibregl.Marker({ element: centerEl, anchor: 'center' })
+  new GL.Marker({ element: centerEl, anchor: 'center' })
     .setLngLat(CENTER_LNGLAT)
     .setPopup(
-      new maplibregl.Popup({ offset: 14 }).setHTML(
+      new GL.Popup({ offset: 14 }).setHTML(
         '<h3>Pusat Kebondalem</h3><p>Kelurahan Kebondalem, Kecamatan Kendal</p>'
       )
     )
@@ -725,10 +757,47 @@
     }
   }
 
+  // Peta dasar gagal/terlalu lama dimuat (mis. offline): beri tahu dan sediakan coba lagi.
+  var gayaPernahSiap = false;
+  var timerGaya = null;
+
+  function pesanPetaDasar() {
+    tampilkanPesanPeta(
+      'Peta dasar belum bisa dimuat. Periksa koneksi internet. Daftar fasilitas tetap bisa dipakai.',
+      muatUlangGaya
+    );
+  }
+
+  function tungguGaya() {
+    clearTimeout(timerGaya);
+    timerGaya = setTimeout(function () {
+      if (!gayaPernahSiap && modePeta === '3d') pesanPetaDasar();
+    }, 15000);
+  }
+
+  function muatUlangGaya() {
+    tampilkanPesanPeta('');
+    styleReady = false;
+    tungguGaya();
+    var gaya = STYLES[state.basemap];
+    // Peta 2D tidak mengubah objek gaya; MapLibre bisa, jadi beri salinan.
+    map.setStyle(typeof gaya === 'string' ? gaya : JSON.parse(JSON.stringify(gaya)), { diff: false });
+  }
+
   map.on('style.load', function () {
     styleReady = true;
+    if (modePeta === '3d') {
+      gayaPernahSiap = true;
+      clearTimeout(timerGaya);
+      tampilkanPesanPeta('');
+    }
     ensureOverlays();
   });
+  map.on('ubin-gagal', pesanPetaDasar);
+  map.on('ubin-siap', function () {
+    if ($('mapNoticeText').textContent.indexOf('Peta dasar') === 0) tampilkanPesanPeta('');
+  });
+  tungguGaya();
 
   function setBasemap(name) {
     if (!STYLES[name] || name === state.basemap) return;
@@ -843,7 +912,8 @@
       onError: function (err) {
         if (err && err.name === 'AbortError') return;
         $('routeBox').classList.remove('route-loading');
-        showRouteBox('Gagal menghitung rute ke ' + item.nama + ': ' + (err.message || err) + '. Coba lagi saat online.');
+        catatMasalah('rute', err);
+        showRouteBox('Rute ke ' + item.nama + ' belum bisa dihitung. Periksa koneksi internet, lalu tekan Rute lagi.');
       }
     }, function (signal) {
       return fetch(url, { signal: signal }).then(function (res) {
@@ -881,7 +951,7 @@
         $('routeBox').classList.remove('route-loading');
 
         var coords = route.geometry.coordinates;
-        var bounds = new maplibregl.LngLatBounds(coords[0], coords[0]);
+        var bounds = new GL.LngLatBounds(coords[0], coords[0]);
         coords.forEach(function (c) {
           bounds.extend(c);
         });
@@ -917,13 +987,13 @@
     el.dataset.kategori = item.kategori;
     el.setAttribute('role', 'button');
     el.setAttribute('aria-label', item.nama + ', ' + (cat ? cat.label : item.kategori));
-    var popup = new maplibregl.Popup({ offset: 14, maxWidth: '280px' }).setHTML(popupHtml(item));
+    var popup = new GL.Popup({ offset: 14, maxWidth: '280px' }).setHTML(popupHtml(item));
     popup.on('open', function () { el.classList.add('is-selected'); selectCard(item.id); });
     popup.on('close', function () {
       el.classList.remove('is-selected');
       if (state.selectedId === item.id) selectCard(null);
     });
-    return new maplibregl.Marker({ element: el, anchor: 'center' })
+    return new GL.Marker({ element: el, anchor: 'center' })
       .setLngLat([item.lon, item.lat])
       .setPopup(popup);
   }
@@ -1135,6 +1205,7 @@
 
       var btnMap = document.createElement('button');
       btnMap.type = 'button';
+      btnMap.className = 'perlu-peta';
       btnMap.textContent = 'Lihat peta';
       btnMap.setAttribute('aria-label', 'Lihat ' + item.nama + ' di peta');
       btnMap.addEventListener('click', function () {
@@ -1230,9 +1301,7 @@
       return 'Pencarian lokasi terlalu lama. Pastikan GPS/Lokasi HP aktif lalu coba lagi.';
     }
     return (
-      'Lokasi tidak bisa diambil' +
-      (err && err.message ? ': ' + err.message : '') +
-      '. Pastikan GPS/Lokasi HP aktif dan izin lokasi diizinkan.'
+      'Lokasi tidak bisa diambil. Pastikan GPS/Lokasi HP aktif dan izin lokasi diizinkan.'
     );
   }
 
@@ -1277,10 +1346,10 @@
           if (userMarker) userMarker.remove();
           var el = document.createElement('div');
           el.className = 'marker-user';
-          userMarker = new maplibregl.Marker({ element: el, anchor: 'center' })
+          userMarker = new GL.Marker({ element: el, anchor: 'center' })
             .setLngLat([lon, lat])
             .setPopup(
-              new maplibregl.Popup({ offset: 14 }).setHTML(
+              new GL.Popup({ offset: 14 }).setHTML(
                 '<h3>Lokasi Anda</h3><p>Perkiraan akurasi ± ' + Math.round(position.coords.accuracy || 0) + ' m</p>'
               )
             )
@@ -1520,13 +1589,13 @@
     el.setAttribute('aria-label', 'Kamera publik: ' + (item.nama || 'tanpa nama') + '. Klik untuk menonton langsung.');
     var root = document.createElement('div');
     root.className = 'camera-popup-body';
-    var popup = new maplibregl.Popup({
+    var popup = new GL.Popup({
       offset: 16,
       maxWidth: '320px',
       className: 'camera-popup',
       closeOnClick: true,
     }).setDOMContent(root);
-    var marker = new maplibregl.Marker({ element: el, anchor: 'center' })
+    var marker = new GL.Marker({ element: el, anchor: 'center' })
       .setLngLat([item.lon, item.lat])
       .setPopup(popup)
       .addTo(map);
@@ -2343,7 +2412,7 @@
   function collectCameraPreviewCandidates(size, m) {
     var items = (state.cameras && state.cameras.items) || [];
     if (!items.length) return [];
-    if (map.getZoom() < CAMERA_PREVIEW_ZOOM_MIN) return [];
+    if (modePeta !== '3d' || map.getZoom() < CAMERA_PREVIEW_ZOOM_MIN) return [];
     if (state.overlays.kamera === false || activeCameraPopupGroup) return [];
     var cx = size.w / 2;
     var cy = size.h / 2;
@@ -2699,6 +2768,7 @@
       if (typeof item.lat === 'number' && typeof item.lon === 'number') {
         var btnMap2 = document.createElement('button');
         btnMap2.type = 'button';
+        btnMap2.className = 'perlu-peta';
         btnMap2.textContent = 'Lihat di peta';
         btnMap2.addEventListener('click', function () {
           stopAllCameraPlayers();
@@ -2836,12 +2906,12 @@
       'aria-label',
       (t.nama || info.label) + ' — ' + info.label + ', data statis. Buka keterangan.'
     );
-    var popup = new maplibregl.Popup({
+    var popup = new GL.Popup({
       offset: 14,
       maxWidth: '280px',
       className: 'risk-popup',
     }).setDOMContent(buatPopupRisiko(t, info));
-    var marker = new maplibregl.Marker({ element: el, anchor: 'center' })
+    var marker = new GL.Marker({ element: el, anchor: 'center' })
       .setLngLat([t.lon, t.lat])
       .setPopup(popup)
       .addTo(map);
@@ -3255,12 +3325,12 @@
       'Laporan warga: ' + item.judul + ', ' + (terverifikasi ? 'terverifikasi admin' : 'belum diverifikasi') +
         '. Buka keterangan.'
     );
-    var popup = new maplibregl.Popup({
+    var popup = new GL.Popup({
       offset: 16,
       maxWidth: '300px',
       className: 'risk-popup laporan-popup',
     }).setDOMContent(buatPopupLaporan(item));
-    var marker = new maplibregl.Marker({ element: el, anchor: 'center' })
+    var marker = new GL.Marker({ element: el, anchor: 'center' })
       .setLngLat([item.lon, item.lat])
       .setPopup(popup)
       .addTo(map);
@@ -3762,12 +3832,12 @@
         formatLuas(props.luas_km2) + ' kilometer persegi. Buka keterangan.'
     );
     if (/^#[0-9a-f]{6}$/i.test(props.warna || '')) el.style.backgroundColor = props.warna;
-    var popup = new maplibregl.Popup({
+    var popup = new GL.Popup({
       offset: 16,
       maxWidth: '280px',
       className: 'risk-popup wilayah-popup',
     }).setDOMContent(buatPopupAdmin(props));
-    var marker = new maplibregl.Marker({ element: el, anchor: 'center' })
+    var marker = new GL.Marker({ element: el, anchor: 'center' })
       .setLngLat([lon, lat])
       .setPopup(popup)
       .addTo(map);
@@ -3816,7 +3886,7 @@
     closeSheet($('wilayahSheet'));
     var sw = hitungBoundsGeometri(entry.geometry);
     if (sw && typeof map.fitBounds === 'function') {
-      var bounds = new maplibregl.LngLatBounds(sw[0], sw[1]);
+      var bounds = new GL.LngLatBounds(sw[0], sw[1]);
       map.fitBounds(bounds, {
         padding: 40,
         maxZoom: 14.5,
@@ -4105,7 +4175,7 @@
           return;
         }
         var status = Number(hasil.status || 0);
-        var pesan = (hasil.data && hasil.data.error) || 'HTTP ' + status;
+        var pesan = (hasil.data && hasil.data.error) || 'Laporan ditolak server. Periksa isian lalu coba lagi.';
         if (status >= 400 && status < 500) {
           $('cError').textContent = pesan;
           $('cError').hidden = false;
@@ -4113,11 +4183,13 @@
           return;
         }
         resetTurnstile();
-        tampilkanFallbackLaporan(report, 'Server laporan sedang bermasalah (' + pesan + '). ');
+        catatMasalah('laporan', 'HTTP ' + status + ' ' + pesan);
+        tampilkanFallbackLaporan(report, 'Server laporan sedang bermasalah. ');
       })
       .catch(function (err) {
         resetTurnstile();
-        tampilkanFallbackLaporan(report, 'Gagal menghubungi server laporan (' + ((err && err.message) || 'jaringan') + '). ');
+        catatMasalah('laporan', err);
+        tampilkanFallbackLaporan(report, 'Server laporan tidak bisa dihubungi. ');
       })
       .then(function () {
         if (btn) {
@@ -4233,6 +4305,7 @@
   });
 
   $('resetFilter').addEventListener('click', function () {
+    if (!state.data) return;
     state.q = '';
     $('search').value = '';
     runAction('filter', {}, function () {
@@ -4263,10 +4336,22 @@
   updateOnline();
 
   map.on('error', function (event) {
-    if (event && event.error && window.console && console.warn) {
-      console.warn('[peta]', event.error.message || event.error);
-    }
+    if (!event || !event.error) return;
+    catatMasalah('peta', event.error);
+    if (modePeta === '3d' && !gayaPernahSiap) pesanPetaDasar();
   });
+
+  // Fitur yang hanya ada di MapLibre disembunyikan pada peta 2D.
+  if (modePeta !== '3d') {
+    ['terang', 'gelap'].forEach(function (nama) {
+      var opt = $('basemap').querySelector('option[value="' + nama + '"]');
+      if (opt) opt.remove();
+    });
+    $('btn3d').hidden = true;
+    $('layerTerrain').parentNode.hidden = true;
+    $('mapHint').textContent =
+      'Peta 2D dipakai karena browser ini tidak mendukung WebGL. Tampilan 3D, terrain, serta peta Terang dan Gelap tidak tersedia.';
+  }
 
   // ---------- Muat data ----------
 
@@ -4341,35 +4426,43 @@
     return added.length;
   }
 
-  Promise.all([
-    fetch('data/fasilitas.json', { cache: 'no-store' }).then(function (res) {
-      if (!res.ok) throw new Error('HTTP ' + res.status);
-      return res.json();
-    }),
-    optionalJson('data/tambahan.json'),
-    optionalJson('data/verifikasi.json'),
-  ])
-    .then(function (results) {
-      var data = results[0];
-      state.jumlahTambahan = gabungTambahan(data, results[1]);
-      state.verifikasi = results[2] || {};
-      state.data = data;
-      state.byId = new Map(
-        data.items.map(function (item) {
-          return [item.id, item];
-        })
-      );
-      state.active = new Set(allCategoryIds());
-      fillCategorySelect();
-      renderChips();
-      render();
-      updateFooter();
-    })
-    .catch(function (err) {
-      $('info').textContent = 'Gagal memuat data fasilitas: ' + err.message;
-      $('footer').textContent =
-        'Data © OpenStreetMap contributors (ODbL 1.0). Jalankan lewat server lokal/HTTPS agar data JSON bisa dimuat.';
-    });
+  function muatFasilitas() {
+    $('dataRetry').hidden = true;
+    $('info').textContent = 'Memuat data…';
+    Promise.all([
+      fetch('data/fasilitas.json', { cache: 'no-store' }).then(function (res) {
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return res.json();
+      }),
+      optionalJson('data/tambahan.json'),
+      optionalJson('data/verifikasi.json'),
+    ])
+      .then(function (results) {
+        var data = results[0];
+        state.jumlahTambahan = gabungTambahan(data, results[1]);
+        state.verifikasi = results[2] || {};
+        state.data = data;
+        state.byId = new Map(
+          data.items.map(function (item) {
+            return [item.id, item];
+          })
+        );
+        state.active = new Set(allCategoryIds());
+        fillCategorySelect();
+        renderChips();
+        render();
+        updateFooter();
+      })
+      .catch(function (err) {
+        catatMasalah('fasilitas', err);
+        $('info').textContent = 'Daftar fasilitas belum bisa dimuat. Periksa koneksi internet, lalu coba lagi.';
+        $('dataRetry').hidden = false;
+        $('footer').textContent = 'Data © OpenStreetMap contributors (ODbL 1.0).';
+      });
+  }
+
+  $('dataRetry').addEventListener('click', muatFasilitas);
+  muatFasilitas();
 
   // Pulihkan mode lapangan dari penyimpanan lokal.
   try {

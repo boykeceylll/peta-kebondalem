@@ -19,6 +19,7 @@ ROOT_FILES = [
     "index.html",
     "style.css",
     "app.js",
+    "peta2d.js",
     "motion.js",
     "config.js",
     "manifest.webmanifest",
@@ -32,7 +33,7 @@ ROOT_FILES = [
     "CATATAN-ANALISIS.md",
     "CATATAN-CHATGPT.md",
 ]
-DIRS = ["data", "icons", "vendor/maplibre", "skrip", ".github"]
+DIRS = ["data", "icons", "vendor/maplibre", "vendor/leaflet", "skrip", ".github"]
 LEWATI_BAGIAN = {".git", "dist", "rilis", "__pycache__", "node_modules"}
 
 

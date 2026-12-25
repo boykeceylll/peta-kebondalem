@@ -40,6 +40,10 @@
         <button type="button" id="btnInfo" class="map-tool" aria-haspopup="dialog" aria-controls="infoDialog">Info</button>
       </div>
       <button type="button" id="riskStrip" class="risk-strip" hidden>Risiko statis · perkiraan · bukan kondisi terkini — Info Siaga</button>
+      <div id="mapNotice" class="map-notice" role="status" hidden>
+        <span id="mapNoticeText"></span>
+        <button type="button" id="mapRetry" hidden>Coba lagi</button>
+      </div>
       <div id="map" role="region" aria-label="Peta fasilitas umum Kebondalem"></div>
       <div id="mapLoading" class="map-loading" role="status" aria-live="polite" aria-hidden="true" hidden>
         <span class="loading-spinner" aria-hidden="true"></span>
@@ -61,6 +65,7 @@
       </div>
       <div class="chips" id="chips" role="group" aria-label="Filter kategori"></div>
       <p class="hint" id="info" role="status">Memuat data…</p>
+      <button type="button" id="dataRetry" class="reset-filter" hidden>Coba lagi</button>
       <button type="button" id="resetFilter" class="reset-filter" hidden>Hapus pencarian dan filter</button>
       <div class="list" id="list"></div>
     </div>
@@ -249,6 +254,7 @@
   <script src="vendor/maplibre/maplibre-gl.js"></script>
   <script src="config.js"></script>
   <script src="motion.js"></script>
-<script src="app.js"></script>
+  <script src="peta2d.js"></script>
+  <script src="app.js"></script>
 </body>
 </html>

@@ -1427,3 +1427,38 @@ html { scroll-padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px)); }
   font-weight: 600;
 }
 .turnstile-wrap { margin: 10px 0; min-height: 66px; }
+
+/* ---------- Peta cadangan 2D & pesan peta (tanpa WebGL) ---------- */
+.map-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin: 0 0 var(--space-2);
+  padding: 8px 12px;
+  border: 1px solid #b8d4f2;
+  border-radius: var(--radius-sm);
+  background: #eef5fd;
+  font-size: 14px;
+}
+.map-notice > span { flex: 1 1 200px; overflow-wrap: anywhere; }
+.map-notice button { min-height: var(--control-height); font-weight: 600; }
+.tanpa-peta #map,
+.tanpa-peta .map-toolbar #btnLayers,
+.tanpa-peta .perlu-peta,
+.tanpa-peta .siaga-focus,
+.tanpa-peta .wilayah-toggle { display: none !important; }
+.hint, .route-box span { overflow-wrap: anywhere; }
+
+.peta2d-ikon { width: 0; height: 0; }
+.peta2d-ikon > * { position: absolute; transform: translate(-50%, -50%); }
+.leaflet-container { font: inherit; }
+.leaflet-container .leaflet-control-attribution { font-size: 11px; }
+.leaflet-touch .leaflet-bar a,
+.leaflet-bar a { width: 44px; height: 44px; line-height: 44px; }
+.leaflet-popup-content { margin: 12px 14px; font-size: 14px; line-height: 1.4; max-height: 240px; overflow-y: auto; overscroll-behavior: contain; }
+.leaflet-popup-content h3 { margin: 0 0 4px; padding-right: 28px; font-size: 15px; }
+.leaflet-popup-content p { margin: 2px 0; color: #4a5a6a; }
+.leaflet-popup-content a { display: inline-block; padding: 4px 0; color: var(--color-brand); }
+.leaflet-container a.leaflet-popup-close-button { width: 44px; height: 44px; font-size: 22px; line-height: 44px; z-index: 1; }

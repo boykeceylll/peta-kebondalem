@@ -18,6 +18,7 @@ const FILES = [
   'index.html',
   'style.css',
   'app.js',
+  'peta2d.js',
   'motion.js',
   'config.js',
   'manifest.webmanifest',
@@ -25,7 +26,7 @@ const FILES = [
   '_headers',
   '.nojekyll',
 ];
-const DIRS = ['data', 'icons', 'vendor/maplibre'];
+const DIRS = ['data', 'icons', 'vendor/maplibre', 'vendor/leaflet', 'vendor/hls'];
 
 function countFiles(dir) {
   return fs.readdirSync(dir, { withFileTypes: true }).reduce((n, entry) => {
@@ -42,7 +43,11 @@ function copyItem(rel) {
   const dest = path.join(DIST, rel);
   if (!fs.existsSync(src)) throw new Error('File/dir tidak ditemukan: ' + rel);
   fs.mkdirSync(path.dirname(dest), { recursive: true });
-  fs.cpSync(src, dest, { recursive: true });
+  fs.cpSync(src, dest, {
+    recursive: true,
+    // Cadangan lokal (*.bak, *.bak-TANGGAL) tidak boleh ikut terbit.
+    filter: (asal) => !/\.bak(-|$)/.test(path.basename(asal)),
+  });
 }
 
 FILES.forEach(copyItem);
