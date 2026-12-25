@@ -33,7 +33,7 @@ ROOT_FILES = [
     "CATATAN-ANALISIS.md",
     "CATATAN-CHATGPT.md",
 ]
-DIRS = ["data", "icons", "vendor/maplibre", "vendor/leaflet", "skrip", ".github"]
+DIRS = ["data", "fonts", "icons", "vendor/maplibre", "vendor/leaflet", "skrip", ".github"]
 LEWATI_BAGIAN = {".git", "dist", "rilis", "__pycache__", "node_modules"}
 
 

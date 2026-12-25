@@ -256,7 +256,8 @@
         wadah.textContent = '';
         lmap = L.map(wadah, { zoomControl: false, attributionControl: true, zoomAnimation: animasiBoleh() });
         lmap.attributionControl.setPrefix(false);
-        L.control.zoom({ position: 'topright', zoomInTitle: 'Perbesar', zoomOutTitle: 'Perkecil' }).addTo(lmap);
+        // Kiri bawah: keterangan penanda membuka ke atas, jadi tombol tutupnya tidak tertutup.
+        L.control.zoom({ position: 'bottomleft', zoomInTitle: 'Perbesar', zoomOutTitle: 'Perkecil' }).addTo(lmap);
         lmap.setView([pusat[1], pusat[0]], Math.round(zoom + SELISIH_ZOOM), { animate: false });
         ['move', 'moveend'].forEach(function (nama) {
           lmap.on(nama, function () { peta._kirim(nama); });

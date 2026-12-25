@@ -3,13 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#1b6fd1">
+  <meta name="theme-color" content="#0B5E7A">
   <meta name="description" content="Peta fasilitas umum di Kelurahan Kebondalem, Kecamatan Kendal, Kabupaten Kendal, Jawa Tengah. Data OpenStreetMap, gratis dan terbuka.">
   <title>Peta Fasilitas Umum Kebondalem, Kendal</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icons/icon-180.png">
   <link rel="icon" type="image/png" href="icons/icon-192.png">
   <link rel="stylesheet" href="vendor/maplibre/maplibre-gl.css">
+  <link rel="preload" href="fonts/plus-jakarta-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -19,7 +20,6 @@
       <div class="brand">
         <h1>Peta Fasilitas Umum Kebondalem</h1>
         <p class="brand-area">Kec. Kendal, Kab. Kendal, Jawa Tengah</p>
-        <p id="subtitle">Fasilitas umum Kebondalem dan sekitarnya</p>
       </div>
       <button id="btnMore" type="button" aria-haspopup="dialog" aria-controls="moreSheet">Lainnya</button>
     </header>
@@ -27,12 +27,10 @@
     <div class="header-status">
       <p class="hint status-note" id="locNote" role="status" aria-live="polite" hidden></p>
       <p id="actionLive" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></p>
-      <p class="hint" id="offlineNote" hidden>Anda sedang offline: daftar &amp; data tetap tersedia dari cache; peta, tile, dan rute butuh internet.</p>
+      <p class="hint" id="offlineNote" hidden>Anda offline. Daftar tetap bisa dipakai; peta dan rute butuh internet.</p>
     </div>
 
-    <p class="hint" id="coverage">Cakupan bersifat perkiraan, bukan batas administratif. Lihat rinciannya di tombol <b>Info</b>.</p>
-
-    <div class="card map-card" style="padding:8px;">
+    <div class="card map-card">
       <div class="map-toolbar" role="toolbar" aria-label="Kontrol peta">
         <button type="button" id="btnLayers" class="map-tool" aria-haspopup="dialog" aria-controls="layerSheet">Lapisan</button>
         <button type="button" id="btnSiaga" class="map-tool" aria-haspopup="dialog" aria-controls="siagaSheet">Siaga</button>
@@ -54,8 +52,12 @@
     </div>
 
     <div class="card" id="daftar" tabindex="-1">
+      <button type="button" id="panelGrip" class="panel-grip" aria-expanded="false" aria-controls="daftar">
+        <span class="grip-bar" aria-hidden="true"></span>
+        <span id="panelGripText">Lihat daftar</span>
+      </button>
       <h2 class="sr-only">Daftar fasilitas</h2>
-      <div class="topbar" style="margin-top:0;">
+      <div class="topbar">
         <input id="search" type="search" placeholder="Cari nama, alamat, atau jenis" aria-label="Cari fasilitas berdasarkan nama, alamat, atau jenis">
         <select id="sort" aria-label="Urutkan daftar">
           <option value="jarak">Terdekat dari pusat Kebondalem</option>
@@ -68,9 +70,8 @@
       <button type="button" id="dataRetry" class="reset-filter" hidden>Coba lagi</button>
       <button type="button" id="resetFilter" class="reset-filter" hidden>Hapus pencarian dan filter</button>
       <div class="list" id="list"></div>
+      <footer id="footer"></footer>
     </div>
-
-    <footer id="footer"></footer>
   </div>
 
   <!-- Dialog kontribusi warga (API laporan warga; fallback GitHub Issue / email / Google Form) -->
@@ -183,14 +184,14 @@
       <h2 id="infoTitle">Info peta</h2>
       <button type="button" id="infoClose" class="sheet-close">Tutup</button>
     </div>
-    <p class="hint" id="coverageDetail">Titik pusat: -6.932664, 110.205601. Data OpenStreetMap dicari dalam radius 3 km dari pusat. Lingkaran putus-putus beradius 1 km hanya perkiraan. Keduanya bukan batas administratif Kelurahan Kebondalem, sehingga sebagian fasilitas berada di kelurahan atau kecamatan lain.</p>
+    <p class="hint" id="coverageDetail"><b>Cakupan bersifat perkiraan, bukan batas administratif.</b> Titik pusat: -6.932664, 110.205601. Data OpenStreetMap dicari dalam radius 3 km dari pusat. Lingkaran putus-putus beradius 1 km hanya perkiraan. Keduanya bukan batas administratif Kelurahan Kebondalem, sehingga sebagian fasilitas berada di kelurahan atau kecamatan lain.</p>
     <p class="hint" id="mapHint">Mode 2D aktif. Buka menu "Lainnya" lalu pilih "Tampilan 3D" untuk melihat bangunan timbul dan memiringkan peta. Butuh koneksi internet dan browser dengan WebGL.</p>
     <p class="hint">Atur peta dasar serta lapisan sungai, jalan utama, batas perkiraan, dan terrain lewat tombol <b>Lapisan</b> di atas peta. Atribusi data © OpenStreetMap contributors selalu tampil di pojok peta.</p>
     <p class="hint">Tekan <b>Terdekat</b> di bilah bawah untuk mengambil lokasi Anda dan mengurutkan fasilitas terdekat. Tekan <b>Rute</b> pada kartu fasilitas untuk menghitung jarak dan perkiraan waktu tempuh kendaraan (butuh internet). Jika lokasi gagal diambil, pastikan situs dibuka lewat HTTPS, izin Lokasi browser diizinkan, dan GPS/Lokasi HP aktif; pertamakali GPS presisi tinggi bisa gagal lalu otomatis dicoba lewat lokasi jaringan.</p>
     <p class="hint">Nomor darurat nasional 112/110/113/119 ada di tombol <b>Darurat</b>. Saat menelepon, sebutkan lokasi Anda dengan jelas.</p>
     <p class="hint">Tombol <b>Siaga</b> menjelaskan lapisan risiko dasar statis (titik pantau genangan, simpang lampu merah, fasilitas darurat dari OpenStreetMap) dan profil risiko Kabupaten Kendal dari InaRISK BNPB. Data tersebut perkiraan/indikatif, bukan kondisi terkini dan bukan pengganti layanan darurat.</p>
     <p class="hint">Tombol <b>Wilayah</b> membuka peta administrasi Kecamatan Kendal: 20 desa/kelurahan dengan warna sesuai gambar peta sumber. Batas dan luas hasil digitalisasi bersifat perkiraan, bukan batas administrasi resmi. Aktifkan lapisan lewat tombol <b>Lapisan</b> → "Batas desa/kelurahan Kec. Kendal".</p>
-    <p class="hint"><b>Laporan warga</b> (menu Lainnya → Usul / Laporkan) dikirim ke backend gratis Cloudflare Workers + D1 agar tampil near-realtime di peta dengan status awal "belum diverifikasi", lalu kedaluwarsa otomatis. Pemuatan otomatis tiap 25 detik hanya berjalan saat tab situs terlihat. Laporan warga belum tentu benar, bukan peringatan resmi, dan bukan pengganti layanan darurat 112/110/113/119; jangan mendekati lokasi bahaya.</p>
+    <p class="hint"><b>Laporan warga</b> (tombol <b>Laporkan</b> di bilah bawah) dikirim ke backend gratis Cloudflare Workers + D1 agar tampil near-realtime di peta dengan status awal "belum diverifikasi", lalu kedaluwarsa otomatis. Pemuatan otomatis tiap 25 detik hanya berjalan saat tab situs terlihat. Laporan warga belum tentu benar, bukan peringatan resmi, dan bukan pengganti layanan darurat 112/110/113/119; jangan mendekati lokasi bahaya.</p>
   </dialog>
 
   <!-- Bottom sheet Kebondalem Siaga: profil risiko statis & legenda -->
@@ -233,6 +234,7 @@
   <!-- Bilah bawah: aksi cepat -->
   <div id="fieldBar" class="field-bar" role="navigation" aria-label="Aksi cepat">
     <button type="button" id="fieldNear" class="primary">Terdekat</button>
+    <button type="button" id="fieldReport" aria-haspopup="dialog" aria-controls="contribDialog">Laporkan</button>
     <button type="button" id="btnEmergency" class="emergency" aria-haspopup="dialog" aria-controls="emergencySheet">Darurat</button>
   </div>
 

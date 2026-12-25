@@ -80,7 +80,7 @@
     document.body.classList.add('peta-2d');
     GL = window.PETA2D;
     map = new GL.Map({ container: 'map', style: STYLES.jalan, center: CENTER_LNGLAT, zoom: 15 });
-    tampilkanPesanPeta('Perangkat ini tidak bisa menampilkan peta 3D. Peta 2D dipakai sebagai gantinya.', muatUlangHalaman);
+    tampilkanPesanPeta('Peta 3D tidak didukung perangkat ini. Peta 2D dipakai.', muatUlangHalaman);
     map.on('gagal', function () {
       modePeta = 'tanpa';
       document.body.classList.add('tanpa-peta');
@@ -244,7 +244,6 @@
     }
     if (spec.pattern === 'skeleton' && list) list.classList.add('list-loading');
     if (options && options.status) actionStatus(spec.label);
-    if (options && options.pulse) $('fieldNear').classList.add('is-pulsing');
 
     var timeoutPromise = new Promise(function (_, reject) {
       timer = setTimeout(function () {
@@ -274,7 +273,6 @@
         overlay.setAttribute('aria-hidden', 'true');
       }
       if (list) list.classList.remove('list-loading');
-      if (options && options.pulse) $('fieldNear').classList.remove('is-pulsing');
       if (options && options.status) actionStatus('');
       if (activeActions[key] && activeActions[key].promise === promise) delete activeActions[key];
       return value;
@@ -398,9 +396,9 @@
   // format-jam:selesai
 
   var STATUS = {
-    terverifikasi: '✓ Terverifikasi',
-    'perlu-diperiksa': '! Perlu diperiksa',
-    belum: '? Belum terverifikasi',
+    terverifikasi: 'Terverifikasi',
+    'perlu-diperiksa': 'Perlu diperiksa',
+    belum: 'Belum terverifikasi',
   };
 
   // Data lama tanpa catatan = belum. "Terverifikasi" wajib punya sumber dan tanggal.
@@ -602,7 +600,7 @@
         source: 'rute',
         layout: { 'line-cap': 'round', 'line-join': 'round' },
         paint: {
-          'line-color': '#1b6fd1',
+          'line-color': '#0B5E7A',
           'line-width': ['interpolate', ['linear'], ['zoom'], 10, 2, 16, 6],
           'line-opacity': 0.9,
         },
@@ -667,7 +665,7 @@
           id: 'batas-fill',
           type: 'fill',
           source: 'batas-perkiraan',
-          paint: { 'fill-color': '#1b6fd1', 'fill-opacity': 0.07 },
+          paint: { 'fill-color': '#0B5E7A', 'fill-opacity': 0.07 },
         });
       }
       if (!map.getLayer('batas-line')) {
@@ -676,7 +674,7 @@
           type: 'line',
           source: 'batas-perkiraan',
           paint: {
-            'line-color': '#1b6fd1',
+            'line-color': '#0B5E7A',
             'line-width': 2,
             'line-dasharray': [3, 2],
             'line-opacity': 0.85,
@@ -763,7 +761,7 @@
 
   function pesanPetaDasar() {
     tampilkanPesanPeta(
-      'Peta dasar belum bisa dimuat. Periksa koneksi internet. Daftar fasilitas tetap bisa dipakai.',
+      'Peta dasar belum bisa dimuat. Periksa koneksi internet.',
       muatUlangGaya
     );
   }
@@ -792,6 +790,20 @@
       tampilkanPesanPeta('');
     }
     ensureOverlays();
+  });
+  // WebGL bisa terputus saat memori HP penuh. MapLibre mencoba memulihkan sendiri;
+  // bila tidak pulih, tawarkan muat ulang.
+  var timerKonteks = null;
+  map.on('webglcontextlost', function () {
+    styleReady = false;
+    clearTimeout(timerKonteks);
+    timerKonteks = setTimeout(function () {
+      tampilkanPesanPeta('Peta berhenti bekerja di perangkat ini.', muatUlangHalaman);
+    }, 5000);
+  });
+  map.on('webglcontextrestored', function () {
+    clearTimeout(timerKonteks);
+    if ($('mapNoticeText').textContent.indexOf('Peta berhenti') === 0) tampilkanPesanPeta('');
   });
   map.on('ubin-gagal', pesanPetaDasar);
   map.on('ubin-siap', function () {
@@ -849,7 +861,6 @@
   function showRouteBox(text) {
     if (!window.PKMotion) return fillRouteBox(text);
     PKMotion.morph($('routeBox'), function () { fillRouteBox(text); });
-    PKMotion.roll($('routeBox').querySelector('span'), 'route');
   }
 
   function fillRouteBox(text) {
@@ -879,7 +890,6 @@
       map.getSource('rute').setData({ type: 'FeatureCollection', features: [] });
     }
     var box = $('routeBox');
-    if (window.PKMotion) PKMotion.leave(box);
     box.textContent = '';
     box.hidden = true;
   }
@@ -962,12 +972,34 @@
           pitch: state.is3D ? 45 : 0,
           bearing: state.is3D ? -20 : 0,
         });
-        $('map').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        gulirKePeta();
       }).catch(function (err) {
         throw err;
       });
     });
   }
+
+  // ---------- Panel daftar (HP): bergeser di atas peta yang menempel ----------
+
+  function gulirKePeta() {
+    window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' });
+  }
+
+  function panelTerbuka() {
+    return $('daftar').getBoundingClientRect().top < window.innerHeight * 0.35;
+  }
+
+  function perbaruiPegangan() {
+    var buka = panelTerbuka();
+    $('panelGrip').setAttribute('aria-expanded', String(buka));
+    $('panelGripText').textContent = buka ? 'Kembali ke peta' : 'Lihat daftar';
+  }
+
+  $('panelGrip').addEventListener('click', function () {
+    if (panelTerbuka()) gulirKePeta();
+    else $('daftar').scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' });
+  });
+  window.addEventListener('scroll', perbaruiPegangan, { passive: true });
 
   // ---------- Penanda & daftar fasilitas ----------
 
@@ -1050,7 +1082,9 @@
 
   function renderChips() {
     var box = $('chips');
-    var before = window.PKMotion && PKMotion.chipsBefore();
+    // Chip dibuat ulang: pertahankan fokus keyboard dan posisi geser.
+    var fokus = Array.prototype.indexOf.call(box.children, document.activeElement);
+    var geser = box.scrollLeft;
     box.textContent = '';
 
     var allActive = state.data.kategori.every(function (k) {
@@ -1094,11 +1128,11 @@
       });
       box.appendChild(chip);
     });
-    if (before) PKMotion.chipsAfter(before);
+    box.scrollLeft = geser;
+    if (fokus > -1 && box.children[fokus]) box.children[fokus].focus({ preventScroll: true });
   }
 
   function focusItem(item) {
-    if (window.PKMotion) PKMotion.toMap(document.activeElement);
     var marker = state.markers.get(item.id);
     if (marker && !marker._labOnMap) {
       marker.addTo(map);
@@ -1116,12 +1150,11 @@
       var popup = marker.getPopup();
       if (popup && !popup.isOpen()) marker.togglePopup();
     }
-    $('map').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    gulirKePeta();
   }
 
   function renderList(items) {
     var list = $('list');
-    var before = window.PKMotion && PKMotion.listBefore();
     list.textContent = '';
     if (!items.length) {
       var empty = document.createElement('p');
@@ -1132,7 +1165,6 @@
         : 'Tidak ada fasilitas yang cocok. Ubah kata kunci atau hapus filter.';
       empty.style.gridColumn = '1 / -1';
       list.appendChild(empty);
-      if (before) PKMotion.listAfter(before);
       return;
     }
 
@@ -1147,8 +1179,11 @@
 
       var badge = document.createElement('span');
       badge.className = 'badge';
-      badge.style.background = cat ? cat.warna : '#666666';
-      badge.textContent = cat ? cat.label : item.kategori;
+      var titik = document.createElement('span');
+      titik.className = 'dot';
+      titik.style.background = cat ? cat.warna : '#666666';
+      badge.appendChild(titik);
+      badge.appendChild(document.createTextNode(cat ? cat.label : item.kategori));
       head.appendChild(badge);
 
       var dist = document.createElement('span');
@@ -1235,7 +1270,6 @@
       card.appendChild(actions);
       list.appendChild(card);
     });
-    if (before) PKMotion.listAfter(before);
   }
 
   function render() {
@@ -1249,7 +1283,6 @@
     var mode = state.userPos ? 'jarak garis lurus dari lokasi Anda' : 'jarak garis lurus dari pusat Kebondalem';
     var q = state.q.trim() ? ' · pencarian "' + state.q.trim() + '"' : '';
     $('info').textContent = items.length + ' dari ' + state.data.items.length + ' fasilitas ditampilkan · ' + mode + q;
-    if (window.PKMotion) PKMotion.roll($('info'), 'info');
   }
 
   function updateFooter() {
@@ -1315,7 +1348,6 @@
     return runAction('locate', {
       button: $('fieldNear'),
       status: true,
-      pulse: true,
       onError: function (err) { setLocStatus(err.message || 'Lokasi gagal diambil.'); }
     }, function () {
       var host = (window.location && window.location.hostname) || '';
@@ -2774,6 +2806,7 @@
           stopAllCameraPlayers();
           $('cameraList').textContent = '';
           $('cameraDialog').close();
+          gulirKePeta();
           map.flyTo({
             center: [item.lon, item.lat],
             zoom: 17,
@@ -2945,6 +2978,7 @@
       applyRiskVisibility();
     }
     closeSheet($('siagaSheet'));
+    gulirKePeta();
     if (typeof map.flyTo === 'function') {
       map.flyTo({
         center: [t.lon, t.lat],
@@ -3315,7 +3349,6 @@
     var terverifikasi = item.status === 'terverifikasi';
     var el = document.createElement('div');
     el.className = 'marker-laporan ' + (terverifikasi ? 'marker-laporan-terverifikasi' : 'marker-laporan-baru');
-    el.textContent = terverifikasi ? '✓' : '!';
     el.title =
       'Laporan warga (' + (terverifikasi ? 'terverifikasi admin' : 'belum diverifikasi') + '): ' + item.judul;
     el.setAttribute('role', 'button');
@@ -3507,6 +3540,7 @@
       applyLaporanVisibility();
     }
     closeSheet($('siagaSheet'));
+    gulirKePeta();
     var d = entry.data;
     if (typeof map.flyTo === 'function') {
       map.flyTo({
@@ -3537,7 +3571,7 @@
         risikoEl(
           'p',
           'siaga-note',
-          'Laporan warga near-realtime belum diaktifkan: isi laporanApiUrl di config.js. Sementara itu gunakan menu Lainnya → Usul / Laporkan untuk mengirim lewat jalur yang tersedia.'
+          'Laporan warga near-realtime belum diaktifkan: isi laporanApiUrl di config.js. Sementara itu gunakan tombol Laporkan untuk mengirim lewat jalur yang tersedia.'
         )
       );
       root.appendChild(sec);
@@ -3571,7 +3605,7 @@
           risikoEl(
             'span',
             'laporan-dot ' + (item.status === 'terverifikasi' ? 'laporan-dot-ok' : 'laporan-dot-baru'),
-            item.status === 'terverifikasi' ? '✓' : '!'
+            ''
           )
         );
         var body = risikoEl('div', 'siaga-item-body');
@@ -3884,6 +3918,7 @@
       applyOverlayVisibility();
     }
     closeSheet($('wilayahSheet'));
+    gulirKePeta();
     var sw = hitungBoundsGeometri(entry.geometry);
     if (sw && typeof map.fitBounds === 'function') {
       var bounds = new GL.LngLatBounds(sw[0], sw[1]);
@@ -4214,6 +4249,9 @@
     $('sort').value = 'jarak';
     state.sort = 'jarak';
     locate();
+  });
+  $('fieldReport').addEventListener('click', function () {
+    openingContrib();
   });
   $('btnEmergency').addEventListener('click', function () {
     openSheet($('emergencySheet'));

@@ -26,7 +26,7 @@ const FILES = [
   '_headers',
   '.nojekyll',
 ];
-const DIRS = ['data', 'icons', 'vendor/maplibre', 'vendor/leaflet', 'vendor/hls'];
+const DIRS = ['data', 'fonts', 'icons', 'vendor/maplibre', 'vendor/leaflet', 'vendor/hls'];
 
 function countFiles(dir) {
   return fs.readdirSync(dir, { withFileTypes: true }).reduce((n, entry) => {

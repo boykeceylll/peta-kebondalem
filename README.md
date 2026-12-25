@@ -40,9 +40,9 @@ Workers Free + D1 Free** untuk menyimpan laporan warga sementara (Fase 2).
 5. **PWA/offline**: bisa di-install ke Home Screen (manifest + ikon), service
    worker menyimpan halaman & data JSON/GeoJSON di cache. Saat offline, daftar
    fasilitas tetap muncul; peta/tile/rute tetap butuh internet.
-6. **Bilah bawah & mode lapangan**: bilah bawah hanya berisi **Terdekat**
-   (ambil lokasi + urutkan terdekat) dan **Darurat** (membuka bottom sheet
-   112/110/113/119). Tombol darurat & lokasi ganda di bagian atas dihapus.
+6. **Bilah bawah & mode lapangan**: bilah bawah berisi **Terdekat**, **Laporkan**
+   (membuka form laporan), dan **Darurat**. **Terdekat**: ambil lokasi + urutkan terdekat. **Darurat**: membuka bottom sheet
+   112/110/113/119. Tombol darurat & lokasi ganda di bagian atas dihapus.
    Mode lapangan memperbesar font/tombol dan bilah bawah.
    Empat tombol sekunder di atas (Tampilan 3D, Mode lapangan, Usul / Laporkan,
    Kamera publik) kini digabung dalam satu menu **Lainnya** (bottom sheet).
@@ -53,7 +53,7 @@ Workers Free + D1 Free** untuk menyimpan laporan warga sementara (Fase 2).
    Jam buka format OpenStreetMap diterjemahkan saat tampil (mis.
    `Mo-Fr 08:00-17:00` → `Sen–Jum, 08.00–17.00`, `24/7` → `Buka 24 jam`).
    Kartu fasilitas dibuat ringkas: kategori & jarak satu baris, teks kecil,
-   tombol **Rute** jadi tombol utama (biru), disusul "Lihat peta" & tautan OSM.
+   tombol **Rute** jadi tombol utama, disusul "Lihat peta" & tautan OSM.
    Pada layar ≤420px: menu atas satu kolom penuh, pencarian & urutan satu baris penuh,
    daftar satu kolom.
 8. **Terrain bukit 3D**: checkbox "Terrain bukit (3D)" menambahkan DEM gratis
@@ -117,6 +117,16 @@ Workers Free + D1 Free** untuk menyimpan laporan warga sementara (Fase 2).
       layanan darurat**; hubungi 112/110/113/119 dan jangan mendekati lokasi
       bahaya. Tanpa `laporanApiUrl` di `config.js`, fitur backend tidak aktif dan
       formulir memakai alur lama.
+
+## Tampilan
+
+- Warna, huruf, dan ukuran ada di variabel CSS `:root` (`style.css`).
+- Huruf **Plus Jakarta Sans** disimpan lokal di `fonts/` (SIL OFL 1.1, lihat
+  `fonts/LICENSE`) dengan cadangan `system-ui`.
+- Latar halaman `icons/pola-latar.svg` dibuat dari data jalan utama dan sungai:
+  `node skrip/buat-pola.mjs`. Kepekatannya 5%, diatur di `body::before`.
+- HP: peta 55% tinggi layar menempel di atas, daftar bergeser di atasnya.
+  Mulai 1024 px: daftar 380 px di kiri, peta mengisi sisanya.
 
 ## Menjalankan lokal
 
@@ -430,7 +440,7 @@ alur salin/GitHub/Google Form/email.
 - `manifest.webmanifest` + `icons/icon-{180,192,512}.png` (dibuat dengan
   `python skrip/buat-ikon.py`).
 - `sw.js` menyimpan app shell & semua data ke cache `peta-kebondalem-v<N>`
-  (saat ini `peta-kebondalem-v28`). Saat aktivasi, cache versi lama milik situs
+  (saat ini `peta-kebondalem-v29`). Saat aktivasi, cache versi lama milik situs
   ini dihapus, lalu `skipWaiting()` dan `clients.claim()` membuat versi baru
   langsung menggantikan yang lama.
 - **Navigasi halaman** (request `mode: navigate`) dilayani **network-first**:
@@ -449,7 +459,7 @@ alur salin/GitHub/Google Form/email.
   worker (baik lintas-origin ke Worker maupun `/api/laporan` same-origin bila
   dipasang reverse proxy); permintaan API selalu langsung ke jaringan.
 - **Setiap kali mengubah file situs**, naikkan `CACHE_VERSION` di `sw.js`
-  (mis. jadi `peta-kebondalem-v29`) agar cache lama diganti. Perubahan file
+  (mis. jadi `peta-kebondalem-v30`) agar cache lama diganti. Perubahan file
   di `backend/` (Worker) tidak membutuhkan kenaikan versi cache frontend.
 - Tile peta, style OpenFreeMap, OSRM, dan API laporan tidak di-cache (butuh
   internet).
@@ -589,7 +599,8 @@ peta-kebondalem/
 │   ├── .dev.vars.example
 │   ├── src/index.js (Cloudflare Worker API /api/laporan)
 │   └── uji/uji-worker.mjs (uji backend via node:sqlite)
-├── icons/ (icon-180/192/512.png)
+├── fonts/ (Plus Jakarta Sans + LICENSE)
+├── icons/ (icon-180/192/512.png, pola-latar.svg)
 ├── vendor/maplibre/
 ├── vendor/hls/ (pemutar HLS lokal, hls.light.min.js + LICENSE)
 ├── vendor/leaflet/ (peta cadangan 2D)
@@ -601,6 +612,7 @@ peta-kebondalem/
 │   ├── digitasi-administrasi.py (butuh Pillow)
 │   ├── batas-administrasi-kecamatan-kendal.jpg (gambar sumber, 950×644)
 │   ├── buat-ikon.py
+│   ├── buat-pola.mjs (pola latar)
 │   ├── siapkan-deploy.mjs
 │   └── buat-paket.py
 └── README.md
