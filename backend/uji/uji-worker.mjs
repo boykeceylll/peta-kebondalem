@@ -157,7 +157,12 @@ try {
     ['akurasi teks', { location_method: 'gps', accuracy_m: '10' }],
     ['deskripsi >600', { deskripsi: 'x'.repeat(601) }],
     ['id_data aneh', { id_data: '<script>' }],
-    ['wilayah >40', { wilayah: 'x'.repeat(41) }],
+    ['kategori kejadian asing', { jenis: 'kejadian', kategori: 'gempa' }],
+    ['kejadian tanpa kategori', { jenis: 'kejadian', kategori: '' }],
+    ['kejadian memakai label, bukan id', { jenis: 'kejadian', kategori: 'Kebakaran' }],
+    ['kejadian lainnya tanpa keterangan', { jenis: 'kejadian', kategori: 'lainnya', deskripsi: ' ' }],
+    ['kejadian dengan cara fasilitas', { jenis: 'kejadian', kategori: 'banjir', location_method: 'fasilitas' }],
+    ['kejadian tanpa lokasi', { jenis: 'kejadian', kategori: 'banjir', lat: null, lon: null }],
   ]) {
     res = await panggil(env, '/api/laporan', {
       method: 'POST',
@@ -399,6 +404,40 @@ try {
     cek(true, 'cara lokasi: ' + nama);
   }
 
+  // 9a) Kejadian: masa tampil per kategori, judul, dan kelurahan ditentukan server
+  const JAM = { banjir: 12, kebakaran: 6, macet: 2, kecelakaan: 4, 'jalan-rusak': 168, 'pohon-tumbang': 12, 'listrik-padam': 6, 'lampu-jalan-mati': 168, sampah: 72, lainnya: 24 };
+  for (const [i, [kategori, jam]] of Object.entries(JAM).entries()) {
+    res = await panggil(env, '/api/laporan', {
+      method: 'POST',
+      headers: { Origin: ORIGIN, 'CF-Connecting-IP': '203.0.113.' + (100 + i) },
+      body: { jenis: 'kejadian', kategori, deskripsi: kategori === 'lainnya' ? 'Tiang miring' : '', judul: 'palsu', perubahan: 'palsu',
+        id_data: 'palsu', wilayah: 'Kebondalem', expires_at: '2099-01-01T00:00:00Z', lat: -6.8965, lon: 110.2092, location_method: 'peta' },
+    });
+    assert.equal(res.status, 201, kategori);
+    const it = (await res.json()).item;
+    assert.equal((Date.parse(it.expires_at) - Date.parse(it.created_at)) / 3600000, jam, 'masa tampil ' + kategori);
+    assert.equal(it.jenis, 'kejadian');
+    assert.equal(it.kategori, kategori);
+    assert.equal(it.status, 'baru');
+    assert.notEqual(it.judul, 'palsu');
+    assert.equal(it.perubahan, '');
+    assert.equal(it.wilayah, 'Balok', 'kelurahan dari poligon, bukan dari klien');
+    cek(true, 'kejadian ' + kategori + ' tampil ' + jam + ' jam');
+  }
+  for (const [i, [nama, lat, lon, harap]] of [
+    ['pusat Kebondalem', -6.932664, 110.2056008, 'Kebondalem'],
+    ['Bandengan', -6.8986, 110.21534, 'Bandengan'],
+    ['Patebon (tetangga)', -6.925, 110.1805, 'di luar Kecamatan Kendal'],
+  ].entries()) {
+    res = await panggil(env, '/api/laporan', {
+      method: 'POST',
+      headers: { Origin: ORIGIN, 'CF-Connecting-IP': '203.0.113.' + (120 + i) },
+      body: { jenis: 'kejadian', kategori: 'macet', lat, lon, location_method: 'peta' },
+    });
+    assert.equal((await res.json()).item.wilayah, harap, nama);
+    cek(true, 'kelurahan: ' + nama);
+  }
+
   // Batas kirim juga berlaku untuk laporan tanpa koordinat.
   const ipPatokan = { Origin: ORIGIN, 'CF-Connecting-IP': '203.0.113.70' };
   const status = [];
@@ -442,6 +481,9 @@ try {
   assert.equal(bentuk(lamaDb), bentuk(db.db));
   assert.throws(() => lamaDb.exec("UPDATE laporan SET lat = NULL, lon = NULL WHERE id = 'lama-1'"), /CHECK/);
   cek(true, 'skema hasil migrasi sama dengan schema.sql');
+  lamaDb.exec("UPDATE laporan SET jenis = 'kejadian' WHERE id = 'lama-2'");
+  assert.throws(() => lamaDb.exec("UPDATE laporan SET jenis = 'asing' WHERE id = 'lama-2'"), /CHECK/);
+  cek(true, 'hasil migrasi menerima jenis kejadian');
   // Worker lama (INSERT tanpa kolom baru) tetap bisa menulis setelah migrasi.
   isi.run('lama-sesudah', 'usul', 'Dari Worker lama', '', '', -6.93, 110.2, 'baru', 'x', 'x', 'x', 'h');
   cek(true, 'Worker lama tetap bisa menyimpan setelah migrasi');

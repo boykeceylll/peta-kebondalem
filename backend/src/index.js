@@ -1,28 +1,47 @@
 /**
- * Backend laporan warga "Kebondalem Siaga" (Fase 2).
+ * Backend laporan warga Kecamatan Kendal.
  * Cloudflare Workers Free + D1 Free — tanpa dependensi npm.
  *
  * Endpoint:
  *   GET   /api/laporan        daftar laporan aktif (baru/terverifikasi, belum kedaluwarsa)
- *   POST  /api/laporan        kirim laporan warga baru (status awal: baru)
+ *   POST  /api/laporan        kirim laporan kejadian atau koreksi data (status awal: baru)
  *   PATCH /api/laporan/:id    moderasi admin (Bearer ADMIN_TOKEN)
  *
  * Prinsip keamanan:
  * - Validasi ketat input & batas koordinat Kecamatan Kendal. Lokasi wajib berupa
  *   koordinat, patokan (location_text), atau keduanya.
+ * - Judul kejadian, masa tampil, dan nama kelurahan ditentukan server, bukan klien.
  * - CORS hanya origin yang terdaftar di ALLOWED_ORIGINS (tanpa wildcard).
  * - IP tidak pernah disimpan/dikembalikan; hanya hash SHA-256 bergaram untuk rate limit.
  * - Kontak/IP_hash tidak pernah ikut respons publik maupun admin.
  * - Secret hanya dari Worker Secret/Variable (jangan ditaruh di kode/config publik).
  */
 
+import { cariKelurahan } from './wilayah.js';
+
+// Kotak kasar di sekitar kecamatan. Titik di dalam kotak tetapi di luar semua
+// poligon kelurahan diterima dan ditandai LUAR_KECAMATAN.
 const BOUNDS_KENDAL = {
   minLat: -6.961,
   maxLat: -6.878,
   minLon: 110.18,
   maxLon: 110.243,
 };
-const JENIS_SAH = new Set(['usul', 'koreksi']);
+const LUAR_KECAMATAN = 'di luar Kecamatan Kendal';
+// Kategori kejadian dan masa tampilnya (jam).
+const KEJADIAN = new Map([
+  ['banjir', { label: 'Banjir atau rob', jam: 12 }],
+  ['kebakaran', { label: 'Kebakaran', jam: 6 }],
+  ['macet', { label: 'Jalan macet', jam: 2 }],
+  ['kecelakaan', { label: 'Kecelakaan', jam: 4 }],
+  ['jalan-rusak', { label: 'Jalan rusak', jam: 7 * 24 }],
+  ['pohon-tumbang', { label: 'Pohon tumbang', jam: 12 }],
+  ['listrik-padam', { label: 'Listrik padam', jam: 6 }],
+  ['lampu-jalan-mati', { label: 'Lampu jalan mati', jam: 7 * 24 }],
+  ['sampah', { label: 'Sampah menumpuk', jam: 3 * 24 }],
+  ['lainnya', { label: 'Kejadian lain', jam: 24 }],
+]);
+const JENIS_SAH = new Set(['kejadian', 'usul', 'koreksi']);
 const METODE_SAH = new Set(['gps', 'peta', 'fasilitas', 'patokan']);
 const MAKS_PATOKAN = 160;
 const MAKS_AKURASI_M = 100000;
@@ -163,7 +182,7 @@ function periksaLokasi(body) {
     return { error: 'Koordinat tidak valid.' };
   }
   if (lat < BOUNDS_KENDAL.minLat || lat > BOUNDS_KENDAL.maxLat || lon < BOUNDS_KENDAL.minLon || lon > BOUNDS_KENDAL.maxLon) {
-    return { error: 'Titik di luar cakupan Kecamatan Kendal.' };
+    return { error: 'Titik terlalu jauh dari Kecamatan Kendal.' };
   }
 
   // Klien lama tidak mengirim cara pilih; titiknya selalu berasal dari peta.
@@ -216,25 +235,33 @@ async function kirimLaporan(request, env, cors) {
     return jawab({ ok: false, error: 'Jenis laporan tidak dikenal.' }, 400, cors);
   }
 
-  const judul = teksBersih(body.judul, 120, { min: 3 });
-  if (!judul) {
-    return jawab({ ok: false, error: 'Nama tempat wajib diisi (3–120 karakter).' }, 400, cors);
-  }
   const kategori = teksBersih(body.kategori == null ? '' : body.kategori, 60);
   if (kategori === null) {
     return jawab({ ok: false, error: 'Kategori maksimal 60 karakter.' }, 400, cors);
+  }
+  const kejadian = jenis === 'kejadian' ? KEJADIAN.get(kategori) : null;
+  if (jenis === 'kejadian' && !kejadian) {
+    return jawab({ ok: false, error: 'Kategori kejadian tidak dikenal.' }, 400, cors);
+  }
+  const judul = kejadian ? kejadian.label : teksBersih(body.judul, 120, { min: 3 });
+  if (!judul) {
+    return jawab({ ok: false, error: 'Nama tempat wajib diisi (3–120 karakter).' }, 400, cors);
   }
   const deskripsi = teksBersih(body.deskripsi == null ? '' : body.deskripsi, 600, { multiline: true });
   if (deskripsi === null) {
     return jawab({ ok: false, error: 'Keterangan maksimal 600 karakter.' }, 400, cors);
   }
-  const perubahan = teksBersih(body.perubahan == null ? '' : body.perubahan, 80);
+  if (kategori === 'lainnya' && kejadian && deskripsi.length < 5) {
+    return jawab({ ok: false, error: 'Tulis keterangan kejadiannya (minimal 5 huruf).' }, 400, cors);
+  }
+  // Kolom khusus koreksi data tidak dipakai di laporan kejadian.
+  const perubahan = teksBersih(kejadian || body.perubahan == null ? '' : body.perubahan, 80);
   if (perubahan === null) {
     return jawab({ ok: false, error: 'Jenis perubahan maksimal 80 karakter.' }, 400, cors);
   }
 
   let idData = '';
-  if (body.id_data != null && body.id_data !== '') {
+  if (!kejadian && body.id_data != null && body.id_data !== '') {
     if (typeof body.id_data !== 'string' || !/^[A-Za-z0-9_.:/-]{1,80}$/.test(body.id_data)) {
       return jawab({ ok: false, error: 'ID data tidak valid.' }, 400, cors);
     }
@@ -244,12 +271,11 @@ async function kirimLaporan(request, env, cors) {
   const lokasi = periksaLokasi(body);
   if (lokasi.error) return jawab({ ok: false, error: lokasi.error }, 400, cors);
   const { lat, lon, patokan, metode, akurasi } = lokasi;
-
-  const wilayahInput = teksBersih(body.wilayah == null ? '' : body.wilayah, 40);
-  if (wilayahInput === null) {
-    return jawab({ ok: false, error: 'Nama wilayah maksimal 40 karakter.' }, 400, cors);
+  if (kejadian && metode === 'fasilitas') {
+    return jawab({ ok: false, error: 'Cara pilih lokasi tidak dikenal.' }, 400, cors);
   }
-  const wilayah = wilayahInput || (lat === null ? '' : 'Kecamatan Kendal');
+  // Kosong bila hanya patokan; nama dari klien diabaikan.
+  const wilayah = lat === null ? '' : cariKelurahan(lat, lon) || LUAR_KECAMATAN;
 
   const ip = (request.headers.get('CF-Connecting-IP') || '0.0.0.0').trim() || '0.0.0.0';
 
@@ -310,7 +336,7 @@ async function kirimLaporan(request, env, cors) {
     );
   }
 
-  const ttlJam = intVar(env.LAPORAN_TTL_JAM, TTL_JAM_BAWAAN, 1, 168);
+  const ttlJam = kejadian ? kejadian.jam : intVar(env.LAPORAN_TTL_JAM, TTL_JAM_BAWAAN, 1, 168);
   const id = crypto.randomUUID();
   const created = new Date(nowMs).toISOString();
   const expires = new Date(nowMs + ttlJam * 3600000).toISOString();

@@ -1,15 +1,20 @@
 {
   "meta": {
-    "judul": "Peta Fasilitas Umum Kebondalem, Kendal",
-    "wilayah": "Kelurahan Kebondalem, Kecamatan Kendal, Kabupaten Kendal, Jawa Tengah",
+    "judul": "Peta Kecamatan Kendal",
+    "wilayah": "Kecamatan Kendal dan sekitarnya, Kabupaten Kendal, Jawa Tengah",
     "pusat": [
-      -6.932664,
-      110.2056008
+      -6.91703,
+      110.20796
     ],
-    "radius_m": 3000,
+    "kotak": [
+      -6.96,
+      110.178,
+      -6.879,
+      110.236
+    ],
     "sumber": "OpenStreetMap via Overpass API",
     "lisensi": "Data © OpenStreetMap contributors, ODbL 1.0",
-    "diambil": "2026-12-24",
+    "diambil": "2026-12-25",
     "catatan": "Data OpenStreetMap bisa belum lengkap. Verifikasi lokasi penting secara langsung."
   },
   "kategori": [
@@ -62,7 +67,7 @@
       "jenis": "police",
       "lat": -6.925296,
       "lon": 110.207406,
-      "jarak_m": 843
+      "jarak_m": 921
     },
     {
       "id": "node/3311208025",
@@ -71,34 +76,7 @@
       "jenis": "place_of_worship",
       "lat": -6.920473,
       "lon": 110.20293,
-      "jarak_m": 1387
-    },
-    {
-      "id": "node/5847739957",
-      "nama": "Muholla Al Ikhlas RT.002 RW.004",
-      "kategori": "ibadah",
-      "jenis": "place_of_worship",
-      "lat": -6.950018,
-      "lon": 110.192534,
-      "jarak_m": 2409
-    },
-    {
-      "id": "node/5847739958",
-      "nama": "Mushola Baiturrohim",
-      "kategori": "ibadah",
-      "jenis": "place_of_worship",
-      "lat": -6.950232,
-      "lon": 110.190337,
-      "jarak_m": 2580
-    },
-    {
-      "id": "node/5847739964",
-      "nama": "Mushola Baitul Amin",
-      "kategori": "ibadah",
-      "jenis": "place_of_worship",
-      "lat": -6.948971,
-      "lon": 110.188705,
-      "jarak_m": 2601
+      "jarak_m": 674
     },
     {
       "id": "way/307909450",
@@ -107,7 +85,16 @@
       "jenis": "place_of_worship",
       "lat": -6.945486,
       "lon": 110.225384,
-      "jarak_m": 2608
+      "jarak_m": 3703
+    },
+    {
+      "id": "node/5847739957",
+      "nama": "Muholla Al Ikhlas RT.002 RW.004",
+      "kategori": "ibadah",
+      "jenis": "place_of_worship",
+      "lat": -6.950018,
+      "lon": 110.192534,
+      "jarak_m": 4044
     },
     {
       "id": "node/5847739965",
@@ -116,16 +103,25 @@
       "jenis": "place_of_worship",
       "lat": -6.946273,
       "lon": 110.185623,
-      "jarak_m": 2674
+      "jarak_m": 4081
     },
     {
-      "id": "node/5847739959",
-      "nama": "Masjid Nurul Huda Putatgede",
+      "id": "node/5847739964",
+      "nama": "Mushola Baitul Amin",
       "kategori": "ibadah",
       "jenis": "place_of_worship",
-      "lat": -6.953314,
-      "lon": 110.191413,
-      "jarak_m": 2779
+      "lat": -6.948971,
+      "lon": 110.188705,
+      "jarak_m": 4139
+    },
+    {
+      "id": "node/5847739958",
+      "nama": "Mushola Baiturrohim",
+      "kategori": "ibadah",
+      "jenis": "place_of_worship",
+      "lat": -6.950232,
+      "lon": 110.190337,
+      "jarak_m": 4173
     },
     {
       "id": "node/5847739963",
@@ -134,7 +130,35 @@
       "jenis": "place_of_worship",
       "lat": -6.951097,
       "lon": 110.187906,
-      "jarak_m": 2831
+      "jarak_m": 4387
+    },
+    {
+      "id": "node/5847739959",
+      "nama": "Masjid Nurul Huda Putatgede",
+      "kategori": "ibadah",
+      "jenis": "place_of_worship",
+      "lat": -6.953314,
+      "lon": 110.191413,
+      "jarak_m": 4429
+    },
+    {
+      "id": "way/498985124",
+      "nama": "Masjid Bulugede",
+      "kategori": "ibadah",
+      "jenis": "place_of_worship",
+      "lat": -6.947606,
+      "lon": 110.181412,
+      "jarak_m": 4489,
+      "alamat": "Jalan Desa Bulugede, Bulugede"
+    },
+    {
+      "id": "node/5847739966",
+      "nama": "Mushola Miftahul Huda",
+      "kategori": "ibadah",
+      "jenis": "place_of_worship",
+      "lat": -6.948915,
+      "lon": 110.18277,
+      "jarak_m": 4506
     },
     {
       "id": "node/5847739962",
@@ -143,7 +167,34 @@
       "jenis": "place_of_worship",
       "lat": -6.955734,
       "lon": 110.192046,
-      "jarak_m": 2970
+      "jarak_m": 4648
+    },
+    {
+      "id": "node/5847739967",
+      "nama": "Mushola Nurul Huda",
+      "kategori": "ibadah",
+      "jenis": "place_of_worship",
+      "lat": -6.950626,
+      "lon": 110.182533,
+      "jarak_m": 4673
+    },
+    {
+      "id": "node/5847739960",
+      "nama": "Mushola Baitul Iman",
+      "kategori": "ibadah",
+      "jenis": "place_of_worship",
+      "lat": -6.954722,
+      "lon": 110.189038,
+      "jarak_m": 4683
+    },
+    {
+      "id": "node/5847739961",
+      "nama": "Mushola Baitul Hikmah",
+      "kategori": "ibadah",
+      "jenis": "place_of_worship",
+      "lat": -6.954887,
+      "lon": 110.187279,
+      "jarak_m": 4789
     },
     {
       "id": "way/673539711",
@@ -152,8 +203,75 @@
       "jenis": "hospital",
       "lat": -6.918071,
       "lon": 110.206677,
-      "jarak_m": 1627,
+      "jarak_m": 183,
       "alamat": "Jl. Laut, Kec. Kendal, Kabupaten Kendal, Jawa Tengah, Ngilir",
+      "jam": "24/7"
+    },
+    {
+      "id": "way/1111915788",
+      "nama": "Stadion Madya Kendal",
+      "kategori": "olahraga",
+      "jenis": "pitch",
+      "lat": -6.916274,
+      "lon": 110.206981,
+      "jarak_m": 137
+    },
+    {
+      "id": "way/324373639",
+      "nama": "Alun-Alun Kendal",
+      "kategori": "olahraga",
+      "jenis": "park",
+      "lat": -6.921381,
+      "lon": 110.204358,
+      "jarak_m": 626
+    },
+    {
+      "id": "way/814798827",
+      "nama": "Taman Hutan Klorofil Kendal",
+      "kategori": "olahraga",
+      "jenis": "park",
+      "lat": -6.926952,
+      "lon": 110.203537,
+      "jarak_m": 1206,
+      "alamat": "Kersan, Kebondalem, Kendal",
+      "jam": "Mo-Su 06:00-22:30"
+    },
+    {
+      "id": "way/1111938156",
+      "nama": "Taman Terbuka Hijau",
+      "kategori": "olahraga",
+      "jenis": "park",
+      "lat": -6.929115,
+      "lon": 110.204563,
+      "jarak_m": 1395
+    },
+    {
+      "id": "way/1111917049",
+      "nama": "Riverside Futsal Stadium",
+      "kategori": "olahraga",
+      "jenis": "pitch",
+      "lat": -6.919326,
+      "lon": 110.195397,
+      "jarak_m": 1410
+    },
+    {
+      "id": "way/936545105",
+      "nama": "Taman Perumahan Griya Manggisan Permai",
+      "kategori": "olahraga",
+      "jenis": "park",
+      "lat": -6.922922,
+      "lon": 110.195146,
+      "jarak_m": 1559
+    },
+    {
+      "id": "way/888021170",
+      "nama": "Taman Langenharjo",
+      "kategori": "olahraga",
+      "jenis": "park",
+      "lat": -6.917205,
+      "lon": 110.193174,
+      "jarak_m": 1632,
+      "alamat": "Kabupaten Kendal",
       "jam": "24/7"
     },
     {
@@ -163,16 +281,7 @@
       "jenis": "stadium",
       "lat": -6.931437,
       "lon": 110.205108,
-      "jarak_m": 147
-    },
-    {
-      "id": "way/1111938156",
-      "nama": "Taman Terbuka Hijau",
-      "kategori": "olahraga",
-      "jenis": "park",
-      "lat": -6.929115,
-      "lon": 110.204563,
-      "jarak_m": 411
+      "jarak_m": 1633
     },
     {
       "id": "way/1111916408",
@@ -181,85 +290,7 @@
       "jenis": "pitch",
       "lat": -6.933491,
       "lon": 110.209785,
-      "jarak_m": 471
-    },
-    {
-      "id": "way/814798827",
-      "nama": "Taman Hutan Klorofil Kendal",
-      "kategori": "olahraga",
-      "jenis": "park",
-      "lat": -6.926952,
-      "lon": 110.203537,
-      "jarak_m": 675,
-      "alamat": "Kersan, Kebondalem, Kendal",
-      "jam": "Mo-Su 06:00-22:30"
-    },
-    {
-      "id": "way/324373639",
-      "nama": "Alun-Alun Kendal",
-      "kategori": "olahraga",
-      "jenis": "park",
-      "lat": -6.921381,
-      "lon": 110.204358,
-      "jarak_m": 1262
-    },
-    {
-      "id": "way/936545105",
-      "nama": "Taman Perumahan Griya Manggisan Permai",
-      "kategori": "olahraga",
-      "jenis": "park",
-      "lat": -6.922922,
-      "lon": 110.195146,
-      "jarak_m": 1583
-    },
-    {
-      "id": "way/1111915788",
-      "nama": "Stadion Madya Kendal",
-      "kategori": "olahraga",
-      "jenis": "pitch",
-      "lat": -6.916274,
-      "lon": 110.206981,
-      "jarak_m": 1829
-    },
-    {
-      "id": "way/1111917049",
-      "nama": "Riverside Futsal Stadium",
-      "kategori": "olahraga",
-      "jenis": "pitch",
-      "lat": -6.919326,
-      "lon": 110.195397,
-      "jarak_m": 1862
-    },
-    {
-      "id": "way/888021170",
-      "nama": "Taman Langenharjo",
-      "kategori": "olahraga",
-      "jenis": "park",
-      "lat": -6.917205,
-      "lon": 110.193174,
-      "jarak_m": 2199,
-      "alamat": "Kabupaten Kendal",
-      "jam": "24/7"
-    },
-    {
-      "id": "way/930135221",
-      "nama": "Taman Pengadilan Agama Kendal",
-      "kategori": "olahraga",
-      "jenis": "park",
-      "lat": -6.945597,
-      "lon": 110.225003,
-      "jarak_m": 2580,
-      "alamat": "Jl. Nasional 1, Krajan, Purwokerto, Kec. Brangsong, Kendal",
-      "jam": "24/7"
-    },
-    {
-      "id": "way/1111916652",
-      "nama": "Lapangan Sepakbola Dalimas",
-      "kategori": "olahraga",
-      "jenis": "pitch",
-      "lat": -6.927638,
-      "lon": 110.180668,
-      "jarak_m": 2808
+      "jarak_m": 1841
     },
     {
       "id": "way/814804960",
@@ -268,9 +299,49 @@
       "jenis": "park",
       "lat": -6.92199,
       "lon": 110.180734,
-      "jarak_m": 2990,
+      "jarak_m": 3056,
       "alamat": "Jalan Raya Batang-Kendal, Kendal",
       "jam": "Mo-Sa 07:00-21:00"
+    },
+    {
+      "id": "way/1111916652",
+      "nama": "Lapangan Sepakbola Dalimas",
+      "kategori": "olahraga",
+      "jenis": "pitch",
+      "lat": -6.927638,
+      "lon": 110.180668,
+      "jarak_m": 3235
+    },
+    {
+      "id": "way/930135221",
+      "nama": "Taman Pengadilan Agama Kendal",
+      "kategori": "olahraga",
+      "jenis": "park",
+      "lat": -6.945597,
+      "lon": 110.225003,
+      "jarak_m": 3692,
+      "alamat": "Jl. Nasional 1, Krajan, Purwokerto, Kec. Brangsong, Kendal",
+      "jam": "24/7"
+    },
+    {
+      "id": "way/798994557",
+      "nama": "TAMAN TUGU PERTANIAN",
+      "kategori": "olahraga",
+      "jenis": "park",
+      "lat": -6.951378,
+      "lon": 110.236336,
+      "jarak_m": 4939,
+      "alamat": "Jalan Raya Kendal-Semarang, KENDAL"
+    },
+    {
+      "id": "way/800182369",
+      "nama": "PARU2 KOTA",
+      "kategori": "olahraga",
+      "jenis": "park",
+      "lat": -6.95145,
+      "lon": 110.236304,
+      "jarak_m": 4943,
+      "alamat": "Jalan Lingkar Luar Kaliwungu, KENDAL"
     },
     {
       "id": "way/634544473",
@@ -279,7 +350,7 @@
       "jenis": "lain",
       "lat": -6.922889,
       "lon": 110.203487,
-      "jarak_m": 1112,
+      "jarak_m": 817,
       "alamat": "Jalan Soekarno-Hatta, Kendal",
       "telepon": "+62294381232",
       "jam": "Mo-Fr 08:00-17:00",
@@ -292,10 +363,28 @@
       "jenis": "lain",
       "lat": -6.952771,
       "lon": 110.191598,
-      "jarak_m": 2718,
+      "jarak_m": 4365,
       "alamat": "Jl. Kyai Suropadan KM 0,5, Kendal",
       "jam": "Senin - Jum'at (07.00 - 15.00 WIB)",
       "website": "https://putatgede.desa.id/"
+    },
+    {
+      "id": "way/595356828",
+      "nama": "SMPN 1 Patebon",
+      "kategori": "pendidikan",
+      "jenis": "school",
+      "lat": -6.896983,
+      "lon": 110.188427,
+      "jarak_m": 3101
+    },
+    {
+      "id": "node/2370226523",
+      "nama": "SPBU Pertamina 44.513.05 Jambearum",
+      "kategori": "transportasi",
+      "jenis": "fuel",
+      "lat": -6.922428,
+      "lon": 110.178028,
+      "jarak_m": 3358
     },
     {
       "id": "way/662878250",
@@ -304,7 +393,16 @@
       "jenis": "fuel",
       "lat": -6.944205,
       "lon": 110.222303,
-      "jarak_m": 2246
+      "jarak_m": 3411
+    },
+    {
+      "id": "way/1451010805",
+      "nama": "SPBU Pertamina 44.513.07 Kendal",
+      "kategori": "transportasi",
+      "jenis": "fuel",
+      "lat": -6.951278,
+      "lon": 110.235247,
+      "jarak_m": 4855
     }
   ]
 }

@@ -3,8 +3,9 @@
 
   var CFG = window.PETA_CONFIG || {};
   // MapLibre memakai urutan [bujur, lintang] = [lon, lat].
-  var CENTER_LNGLAT = [110.2056008, -6.932664]; // Pusat Kebondalem (lon, lat)
-  var DEFAULT_CENTER = [-6.932664, 110.2056008]; // [lat, lon] untuk hitung jarak
+  // Pusat Kecamatan Kendal: titik tengah 20 kelurahan (skrip/ambil-batas.mjs).
+  var CENTER_LNGLAT = [110.20796, -6.91703];
+  var DEFAULT_CENTER = [-6.91703, 110.20796]; // [lat, lon] untuk hitung jarak
   var OSRM = String(CFG.osrmUrl || 'https://router.project-osrm.org').replace(/\/+$/, '');
   var FIELD_KEY = 'peta-kebondalem-mode-lapangan';
 
@@ -64,7 +65,7 @@
       container: 'map',
       style: STYLES.jalan,
       center: CENTER_LNGLAT,
-      zoom: 15,
+      zoom: 13,
       pitch: 0,
       bearing: 0,
       maxPitch: 70,
@@ -79,7 +80,7 @@
     modePeta = '2d';
     document.body.classList.add('peta-2d');
     GL = window.PETA2D;
-    map = new GL.Map({ container: 'map', style: STYLES.jalan, center: CENTER_LNGLAT, zoom: 15 });
+    map = new GL.Map({ container: 'map', style: STYLES.jalan, center: CENTER_LNGLAT, zoom: 13 });
     tampilkanPesanPeta('Peta 3D tidak didukung perangkat ini. Peta 2D dipakai.', muatUlangHalaman);
     map.on('gagal', function () {
       modePeta = 'tanpa';
@@ -88,30 +89,18 @@
     });
   }
 
-  // Penanda pusat Kebondalem.
-  var centerEl = document.createElement('div');
-  centerEl.className = 'marker-center';
-  centerEl.title = 'Pusat Kebondalem';
-  new GL.Marker({ element: centerEl, anchor: 'center' })
-    .setLngLat(CENTER_LNGLAT)
-    .setPopup(
-      new GL.Popup({ offset: 14 }).setHTML(
-        '<h3>Pusat Kebondalem</h3><p>Kelurahan Kebondalem, Kecamatan Kendal</p>'
-      )
-    )
-    .addTo(map);
-
   var state = {
     data: null,
     byId: new Map(),
     active: new Set(),
     q: '',
     sort: 'jarak',
+    kelurahan: '',
     userPos: null,
     markers: new Map(),
     is3D: false,
     basemap: 'jalan',
-    overlays: { sungai: true, jalan: true, batas: true, kamera: true, risiko: true, darurat: true, laporan: true, admin: false },
+    overlays: { sungai: true, jalan: true, batas: false, kamera: true, risiko: true, zona: false, darurat: true, laporan: true, admin: false },
     geo: { sungai: null, jalan: null, batas: null },
     route: null,
     terrain: false,
@@ -127,6 +116,7 @@
     laporanTimer: null,
     turnstileWidget: null,
     turnstileToken: '',
+    turnstileKotak: '',
     admin: null,
     adminEntries: [],
     adminById: new Map(),
@@ -214,7 +204,7 @@
     var lockedControls = [];
     if (button) setButtonBusy(button, true, spec.label);
     if (mapBusy) {
-      ['basemap', 'layerSungai', 'layerJalan', 'layerBatas', 'layerTerrain', 'layerKamera', 'layerRisiko', 'layerDarurat', 'layerLaporan', 'layerAdmin'].forEach(function (id) {
+      ['basemap', 'layerSungai', 'layerJalan', 'layerBatas', 'layerZona', 'layerTerrain', 'layerKamera', 'layerRisiko', 'layerDarurat', 'layerLaporan', 'layerAdmin'].forEach(function (id) {
         var control = $(id);
         if (control) {
           lockedControls.push({ element: control, disabled: control.disabled });
@@ -313,12 +303,13 @@
     return null;
   }
 
+  // Jarak garis lurus dari pengguna; pusat kecamatan bila lokasinya belum diketahui.
+  function jarakM(item) {
+    return haversineM(state.userPos || DEFAULT_CENTER, [item.lat, item.lon]);
+  }
+
   function distanceText(item) {
-    var from = state.userPos || DEFAULT_CENTER;
-    var d = haversineM(from, [item.lat, item.lon]);
-    var prefix = state.userPos ? 'dari Anda' : 'dari pusat';
-    var value = d >= 1000 ? (d / 1000).toFixed(1).replace('.', ',') + ' km' : Math.round(d) + ' m';
-    return '± ' + value + ' ' + prefix;
+    return '± ' + formatJarak(jarakM(item)) + (state.userPos ? ' dari Anda' : ' dari pusat kecamatan');
   }
 
   // format-jam:mulai
@@ -498,14 +489,13 @@
   function applyRiskVisibility() {
     var showPantau = state.overlays.risiko !== false;
     var showDarurat = state.overlays.darurat !== false;
-    setVis(['risiko-zona-fill', 'risiko-zona-line'], showPantau);
+    setVis(['risiko-zona-fill', 'risiko-zona-line'], state.overlays.zona === true);
     state.riskEntries.forEach(function (entry) {
       var tampil = entry.kategori === 'darurat' ? showDarurat : showPantau;
       entry.el.style.display = tampil ? '' : 'none';
       if (!tampil && entry.popup && entry.popup.isOpen()) entry.marker.togglePopup();
     });
-    var strip = $('riskStrip');
-    if (strip) strip.hidden = !(state.risiko && (showPantau || showDarurat));
+    $('legenda').hidden = !(state.risiko && showPantau);
   }
 
   function ensureRiskLayers() {
@@ -546,7 +536,7 @@
   function applyAdminVisibility() {
     var show = state.overlays.admin === true && !!state.admin;
     setVis(['admin-kendal-fill', 'admin-kendal-line'], show);
-    var zoomOk = typeof map.getZoom !== 'function' || map.getZoom() >= 11.2;
+    var zoomOk = typeof map.getZoom !== 'function' || map.getZoom() >= 12.6;
     state.adminEntries.forEach(function (entry) {
       var tampil = show && zoomOk;
       entry.el.style.display = tampil ? '' : 'none';
@@ -688,6 +678,7 @@
     ensureAdminLayers();
     ensureRiskLayers();
     applyOverlayVisibility();
+    gambarLingkaranGps();
     ensureRouteLayers();
     map.moveLayer('rute-line');
     if (state.route) setRouteData(state.route);
@@ -838,11 +829,9 @@
     state.is3D = on;
     $('btn3d').textContent = on ? 'Tampilan 2D' : 'Tampilan 3D';
     var hint = on
-      ? 'Mode 3D aktif: bangunan tampil timbul. Geser 2 jari untuk memutar/memiringkan peta, atau gunakan kontrol kompas di kanan atas.'
-      : 'Mode 2D aktif. Buka "Lainnya" lalu pilih "Tampilan 3D" untuk melihat bangunan timbul dan memiringkan peta.';
-    if (on && state.basemap === 'satelit') {
-      hint += ' Catatan: peta satelit tidak punya layer bangunan 3D (hanya kemiringan).';
-    }
+      ? 'Tampilan 3D aktif. Geser dengan dua jari untuk memutar dan memiringkan peta.'
+      : 'Tampilan 3D ada di menu Lainnya. Jenis peta dan isi peta diatur lewat tombol Lapisan.';
+    if (on && state.basemap === 'satelit') hint += ' Bangunan timbul tidak tersedia di peta satelit.';
     $('mapHint').textContent = hint;
     if (on) {
       ensureBuildings3D();
@@ -898,7 +887,7 @@
 
   function routeTo(item) {
     var fromLatLon = state.userPos || DEFAULT_CENTER;
-    var fromLabel = state.userPos ? 'lokasi Anda' : 'pusat Kebondalem';
+    var fromLabel = state.userPos ? 'lokasi Anda' : 'pusat kecamatan';
     var url =
       OSRM +
       '/route/v1/driving/' +
@@ -957,7 +946,7 @@
           menit +
           ' menit (perkiraan kendaraan)';
         if (!state.userPos) {
-          text += ' · tekan "Terdekat" di bilah bawah untuk rute dari posisi Anda';
+          text += ' · tekan "Terdekat" untuk rute dari posisi Anda';
         }
         showRouteBox(text);
         $('routeBox').classList.remove('route-loading');
@@ -981,6 +970,54 @@
     });
   }
 
+  // ---------- Panel: tab Daftar, Siaga, Info ----------
+
+  // Pola tab ARIA: satu tab aktif, panah kiri/kanan berpindah.
+  function pilihTab(id) {
+    var tab = $(id);
+    Array.prototype.forEach.call(tab.parentNode.children, function (t) {
+      var aktif = t === tab;
+      t.setAttribute('aria-selected', String(aktif));
+      t.tabIndex = aktif ? 0 : -1;
+      $(t.getAttribute('aria-controls')).hidden = !aktif;
+    });
+  }
+
+  function bukaPanel(id) {
+    pilihTab(id);
+    if (id === 'tabSiaga') segarkanLaporanJikaPerlu();
+    var panel = $('daftar');
+    panel.scrollTop = 0; // layar lebar: panel punya gulir sendiri
+    if (window.innerWidth < 900) panel.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' });
+  }
+
+  document.querySelectorAll('[role="tablist"]').forEach(function (baris) {
+    var tabs = Array.prototype.slice.call(baris.children);
+    tabs.forEach(function (tab, i) {
+      var buka = function (t) {
+        if (baris.classList.contains('tabs-kecil')) pilihTab(t.id);
+        else bukaPanel(t.id);
+      };
+      tab.addEventListener('click', function () { buka(tab); });
+      tab.addEventListener('keydown', function (ev) {
+        var tujuan = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[ev.key];
+        if (tujuan === undefined) return;
+        ev.preventDefault();
+        var t = tabs[(tujuan + tabs.length) % tabs.length];
+        t.focus({ preventScroll: true });
+        buka(t);
+      });
+    });
+  });
+
+  // Tanda bahwa baris chip masih bisa digeser ke kanan.
+  function tandaiLanjutanChip() {
+    var c = $('chips');
+    c.parentNode.classList.toggle('ada-lanjutan', c.scrollWidth - c.clientWidth - c.scrollLeft > 8);
+  }
+  $('chips').addEventListener('scroll', tandaiLanjutanChip, { passive: true });
+  window.addEventListener('resize', tandaiLanjutanChip);
+
   // ---------- Panel daftar (HP): bergeser di atas peta yang menempel ----------
 
   function gulirKePeta() {
@@ -994,7 +1031,7 @@
   function perbaruiPegangan() {
     var buka = panelTerbuka();
     $('panelGrip').setAttribute('aria-expanded', String(buka));
-    $('panelGripText').textContent = buka ? 'Kembali ke peta' : 'Lihat daftar';
+    $('panelGripText').textContent = buka ? 'Tutup daftar' : 'Lihat daftar';
   }
 
   $('panelGrip').addEventListener('click', function () {
@@ -1038,16 +1075,25 @@
     });
   }
 
+  // Dihitung sekali per fasilitas setelah data batas wilayah dimuat.
+  function kelurahanItem(item) {
+    if (!item.kelurahan) item.kelurahan = namaKelurahan(item.lat, item.lon);
+    return item.kelurahan;
+  }
+
+  function cocokKelurahan(item) {
+    return !state.kelurahan || kelurahanItem(item) === state.kelurahan;
+  }
+
   function visibleItems() {
     var q = state.q.trim().toLowerCase();
     var items = state.data.items.filter(function (item) {
-      if (!state.active.has(item.kategori)) return false;
+      if (!state.active.has(item.kategori) || !cocokKelurahan(item)) return false;
       if (!q) return true;
       var haystack = [item.nama, item.alamat || '', item.jenis || ''].join(' ').toLowerCase();
       return haystack.indexOf(q) !== -1;
     });
 
-    var from = state.userPos || DEFAULT_CENTER;
     items.sort(function (a, b) {
       if (state.sort === 'nama') return a.nama.localeCompare(b.nama, 'id');
       if (state.sort === 'kategori') {
@@ -1056,7 +1102,7 @@
         var byCat = (ca ? ca.label : a.kategori).localeCompare(cb ? cb.label : b.kategori, 'id');
         if (byCat !== 0) return byCat;
       }
-      return haversineM(from, [a.lat, a.lon]) - haversineM(from, [b.lat, b.lon]);
+      return jarakM(a) - jarakM(b);
     });
     return items;
   }
@@ -1089,6 +1135,7 @@
     var geser = box.scrollLeft;
     box.textContent = '';
 
+    var diKelurahan = state.data.items.filter(cocokKelurahan);
     var allActive = state.data.kategori.every(function (k) {
       return state.active.has(k.id);
     });
@@ -1096,7 +1143,7 @@
     var allChip = document.createElement('button');
     allChip.type = 'button';
     allChip.className = 'chip' + (allActive ? ' active' : '');
-    allChip.textContent = 'Semua (' + state.data.items.length + ')';
+    allChip.textContent = 'Semua (' + diKelurahan.length + ')';
     allChip.addEventListener('click', function () {
       runAction('filter', {}, function () {
         state.active = new Set(allCategoryIds());
@@ -1108,7 +1155,7 @@
     box.appendChild(allChip);
 
     state.data.kategori.forEach(function (cat) {
-      var count = state.data.items.filter(function (i) {
+      var count = diKelurahan.filter(function (i) {
         return i.kategori === cat.id;
       }).length;
       var chip = document.createElement('button');
@@ -1131,6 +1178,7 @@
       box.appendChild(chip);
     });
     box.scrollLeft = geser;
+    tandaiLanjutanChip();
     if (fokus > -1 && box.children[fokus]) box.children[fokus].focus({ preventScroll: true });
   }
 
@@ -1161,10 +1209,10 @@
     if (!items.length) {
       var empty = document.createElement('p');
       empty.className = 'empty';
-      var kosong = !state.q.trim() && !state.data.items.some(function (i) { return state.active.has(i.kategori); });
-      empty.textContent = kosong
-        ? 'Belum ada data untuk kategori ini.'
-        : 'Tidak ada fasilitas yang cocok. Ubah kata kunci atau hapus filter.';
+      var adaDiKelurahan = state.data.items.some(cocokKelurahan);
+      empty.textContent = !adaDiKelurahan
+        ? 'Belum ada data fasilitas di ' + (state.kelurahan === LUAR_KECAMATAN ? 'luar kecamatan' : state.kelurahan) + '. Usulkan lewat Lainnya, lalu Koreksi data peta.'
+        : 'Tidak ada yang cocok. Ubah kata kunci atau hapus filter.';
       empty.style.gridColumn = '1 / -1';
       list.appendChild(empty);
       return;
@@ -1194,9 +1242,24 @@
       head.appendChild(dist);
       card.appendChild(head);
 
+      // Judul membuka peta; seluruh kartu ikut bisa diketuk (lihat bawah).
       var title = document.createElement('h3');
-      title.textContent = item.nama;
+      if (modePeta === 'tanpa') title.textContent = item.nama;
+      else {
+        var btnJudul = document.createElement('button');
+        btnJudul.type = 'button';
+        btnJudul.className = 'item-judul';
+        btnJudul.textContent = item.nama;
+        btnJudul.setAttribute('aria-label', 'Lihat ' + item.nama + ' di peta');
+        title.appendChild(btnJudul);
+        card.addEventListener('click', function (ev) {
+          if (ev.target.closest('a, summary, .actions') || (ev.target.closest('button') && ev.target !== btnJudul)) return;
+          focusItem(item);
+        });
+      }
       card.appendChild(title);
+      var kel = kelurahanItem(item);
+      if (kel) card.appendChild(risikoEl('p', 'item-kelurahan', kel === LUAR_KECAMATAN ? 'Di luar Kecamatan Kendal' : 'Kelurahan ' + kel));
 
       var ver = verifikasiOf(item);
       var status = document.createElement('p');
@@ -1240,34 +1303,23 @@
       });
       actions.appendChild(btnRoute);
 
-      var btnMap = document.createElement('button');
-      btnMap.type = 'button';
-      btnMap.className = 'perlu-peta';
-      btnMap.textContent = 'Lihat peta';
-      btnMap.setAttribute('aria-label', 'Lihat ' + item.nama + ' di peta');
-      btnMap.addEventListener('click', function () {
-        focusItem(item);
-      });
-      actions.appendChild(btnMap);
-
-      var route = document.createElement('a');
-      route.className = 'osm-link';
-      route.href = 'https://www.openstreetmap.org/directions?to=' + encodeURIComponent(item.lat + ',' + item.lon);
-      route.target = '_blank';
-      route.rel = 'noopener';
-      route.textContent = 'OSM';
-      route.title = 'Buka rute di OpenStreetMap';
-      route.setAttribute('aria-label', 'OSM: rute ke ' + item.nama + ' di OpenStreetMap, tab baru');
-      actions.appendChild(route);
-
-      var btnReport = document.createElement('button');
+      var menu = risikoEl('details', 'kartu-menu');
+      var pemicu = risikoEl('summary', '', '');
+      pemicu.setAttribute('aria-label', 'Pilihan lain untuk ' + item.nama);
+      menu.appendChild(pemicu);
+      var osm = risikoEl('a', '', 'Buka di OpenStreetMap');
+      osm.href = 'https://www.openstreetmap.org/directions?to=' + encodeURIComponent(item.lat + ',' + item.lon);
+      osm.target = '_blank';
+      osm.rel = 'noopener';
+      menu.appendChild(osm);
+      var btnReport = risikoEl('button', '', 'Koreksi data');
       btnReport.type = 'button';
-      btnReport.textContent = 'Laporkan';
-      btnReport.setAttribute('aria-label', 'Laporkan data ' + item.nama);
       btnReport.addEventListener('click', function () {
-        openingContrib(item);
+        menu.open = false;
+        bukaKoreksi(item);
       });
-      actions.appendChild(btnReport);
+      menu.appendChild(btnReport);
+      actions.appendChild(menu);
 
       card.appendChild(actions);
       list.appendChild(card);
@@ -1276,15 +1328,14 @@
 
   function render() {
     if (!state.data) return;
-    $('resetFilter').hidden = !state.q && state.data.kategori.every(function (k) {
+    $('resetFilter').hidden = !state.q && !state.kelurahan && state.data.kategori.every(function (k) {
       return state.active.has(k.id);
     });
     var items = visibleItems();
     syncMarkers(items);
     renderList(items);
-    var mode = state.userPos ? 'jarak garis lurus dari lokasi Anda' : 'jarak garis lurus dari pusat Kebondalem';
-    var q = state.q.trim() ? ' · pencarian "' + state.q.trim() + '"' : '';
-    $('info').textContent = items.length + ' dari ' + state.data.items.length + ' fasilitas ditampilkan · ' + mode + q;
+    $('info').textContent = items.length + ' dari ' + state.data.items.length + ' fasilitas. ' +
+      (state.userPos ? 'Jarak dihitung dari lokasi Anda.' : 'Jarak dari pusat kecamatan; tekan Terdekat untuk memakai lokasi Anda.');
   }
 
   function updateFooter() {
@@ -1303,7 +1354,7 @@
     link.rel = 'noopener';
     link.textContent = 'Lisensi & atribusi';
     footer.appendChild(link);
-    footer.appendChild(document.createTextNode(' · ' + m.catatan));
+    footer.appendChild(document.createTextNode(' · Batas kelurahan: Badan Informasi Geospasial'));
   }
 
   // ---------- Lokasi pengguna ----------
@@ -1366,11 +1417,11 @@
       if (!('geolocation' in navigator)) {
         return Promise.reject(new Error('Browser ini tidak mendukung deteksi lokasi.'));
       }
-      setLocStatus('Meminta izin & mencari lokasi terkini…');
+      setLocStatus('Mencari lokasi Anda…');
       return getPosition({ enableHighAccuracy: true, timeout: 12000, maximumAge: 0 })
         .catch(function (firstErr) {
           if (firstErr && firstErr.code === 1) throw firstErr;
-          setLocStatus('GPS presisi tinggi belum terkunci, mencoba perkiraan lokasi jaringan…');
+          setLocStatus('GPS belum ditemukan, mencoba perkiraan lokasi…');
           return getPosition({ enableHighAccuracy: false, timeout: 12000, maximumAge: 60000 });
         })
         .then(function (position) {
@@ -1394,13 +1445,8 @@
             var popup = marker.getPopup();
             if (item && popup) popup.setHTML(popupHtml(item));
           });
-          $('sort').options[0].textContent = 'Terdekat dari lokasi Anda';
-          var d = haversineM([lat, lon], DEFAULT_CENTER);
-          setLocStatus(
-            'Lokasi Anda terdeteksi (akurasi ± ' + Math.round(position.coords.accuracy || 0) + ' m), sekitar ' +
-            (d >= 1000 ? (d / 1000).toFixed(1).replace('.', ',') + ' km' : Math.round(d) + ' m') +
-            ' dari pusat Kebondalem. Daftar diurutkan dari lokasi Anda.'
-          );
+          setLocStatus('Lokasi Anda ditemukan (akurasi sekitar ' + formatJarak(position.coords.accuracy || 0) + '). Daftar diurutkan dari yang terdekat.');
+          renderSiaga();
           render();
           return true;
         })
@@ -1422,17 +1468,503 @@
     }
   }
 
-  // ---------- Lokasi laporan: GPS, titik di peta, fasilitas, atau patokan ----------
+  // ---------- Kelurahan dari poligon batas wilayah ----------
+
+  var LUAR_KECAMATAN = 'di luar Kecamatan Kendal'; // sama dengan backend/src/index.js
+
+  // Nama kelurahan, LUAR_KECAMATAN, atau '' bila data batas belum dimuat.
+  function namaKelurahan(lat, lon) {
+    if (!state.admin) return '';
+    function dalamRing(ring) {
+      var dalam = false;
+      for (var i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+        var a = ring[i];
+        var b = ring[j];
+        if (a[1] > lat !== b[1] > lat && lon < ((b[0] - a[0]) * (lat - a[1])) / (b[1] - a[1]) + a[0]) dalam = !dalam;
+      }
+      return dalam;
+    }
+    var cocok = state.admin.features.find(function (f) {
+      var g = f.geometry;
+      return (g.type === 'Polygon' ? [g.coordinates] : g.coordinates).some(function (p) {
+        return dalamRing(p[0]) && !p.slice(1).some(dalamRing);
+      });
+    });
+    return cocok ? cocok.properties.nama : LUAR_KECAMATAN;
+  }
+
+  function isiPilihanKelurahan() {
+    var nama = state.admin.features.map(function (f) { return f.properties.nama; });
+    document.querySelectorAll('select[data-kelurahan]').forEach(function (sel) {
+      while (sel.options.length > 1) sel.remove(1);
+      nama.concat(LUAR_KECAMATAN).forEach(function (n) {
+        sel.add(new Option(n === LUAR_KECAMATAN ? 'Di luar Kecamatan Kendal' : n, n));
+      });
+      sel.value = state.kelurahan;
+    });
+  }
+
+  // Satu pilihan kelurahan untuk daftar fasilitas dan daftar laporan.
+  function aturKelurahan(nama) {
+    state.kelurahan = nama;
+    document.querySelectorAll('select[data-kelurahan]').forEach(function (sel) { sel.value = nama; });
+    if (state.data) {
+      renderChips();
+      render();
+    }
+    renderSiagaLaporan();
+    var f = state.admin && state.admin.features.find(function (x) { return x.properties.nama === nama; });
+    var kotak = f && hitungBoundsGeometri(f.geometry);
+    if (kotak) map.fitBounds(new GL.LngLatBounds(kotak[0], kotak[1]), { padding: 30, maxZoom: 15, duration: reducedMotion ? 0 : 600 });
+  }
+
+  // ---------- Pemilih titik: pin tetap di tengah, peta yang digeser ----------
+  // Koordinat selalu dibaca dari ujung pin (tengah wadah peta). Tidak ada titik
+  // yang dianggap terpilih sebelum pengguna menggeser peta atau memakai GPS.
 
   // Sama dengan BOUNDS_KENDAL di backend/src/index.js.
   var BATAS_LAPOR = { minLat: -6.961, maxLat: -6.878, minLon: 110.18, maxLon: 110.243 };
-  // lokasi: null atau { metode, lat, lon, akurasi, id, nama }
-  var formLapor = { lokasi: null, berisi: false, mengirim: false, pin: null, gps: 0 };
-  var TOMBOL_CARA = { gps: 'cGps', peta: 'cPeta', fasilitas: 'cFas', patokan: 'cTulis' };
+  var ZOOM_PILIH = 15; // lebih jauh dari ini satu piksel sudah beberapa meter
+  var AKURASI_CUKUP_M = 50;
+  var pemilih = null;
 
   function dalamBatasLapor(lat, lon) {
     return lat >= BATAS_LAPOR.minLat && lat <= BATAS_LAPOR.maxLat && lon >= BATAS_LAPOR.minLon && lon <= BATAS_LAPOR.maxLon;
   }
+
+  // Posisi ujung pin di dalam wadah peta, diukur dari layar (bukan diasumsikan di tengah).
+  function posisiUjungPin() {
+    var pin = $('pickPin').getBoundingClientRect();
+    var wadah = map.getContainer();
+    var w = wadah.getBoundingClientRect();
+    return [
+      pin.left + pin.width / 2 - w.left - wadah.clientLeft,
+      pin.top + (pin.height * 47) / 48 - w.top - wadah.clientTop, // ujung gambar di y=47 dari 48
+    ];
+  }
+
+  function ujungPin() {
+    return map.unproject(posisiUjungPin());
+  }
+
+  // opsi: { gps: bool, awal: lokasi|null, selesai: fn(lokasi), batal: fn }
+  function bukaPemilih(opsi) {
+    if (pemilih || modePeta === 'tanpa') return;
+    var tengah = map.getCenter();
+    var awal = opsi.awal
+      ? [opsi.awal.lon, opsi.awal.lat]
+      : dalamBatasLapor(tengah.lat, tengah.lng) ? [tengah.lng, tengah.lat] : CENTER_LNGLAT;
+    pemilih = { opsi: opsi, siap: !!opsi.awal, asal: awal, gps: null, pesan: '', mencari: false, penjaga: null, tahan: true };
+    hideCameraPreviewCards();
+    document.body.classList.add('memilih-titik');
+    ['.app-header', '#fieldBar', '#daftar'].forEach(function (s) { document.querySelector(s).inert = true; });
+    $('pickBar').hidden = false;
+    $('pickPin').removeAttribute('hidden');
+    window.scrollTo(0, 0);
+    arahkanPemilih({ center: awal, zoom: opsi.awal ? Math.max(map.getZoom(), 17) : Math.min(Math.max(map.getZoom(), 14), 17), pitch: 0, bearing: 0 });
+    // Tombol kembali di Android membatalkan pilihan, bukan menutup situs.
+    if (window.CloseWatcher) {
+      try {
+        pemilih.penjaga = new CloseWatcher();
+        pemilih.penjaga.onclose = function () { tutupPemilih(false); };
+      } catch (err) {
+        pemilih.penjaga = null;
+      }
+    }
+    perbaruiPemilih();
+    $('pickBar').focus({ preventScroll: true });
+    if (opsi.gps) cariGpsPemilih();
+  }
+
+  // Memindahkan peta oleh program; peristiwa 'move' di tengah prosesnya diabaikan.
+  function arahkanPemilih(tujuan) {
+    pemilih.tahan = true;
+    pemilih.asal = tujuan.center;
+    map.resize();
+    map.jumpTo(tujuan);
+    pemilih.tahan = false;
+  }
+
+  function perbaruiPemilih() {
+    if (!pemilih || pemilih.tahan) return;
+    var p = ujungPin();
+    if (!p) return;
+    // Hanya geseran pengguna yang dihitung: pusat peta menjauh dari posisi terakhir yang diatur program.
+    var c = map.getCenter();
+    var kini = map.project([c.lng, c.lat]);
+    var asal = map.project(pemilih.asal);
+    if (kini && asal && Math.hypot(kini.x - asal.x, kini.y - asal.y) > 4) {
+      pemilih.siap = true;
+      if (pemilih.gps) pemilih.gps.digeser = true;
+    }
+    var jauh = !dalamBatasLapor(p.lat, p.lng);
+    var kecil = map.getZoom() < ZOOM_PILIH - 0.01;
+    var teks;
+    if (pemilih.mencari) teks = 'Mencari lokasi Anda…';
+    else if (jauh) teks = (pemilih.pesan ? pemilih.pesan + ' ' : '') + 'Titik ini terlalu jauh dari Kecamatan Kendal. Geser peta kembali.';
+    else if (!pemilih.siap) teks = (pemilih.pesan ? pemilih.pesan + ' ' : '') + 'Geser peta sampai ujung pin tepat di lokasi.';
+    else {
+      var kel = namaKelurahan(p.lat, p.lng);
+      teks = kel ? 'Ujung pin: ' + kel + '.' : 'Ujung pin sudah di titik pilihan.';
+      if (kecil) teks += ' Perbesar peta dulu agar titiknya tepat.';
+      else if (pemilih.gps && !pemilih.gps.digeser) {
+        teks += ' Akurasi GPS sekitar ' + formatJarak(pemilih.gps.akurasi) + '.' +
+          (pemilih.gps.akurasi > AKURASI_CUKUP_M ? ' Kurang tepat: geser peta sampai pin pas di lokasi.' : '');
+      }
+    }
+    if ($('pickInfo').textContent !== teks) $('pickInfo').textContent = teks;
+    $('pickOk').textContent = kecil && !jauh ? 'Perbesar di sini' : 'Pakai titik ini';
+    $('pickOk').disabled = pemilih.mencari || jauh || (!pemilih.siap && !kecil);
+  }
+
+  // GPS akurasi tinggi dulu; bila gagal (bukan karena izin), pakai perkiraan jaringan.
+  function ambilGps() {
+    if (!('geolocation' in navigator) || window.isSecureContext === false) {
+      return Promise.reject(new Error('Browser ini tidak bisa membaca lokasi.'));
+    }
+    return getPosition({ enableHighAccuracy: true, timeout: 15000, maximumAge: 0 })
+      .catch(function (err) {
+        if (err && err.code === 1) throw err;
+        return getPosition({ enableHighAccuracy: false, timeout: 10000, maximumAge: 30000 });
+      })
+      .then(function (pos) {
+        return { lat: pos.coords.latitude, lon: pos.coords.longitude, akurasi: Math.round(pos.coords.accuracy || 0) };
+      })
+      .catch(function (err) {
+        catatMasalah('gps', err);
+        throw new Error(err && err.code === 1 ? 'Izin lokasi ditolak.' : 'Lokasi Anda belum ditemukan.');
+      });
+  }
+
+  function cariGpsPemilih() {
+    var sesi = pemilih;
+    if (!sesi || sesi.mencari) return;
+    sesi.mencari = true;
+    sesi.pesan = '';
+    $('pickGps').disabled = true;
+    perbaruiPemilih();
+    ambilGps()
+      .then(function (g) {
+        if (pemilih !== sesi) return;
+        if (!dalamBatasLapor(g.lat, g.lon)) {
+          sesi.pesan = 'Anda berada di luar Kecamatan Kendal.';
+          return;
+        }
+        sesi.gps = g;
+        sesi.siap = true;
+        aturLingkaranGps(g);
+        arahkanPemilih({ center: [g.lon, g.lat], zoom: g.akurasi <= AKURASI_CUKUP_M ? 17.5 : g.akurasi <= 200 ? 16 : ZOOM_PILIH });
+      })
+      .catch(function (err) {
+        sesi.pesan = err.message;
+      })
+      .then(function () {
+        sesi.mencari = false;
+        $('pickGps').disabled = false;
+        perbaruiPemilih();
+      });
+  }
+
+  // Lingkaran akurasi GPS digambar dalam meter, jadi ikut skala peta.
+  function aturLingkaranGps(g) {
+    var titik = [];
+    if (g) {
+      for (var i = 0; i <= 48; i++) {
+        var s = (i / 48) * 2 * Math.PI;
+        titik.push([
+          g.lon + (g.akurasi * Math.sin(s)) / (111320 * Math.cos((g.lat * Math.PI) / 180)),
+          g.lat + (g.akurasi * Math.cos(s)) / 111320,
+        ]);
+      }
+    }
+    state.geo.akurasi = {
+      type: 'FeatureCollection',
+      features: g ? [{ type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [titik] } }] : [],
+    };
+    gambarLingkaranGps();
+  }
+
+  function gambarLingkaranGps() {
+    if (!styleReady || !state.geo.akurasi) return;
+    if (map.getSource('akurasi-gps')) {
+      map.getSource('akurasi-gps').setData(state.geo.akurasi);
+      return;
+    }
+    map.addSource('akurasi-gps', { type: 'geojson', data: state.geo.akurasi });
+    map.addLayer({ id: 'akurasi-gps-fill', type: 'fill', source: 'akurasi-gps', paint: { 'fill-color': '#0B5E7A', 'fill-opacity': 0.15 } });
+    map.addLayer({ id: 'akurasi-gps-line', type: 'line', source: 'akurasi-gps', paint: { 'line-color': '#0B5E7A', 'line-width': 2, 'line-opacity': 0.9 } });
+  }
+
+  function tutupPemilih(pakai) {
+    var sesi = pemilih;
+    if (!sesi) return;
+    var p = pakai ? ujungPin() : null;
+    pemilih = null;
+    if (sesi.penjaga) {
+      sesi.penjaga.onclose = null;
+      sesi.penjaga.destroy();
+    }
+    aturLingkaranGps(null);
+    document.body.classList.remove('memilih-titik');
+    ['.app-header', '#fieldBar', '#daftar'].forEach(function (s) { document.querySelector(s).inert = false; });
+    $('pickBar').hidden = true;
+    $('pickPin').setAttribute('hidden', '');
+    $('pickGps').disabled = false;
+    map.resize();
+    if (state.is3D) map.easeTo({ pitch: 60, bearing: -20, duration: 0 });
+    if (!p) {
+      sesi.opsi.batal();
+      return;
+    }
+    var dariGps = sesi.gps && !sesi.gps.digeser;
+    sesi.opsi.selesai({
+      metode: dariGps ? 'gps' : 'peta',
+      lat: Number(p.lat.toFixed(6)),
+      lon: Number(p.lng.toFixed(6)),
+      akurasi: dariGps ? sesi.gps.akurasi : null,
+    });
+  }
+
+  $('pickOk').addEventListener('click', function () {
+    if (map.getZoom() < ZOOM_PILIH - 0.01) map.easeTo({ zoom: 16.5, duration: reducedMotion ? 0 : 400 });
+    else tutupPemilih(true);
+  });
+  $('pickGps').addEventListener('click', cariGpsPemilih);
+  $('pickBatal').addEventListener('click', function () { tutupPemilih(false); });
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key !== 'Escape' || !pemilih) return;
+    ev.preventDefault(); // tanpa ini Escape yang sama ikut menutup form yang baru dibuka lagi
+    tutupPemilih(false);
+  });
+  ['move', 'moveend', 'zoomend'].forEach(function (nama) { map.on(nama, perbaruiPemilih); });
+
+  // Dipakai kedua form. Tanpa peta, GPS langsung dipakai apa adanya.
+  function mintaTitik(dlg, opsi, info) {
+    if (modePeta !== 'tanpa') {
+      closeSheet(dlg);
+      bukaPemilih({
+        gps: opsi.gps,
+        awal: opsi.awal,
+        selesai: function (lokasi) { openSheet(dlg); opsi.selesai(lokasi); },
+        batal: function () { openSheet(dlg); opsi.batal(); },
+      });
+      return;
+    }
+    info('Mencari lokasi Anda…');
+    ambilGps()
+      .then(function (g) {
+        if (!dalamBatasLapor(g.lat, g.lon)) throw new Error('Anda berada di luar Kecamatan Kendal.');
+        opsi.selesai({ metode: 'gps', lat: g.lat, lon: g.lon, akurasi: g.akurasi });
+      })
+      .catch(function (err) { info(err.message + ' Tulis patokan saja.'); });
+  }
+
+  function teksLokasi(lokasi, patokan) {
+    if (!lokasi) return patokan ? 'Patokan: ' + patokan : 'Belum ada titik lokasi.';
+    if (lokasi.metode === 'fasilitas') return lokasi.nama;
+    return (namaKelurahan(lokasi.lat, lokasi.lon) || 'Titik di peta') +
+      (lokasi.metode === 'gps' ? ', dari GPS (akurasi sekitar ' + formatJarak(lokasi.akurasi) + ')' : ', titik pilihan di peta');
+  }
+
+  // ---------- Lapor kejadian ----------
+
+  // Kategori sama dengan KEJADIAN di backend/src/index.js; masa tampil diatur server.
+  var KEJADIAN = {
+    banjir: { label: 'Banjir atau rob', ikon: 'M5 12l7-7 7 7M8 10v3M16 10v3M3 17c2 0 2-1.5 4.5-1.5S10 17 12 17s2-1.5 4.5-1.5S19 17 21 17M3 21c2 0 2-1.5 4.5-1.5S10 21 12 21s2-1.5 4.5-1.5S19 21 21 21' },
+    kebakaran: { label: 'Kebakaran', ikon: 'M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-2 1-3.5 2-4.5 0 2 1 3 2 3 1-3 0-6 2-9.5z' },
+    macet: { label: 'Jalan macet', ikon: 'M5 11l2-5h10l2 5M3 11h18v6H3zM6 17v2.5M18 17v2.5M7 14h.01M17 14h.01' },
+    kecelakaan: { label: 'Kecelakaan', ikon: 'M12 2l2.5 5.5L20 5l-2 5.5 4 2.5-5 1 1 6-5-3.5L8.5 21 8 15.5 2 14l4.5-3L4 5.5l5.5 2z' },
+    'jalan-rusak': { label: 'Jalan rusak', ikon: 'M7 3 3 21M17 3l4 18M12 3v3M12 18v3M8.5 12c1-2 6-2 7 0s-6 3-7 0z' },
+    'pohon-tumbang': { label: 'Pohon tumbang', ikon: 'M3 20h18M5 20l8-7M11 8a4 4 0 0 1 6-3 4 4 0 0 1 4 6 4 4 0 0 1-5 4 4 4 0 0 1-5-7z' },
+    'listrik-padam': { label: 'Listrik padam', ikon: 'M13 2 5 14h6l-1 8 8-12h-6z' },
+    'lampu-jalan-mati': { label: 'Lampu jalan mati', ikon: 'M7 21V8a4 4 0 0 1 8 0M11 8h8l-1.5 4h-5zM4 21h6' },
+    sampah: { label: 'Sampah menumpuk', ikon: 'M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6' },
+    lainnya: { label: 'Lainnya', ikon: 'M4 5h16v11H9l-5 4zM8 10.5h.01M12 10.5h.01M16 10.5h.01' },
+  };
+  var PERLU_TELEPON = ['kebakaran', 'kecelakaan'];
+  var lapor = { langkah: 1, kategori: '', lokasi: null, patokan: '', mengirim: false, idTerakhir: '' };
+
+  function ikonKejadian(kategori) {
+    var NS = 'http://www.w3.org/2000/svg';
+    var svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('class', 'ikon-kejadian');
+    svg.setAttribute('aria-hidden', 'true');
+    var path = document.createElementNS(NS, 'path');
+    path.setAttribute('d', (KEJADIAN[kategori] || KEJADIAN.lainnya).ikon);
+    svg.appendChild(path);
+    return svg;
+  }
+
+  Object.keys(KEJADIAN).forEach(function (id) {
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.dataset.kategori = id;
+    btn.appendChild(ikonKejadian(id));
+    btn.appendChild(document.createTextNode(KEJADIAN[id].label));
+    btn.addEventListener('click', function () {
+      lapor.kategori = id;
+      langkahLapor(lapor.lokasi || lapor.patokan ? 3 : 2);
+    });
+    $('lKategori').appendChild(btn);
+  });
+
+  function langkahLapor(n) {
+    lapor.langkah = n;
+    [1, 2, 3].forEach(function (i) { $('lapor' + i).hidden = i !== n; });
+    $('lIsi').hidden = false;
+    $('lSelesai').hidden = true;
+    var k = KEJADIAN[lapor.kategori];
+    $('lDarurat').hidden = n === 1 || PERLU_TELEPON.indexOf(lapor.kategori) === -1;
+    $('lLangkah').textContent = 'Langkah ' + n + ' dari 3: ' +
+      ['pilih kejadian', 'di mana ' + (k ? k.label.toLowerCase() : 'kejadian') + ' ini?', 'periksa lalu kirim'][n - 1];
+    Array.prototype.forEach.call($('lKategori').children, function (b) {
+      b.setAttribute('aria-pressed', String(b.dataset.kategori === lapor.kategori));
+    });
+    $('lPeta').hidden = modePeta === 'tanpa';
+    $('lLokasiInfo').hidden = true;
+    if (n === 3) {
+      $('lRingkasKategori').textContent = k.label;
+      $('lRingkasLokasi').textContent = teksLokasi(lapor.lokasi, lapor.patokan);
+      $('lKetLabel').textContent = lapor.kategori === 'lainnya' ? 'Keterangan (wajib): apa yang terjadi?' : 'Keterangan (boleh kosong)';
+      $('lKet').required = lapor.kategori === 'lainnya';
+      siapkanTurnstile('lTurnstile');
+    }
+    galat('lError', '');
+    $('laporDialog').scrollTop = 0;
+    if ($('laporDialog').open) $('lLangkah').focus({ preventScroll: true });
+  }
+
+  function kosongkanLapor() {
+    lapor.kategori = '';
+    lapor.lokasi = null;
+    lapor.patokan = '';
+    $('lKet').value = '';
+    $('lPatokan').value = '';
+    bukaPatokan(false);
+    $('lSalin').hidden = true;
+    tombolKirim(UI_LAPOR, 'siap');
+  }
+
+  function bukaLapor() {
+    if (pemilih) return;
+    // Laporan yang belum terkirim dilanjutkan; setelah terkirim mulai dari awal.
+    if (!$('lSelesai').hidden || !lapor.kategori) {
+      kosongkanLapor();
+      langkahLapor(1);
+    } else langkahLapor(lapor.langkah);
+    openSheet($('laporDialog'));
+  }
+
+  function bukaPatokan(buka) {
+    $('lPatokanBox').hidden = !buka;
+    $('lTulis').setAttribute('aria-expanded', String(buka));
+    galat('lPatokanError', '');
+    if (buka) $('lPatokan').focus();
+  }
+
+  function pilihTitikLapor(gps) {
+    mintaTitik($('laporDialog'), {
+      gps: gps,
+      awal: gps ? null : lapor.lokasi,
+      selesai: function (lokasi) {
+        lapor.lokasi = lokasi;
+        lapor.patokan = '';
+        langkahLapor(3);
+      },
+      batal: function () { langkahLapor(2); },
+    }, function (teks) {
+      $('lLokasiInfo').textContent = teks;
+      $('lLokasiInfo').hidden = false;
+    });
+  }
+
+  $('lGps').addEventListener('click', function () { pilihTitikLapor(true); });
+  $('lPeta').addEventListener('click', function () { pilihTitikLapor(false); });
+  $('lTulis').addEventListener('click', function () { bukaPatokan($('lPatokanBox').hidden); });
+  $('lPatokanBox').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var teks = $('lPatokan').value.trim();
+    if (teks.length < 3) {
+      galat('lPatokanError', 'Tulis patokan minimal 3 huruf.', 'lPatokan');
+      return;
+    }
+    lapor.patokan = teks;
+    lapor.lokasi = null;
+    langkahLapor(3);
+  });
+  $('lKembali').addEventListener('click', function () { langkahLapor(1); });
+  $('lUbahKategori').addEventListener('click', function () { langkahLapor(1); });
+  $('lUbahLokasi').addEventListener('click', function () { langkahLapor(2); });
+  $('lTutup').addEventListener('click', function () { closeSheet($('laporDialog')); });
+  $('lLagi').addEventListener('click', function () {
+    kosongkanLapor();
+    langkahLapor(1);
+  });
+  $('lLihat').addEventListener('click', function () {
+    closeSheet($('laporDialog'));
+    if (state.laporanById.has(lapor.idTerakhir)) fokusLaporan(lapor.idTerakhir);
+    else {
+      if (state.kelurahan) aturKelurahan('');
+      pilihTab('tabLaporan');
+      bukaPanel('tabSiaga');
+    }
+  });
+  $('lSalin').addEventListener('click', function () {
+    closeSheet($('laporDialog'));
+    bukaSalin(teksLaporanKejadian());
+  });
+  $('lapor3').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var ket = $('lKet').value.trim();
+    if (lapor.kategori === 'lainnya' && ket.length < 5) {
+      galat('lError', 'Tulis dulu apa yang terjadi (minimal 5 huruf).', 'lKet');
+      return;
+    }
+    kirimForm(UI_LAPOR, {
+      jenis: 'kejadian',
+      kategori: lapor.kategori,
+      deskripsi: ket,
+      lat: lapor.lokasi ? lapor.lokasi.lat : null,
+      lon: lapor.lokasi ? lapor.lokasi.lon : null,
+      location_text: lapor.patokan,
+      location_method: lapor.lokasi ? lapor.lokasi.metode : 'patokan',
+      accuracy_m: lapor.lokasi ? lapor.lokasi.akurasi : null,
+    }, teksLaporanKejadian, function (item) {
+      lapor.idTerakhir = item ? item.id : '';
+      $('lSukses').textContent = 'Laporan terkirim, status belum diverifikasi.' +
+        (item ? ' Tampil sampai ' + formatWaktuIso(item.expires_at) + '.' : '');
+      $('lIsi').hidden = true;
+      $('lSelesai').hidden = false;
+      $('lSukses').focus();
+      kosongkanLapor();
+    });
+  });
+
+  function barisLokasi(lokasi, patokan) {
+    var baris = [];
+    if (lokasi) {
+      var ll = lokasi.lat.toFixed(5) + '/' + lokasi.lon.toFixed(5);
+      baris.push('Koordinat: ' + ll.replace('/', ', '));
+      baris.push('Peta: https://www.openstreetmap.org/?mlat=' + lokasi.lat.toFixed(5) + '&mlon=' + lokasi.lon.toFixed(5) + '#map=18/' + ll);
+    }
+    if (patokan) baris.push('Patokan: ' + patokan);
+    return baris;
+  }
+
+  function teksLaporanKejadian() {
+    var k = KEJADIAN[lapor.kategori].label;
+    var ket = $('lKet').value.trim();
+    return {
+      judul: '[Kejadian] ' + k,
+      text: ['[Kejadian] ' + k].concat(barisLokasi(lapor.lokasi, lapor.patokan), ket ? 'Keterangan: ' + ket : []).join('\n'),
+    };
+  }
+
+  // ---------- Koreksi data peta ----------
+
+  var koreksi = { lokasi: null, berisi: false, idData: '' };
+  var TOMBOL_CARA = { gps: 'cGps', peta: 'cPeta', fasilitas: 'cFas', patokan: 'cTulis' };
 
   function tandaiCara(metode) {
     Object.keys(TOMBOL_CARA).forEach(function (m) {
@@ -1441,32 +1973,25 @@
     $('cPatokanLabel').textContent = metode === 'patokan' ? 'Patokan (wajib)' : 'Patokan (boleh tanpa titik di peta)';
   }
 
-  function infoLokasi(teks) {
-    $('cLokasiInfo').textContent = teks;
+  function aturLokasiKoreksi(lokasi) {
+    koreksi.lokasi = lokasi;
+    if (lokasi) koreksi.berisi = true;
+    tandaiCara(lokasi ? lokasi.metode : '');
+    $('cHapusTitik').hidden = !lokasi;
+    $('cLokasiInfo').textContent = teksLokasi(lokasi, '');
   }
 
-  function aturLokasi(lokasi) {
-    formLapor.lokasi = lokasi;
-    formLapor.gps++; // hasil GPS yang datang terlambat diabaikan
-    tandaiCara(lokasi ? lokasi.metode : '');
-    $('cGeser').hidden = !lokasi || modePeta === 'tanpa';
-    $('cHapusTitik').hidden = !lokasi;
-    if (!lokasi) {
-      infoLokasi('Belum ada titik lokasi.');
-      return;
-    }
-    formLapor.berisi = true;
-    var wilayah = cariWilayahAdmin(lokasi.lat, lokasi.lon);
-    if (lokasi.metode === 'gps') {
-      infoLokasi(
-        'Titik dari GPS, akurasi sekitar ' + formatJarak(lokasi.akurasi) + (wilayah ? ', ' + wilayah : '') + '.' +
-          (lokasi.akurasi > 50 && modePeta !== 'tanpa' ? ' Kurang tepat? Geser pin di peta.' : '')
-      );
-    } else if (lokasi.metode === 'fasilitas') {
-      infoLokasi('Lokasi: ' + lokasi.nama + '.');
-    } else {
-      infoLokasi('Titik di peta sudah dipilih' + (wilayah ? ' (' + wilayah + ')' : '') + '.');
-    }
+  function pilihTitikKoreksi(gps) {
+    bukaCariFasilitas(false);
+    mintaTitik($('contribDialog'), {
+      gps: gps,
+      awal: gps ? null : koreksi.lokasi,
+      selesai: function (lokasi) {
+        aturLokasiKoreksi(lokasi);
+        $(TOMBOL_CARA[lokasi.metode]).focus();
+      },
+      batal: function () { $(gps ? 'cGps' : 'cPeta').focus(); },
+    }, function (teks) { $('cLokasiInfo').textContent = teks; });
   }
 
   function bukaCariFasilitas(buka) {
@@ -1493,7 +2018,7 @@
       btn.addEventListener('click', function () {
         if (!$('cNama').value.trim()) $('cNama').value = item.nama;
         bukaCariFasilitas(false);
-        aturLokasi({ metode: 'fasilitas', lat: item.lat, lon: item.lon, id: item.id, nama: item.nama });
+        aturLokasiKoreksi({ metode: 'fasilitas', lat: item.lat, lon: item.lon, id: item.id, nama: item.nama });
         $('cFas').focus();
       });
       box.appendChild(btn);
@@ -1507,288 +2032,169 @@
     }
   }
 
-  function ambilGpsLaporan() {
-    bukaCariFasilitas(false);
-    var caraLain = ' Pakai cara lain: ' + (modePeta === 'tanpa' ? '' : 'pilih di peta, ') + 'pilih fasilitas, atau tulis patokan.';
-    if (!('geolocation' in navigator) || window.isSecureContext === false) {
-      infoLokasi('Lokasi HP tidak bisa dibaca di browser ini.' + caraLain);
-      return;
-    }
-    var giliran = ++formLapor.gps;
-    tandaiCara('gps');
-    $('cGps').setAttribute('aria-busy', 'true');
-    infoLokasi('Mencari lokasi Anda…');
-    getPosition({ enableHighAccuracy: true, timeout: 12000, maximumAge: 0 })
-      .catch(function (err) {
-        if (err && err.code === 1) throw err;
-        return getPosition({ enableHighAccuracy: false, timeout: 12000, maximumAge: 60000 });
-      })
-      .then(function (pos) {
-        if (giliran !== formLapor.gps) return;
-        var lat = pos.coords.latitude;
-        var lon = pos.coords.longitude;
-        if (!dalamBatasLapor(lat, lon)) {
-          aturLokasi(null);
-          infoLokasi('Lokasi Anda di luar Kecamatan Kendal.' + caraLain);
-          return;
-        }
-        aturLokasi({ metode: 'gps', lat: lat, lon: lon, akurasi: Math.round(pos.coords.accuracy || 0) });
-      })
-      .catch(function (err) {
-        if (giliran !== formLapor.gps) return;
-        catatMasalah('gps', err);
-        aturLokasi(formLapor.lokasi);
-        infoLokasi(
-          (err && err.code === 1 ? 'Izin lokasi ditolak.' : 'Lokasi belum ditemukan. Pastikan GPS aktif.') + caraLain +
-            (formLapor.lokasi ? ' Titik sebelumnya tetap dipakai.' : '')
-        );
-      })
-      .then(function () { $('cGps').removeAttribute('aria-busy'); });
-  }
-
-  // Form ditutup sementara (isinya tetap) agar peta bisa disentuh.
-  function mulaiPilihTitik() {
-    if (modePeta === 'tanpa' || formLapor.pin) return;
-    bukaCariFasilitas(false);
-    formLapor.gps++;
-    $('cGps').removeAttribute('aria-busy');
-    var lama = formLapor.lokasi;
-    var tengah = map.getCenter();
-    var awal = lama ? [lama.lon, lama.lat] : [tengah.lng, tengah.lat];
-    if (!dalamBatasLapor(awal[1], awal[0])) awal = CENTER_LNGLAT;
-    closeSheet($('contribDialog'));
-    document.body.classList.add('memilih-titik');
-    $('pickBar').hidden = false;
-    gulirKePeta();
-
-    var el = document.createElement('div');
-    el.className = 'pin-lapor';
-    el.tabIndex = 0;
-    el.setAttribute('role', 'img');
-    el.setAttribute('aria-label', 'Pin lokasi laporan. Geser dengan jari atau tombol panah.');
-    var pin = new GL.Marker({ element: el, anchor: 'center', draggable: true }).setLngLat(awal).addTo(map);
-    formLapor.pin = pin;
-    el.addEventListener('keydown', function (ev) {
-      var arah = { ArrowUp: [0, 1], ArrowDown: [0, -1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[ev.key];
-      if (!arah) return;
-      ev.preventDefault();
-      ev.stopPropagation();
-      var p = pin.getLngLat();
-      pin.setLngLat([p.lng + arah[0] * 0.0001, p.lat + arah[1] * 0.0001]); // sekitar 11 m
-      infoPin();
-    });
-    pin.on('dragend', infoPin);
-    map.on('click', pindahPin);
-    map.easeTo({ center: awal, zoom: Math.max(map.getZoom(), 16), pitch: 0, duration: reducedMotion ? 0 : 400 });
-    infoPin();
-    $('pickOk').focus({ preventScroll: true });
-  }
-
-  function pindahPin(ev) {
-    if (!formLapor.pin) return;
-    formLapor.pin.setLngLat([ev.lngLat.lng, ev.lngLat.lat]);
-    infoPin();
-  }
-
-  function infoPin() {
-    var p = formLapor.pin.getLngLat();
-    var sah = dalamBatasLapor(p.lat, p.lng);
-    var wilayah = sah ? cariWilayahAdmin(p.lat, p.lng) : '';
-    $('pickOk').disabled = !sah;
-    $('pickInfo').textContent = sah
-      ? 'Ketuk peta atau geser pin.' + (wilayah ? ' Titik ada di ' + wilayah + '.' : '')
-      : 'Titik di luar Kecamatan Kendal. Geser pin kembali ke dalam.';
-  }
-
-  function selesaiPilihTitik(pakai) {
-    var pin = formLapor.pin;
-    if (!pin) return;
-    var p = pin.getLngLat();
-    map.off('click', pindahPin);
-    pin.remove();
-    formLapor.pin = null;
-    document.body.classList.remove('memilih-titik');
-    $('pickBar').hidden = true;
-    if (pakai) {
-      var lama = formLapor.lokasi;
-      // Pin yang tidak digeser tetap memakai cara dan akurasi semula.
-      var tetap = lama && Math.abs(lama.lat - p.lat) < 1e-6 && Math.abs(lama.lon - p.lng) < 1e-6;
-      if (!tetap) aturLokasi({ metode: 'peta', lat: p.lat, lon: p.lng });
-    } else {
-      aturLokasi(formLapor.lokasi);
-    }
-    openSheet($('contribDialog'));
-    $(formLapor.lokasi ? 'cGeser' : 'cPeta').focus();
-  }
-
-  // Status kirim: siap | mengirim | gagal
-  function tombolKirim(status) {
-    var btn = $('cKirim');
-    formLapor.mengirim = status === 'mengirim';
-    btn.disabled = formLapor.mengirim;
-    if (formLapor.mengirim) btn.setAttribute('aria-busy', 'true');
-    else btn.removeAttribute('aria-busy');
-    btn.classList.toggle('is-loading', formLapor.mengirim);
-    btn.textContent = formLapor.mengirim
-      ? 'Mengirim…'
-      : status === 'gagal' ? 'Coba lagi' : laporanApiUrl() ? 'Kirim laporan' : 'Buat laporan';
-  }
-
-  function gagalKirim(pesan) {
-    $('cError').textContent = pesan;
-    $('cError').hidden = false;
-    $('cKirim').scrollIntoView({ block: 'nearest' }); // pesan tepat di atas tombol
-  }
-
-  // ---------- Kontribusi warga ----------
-
   function fillCategorySelect() {
     var sel = $('cKategori');
     sel.textContent = '';
-    state.data.kategori.forEach(function (k) {
-      var opt = document.createElement('option');
-      opt.value = k.label;
-      opt.textContent = k.label;
-      sel.appendChild(opt);
-    });
-    var other = document.createElement('option');
-    other.value = 'Lainnya';
-    other.textContent = 'Lainnya';
-    sel.appendChild(other);
+    state.data.kategori.forEach(function (k) { sel.add(new Option(k.label, k.label)); });
+    sel.add(new Option('Lainnya', 'Lainnya'));
   }
 
   function syncPerubahan() {
-    $('cPerubahanWrap').hidden = $('cJenis').value !== 'Laporkan data salah';
+    $('cPerubahanWrap').hidden = $('cJenis').value !== 'koreksi';
   }
 
-  function openingContrib(item) {
-    var dlg = $('contribDialog');
-    if (formLapor.pin) { // sedang memilih titik: kembali ke form yang sama
-      selesaiPilihTitik(false);
-      return;
-    }
-    // Isi yang belum terkirim dipertahankan, kecuali pengguna melapor untuk
-    // fasilitas tertentu lewat kartunya.
-    var baru = !!item || !formLapor.berisi;
-    if (baru) {
-      $('contribForm').reset();
-      aturLokasi(null);
-      bukaCariFasilitas(false);
-      formLapor.berisi = false;
-    }
-    $('cError').hidden = true;
-    $('contribResult').hidden = true;
-    $('contribForm').hidden = false;
-    $('cCaraLain').hidden = true;
-    $('cPeta').hidden = modePeta === 'tanpa';
-    tombolKirim('siap');
-    if (!$('cKategori').options.length && state.data) fillCategorySelect();
-    var modeNote = $('cModeNote');
-    if (laporanApiUrl()) {
-      modeNote.textContent =
-        'Laporan dikirim ke server peta dengan status awal "baru" (belum diverifikasi), tampil sementara, lalu hilang otomatis setelah kedaluwarsa. Jangan cantumkan data pribadi; untuk darurat hubungi 112/110/113/119.';
-      modeNote.hidden = false;
-      resetTurnstile();
-    } else {
-      modeNote.textContent = '';
-      modeNote.hidden = true;
-    }
+  function kosongkanKoreksi() {
+    $('contribForm').reset();
+    koreksi.idData = '';
+    aturLokasiKoreksi(null);
+    bukaCariFasilitas(false);
+    koreksi.berisi = false;
+    syncPerubahan();
+    $('cSalin').hidden = true;
+    tombolKirim(UI_KOREKSI, 'siap');
+  }
+
+  function bukaKoreksi(item) {
+    // Isi yang belum terkirim dipertahankan, kecuali dibuka dari kartu fasilitas.
+    if (item || !koreksi.berisi) kosongkanKoreksi();
+    galat('cError', '');
     $('cSukses').hidden = true;
-    $('cSukses').textContent = '';
+    $('cPeta').hidden = modePeta === 'tanpa';
+    if (!$('cKategori').options.length && state.data) fillCategorySelect();
     if (item) {
       var cat = categoryById(item.kategori);
-      $('cJenis').value = 'Laporkan data salah';
+      $('cJenis').value = 'koreksi';
       $('cNama').value = item.nama;
       $('cKategori').value = cat ? cat.label : 'Lainnya';
-      $('cKategori').dataset.id = item.id;
-      aturLokasi({ metode: 'fasilitas', lat: item.lat, lon: item.lon, id: item.id, nama: item.nama });
-    } else if (baru) {
-      delete $('cKategori').dataset.id;
+      koreksi.idData = item.id;
+      aturLokasiKoreksi({ metode: 'fasilitas', lat: item.lat, lon: item.lon, id: item.id, nama: item.nama });
+      syncPerubahan();
     }
-    syncPerubahan();
-    openSheet(dlg);
-    siapkanTurnstile();
+    openSheet($('contribDialog'));
+    siapkanTurnstile('cTurnstile');
   }
 
-  function buildReport() {
-    var jenis = $('cJenis').value;
+  function teksKoreksi() {
+    var jenis = $('cJenis').value === 'koreksi' ? 'Data salah' : 'Usul fasilitas baru';
     var nama = $('cNama').value.trim();
-    var kategori = $('cKategori').value;
-    var titik = formLapor.lokasi;
-    var lat = titik ? titik.lat.toFixed(5) : '';
-    var lon = titik ? titik.lon.toFixed(5) : '';
-    var patokan = $('cPatokan').value.trim();
     var ket = $('cKet').value.trim();
+    var baris = ['[' + jenis + ']', 'Nama: ' + nama, 'Kategori: ' + $('cKategori').value];
+    if ($('cJenis').value === 'koreksi') baris.push('Yang salah: ' + $('cPerubahan').value);
+    if (koreksi.idData) baris.push('ID data: ' + koreksi.idData);
+    baris = baris.concat(barisLokasi(koreksi.lokasi, $('cPatokan').value.trim()));
+    if (ket) baris.push('Keterangan: ' + ket);
+    return { judul: '[' + jenis + '] ' + nama, text: baris.join('\n') };
+  }
 
-    var lines = [
-      '[' + jenis + ']',
-      'Nama: ' + nama,
-      'Kategori: ' + kategori,
-    ];
-    if (jenis === 'Laporkan data salah') lines.push('Jenis perubahan: ' + $('cPerubahan').value);
-    if ($('cKategori').dataset.id) lines.push('ID data: ' + $('cKategori').dataset.id);
-    if (lat && lon) {
-      lines.push('Koordinat: ' + lat + ', ' + lon);
-      lines.push(
-        'Peta: https://www.openstreetmap.org/?mlat=' +
-          encodeURIComponent(lat) +
-          '&mlon=' +
-          encodeURIComponent(lon) +
-          '#map=18/' +
-          encodeURIComponent(lat) +
-          '/' +
-          encodeURIComponent(lon)
-      );
+  // ---------- Pengiriman (dipakai kedua form) ----------
+
+  var UI_LAPOR = { tombol: 'lKirim', galat: 'lError', salin: 'lSalin', teks: 'Kirim laporan', mengirim: false };
+  var UI_KOREKSI = { tombol: 'cKirim', galat: 'cError', salin: 'cSalin', teks: 'Kirim koreksi', mengirim: false };
+
+  function galat(id, pesan, idKolom) {
+    $(id).textContent = pesan;
+    $(id).hidden = !pesan;
+    if (!pesan) {
+      $(id).closest('form').querySelectorAll('[aria-invalid]').forEach(function (k) { k.removeAttribute('aria-invalid'); });
+      return;
     }
-    if (patokan) lines.push('Patokan: ' + patokan);
-    if (ket) lines.push('Keterangan: ' + ket);
-    return { text: lines.join('\n'), jenis: jenis, nama: nama, lat: lat, lon: lon };
+    if (idKolom) {
+      $(idKolom).setAttribute('aria-invalid', 'true');
+      $(idKolom).focus();
+    } else $(id).scrollIntoView({ block: 'nearest' });
+  }
+
+  // status: siap | mengirim | gagal
+  function tombolKirim(ui, status) {
+    var btn = $(ui.tombol);
+    ui.mengirim = status === 'mengirim';
+    btn.disabled = ui.mengirim;
+    btn.classList.toggle('is-loading', ui.mengirim);
+    if (ui.mengirim) btn.setAttribute('aria-busy', 'true');
+    else btn.removeAttribute('aria-busy');
+    btn.textContent = ui.mengirim ? 'Mengirim…' : status === 'gagal' ? 'Coba lagi' : ui.teks;
+  }
+
+  function kirimForm(ui, payload, buatTeks, berhasil) {
+    if (ui.mengirim) return;
+    galat(ui.galat, '');
+    if (!laporanApiUrl()) {
+      closeSheet($(ui.tombol).closest('dialog'));
+      bukaSalin(buatTeks());
+      return;
+    }
+    if (turnstileSiteKey() && !state.turnstileToken) {
+      galat(ui.galat, 'Selesaikan pemeriksaan keamanan di atas tombol kirim dulu.');
+      return;
+    }
+    payload.turnstileToken = state.turnstileToken || '';
+    tombolKirim(ui, 'mengirim');
+    kirimKeApi(payload)
+      .then(function (hasil) {
+        if (hasil.ok && hasil.data && hasil.data.ok) {
+          tombolKirim(ui, 'siap');
+          $(ui.salin).hidden = true;
+          var item = normalisasiLaporan(hasil.data.item);
+          tambahLaporan(item);
+          berhasil(item);
+          return;
+        }
+        var status = Number(hasil.status || 0);
+        var pesan = (hasil.data && hasil.data.error) || '';
+        catatMasalah('laporan', 'HTTP ' + status + ' ' + pesan);
+        tombolKirim(ui, 'gagal');
+        if (status >= 400 && status < 500) {
+          galat(ui.galat, pesan || 'Laporan ditolak. Periksa isian lalu coba lagi.');
+        } else {
+          $(ui.salin).hidden = false;
+          galat(ui.galat, 'Belum terkirim karena server bermasalah. Isian Anda masih ada, coba lagi sebentar lagi.');
+        }
+      })
+      .catch(function (err) {
+        catatMasalah('laporan', err);
+        tombolKirim(ui, 'gagal');
+        $(ui.salin).hidden = false;
+        galat(ui.galat, 'Belum terkirim. Periksa internet lalu coba lagi; isian Anda masih ada.');
+      })
+      .then(resetTurnstile);
+  }
+
+  function tambahLaporan(item) {
+    if (item) {
+      state.laporan = [item].concat((state.laporan || []).filter(function (x) { return x.id !== item.id; }));
+      state.laporanGagal = false;
+      state.overlays.laporan = true;
+      $('layerLaporan').checked = true;
+      renderLaporanMarkers();
+      renderSiagaLaporan();
+    }
+    muatLaporan();
+  }
+
+  function bukaSalin(report) {
+    $('contribText').value = report.text;
+    configureContribLinks(report);
+    openSheet($('salinDialog'));
   }
 
   function configureContribLinks(report) {
     var gh = $('contribGithub');
+    gh.hidden = !CFG.githubRepo;
     if (CFG.githubRepo) {
-      var title = '[' + report.jenis + '] ' + report.nama;
-      gh.href =
-        'https://github.com/' +
-        CFG.githubRepo +
-        '/issues/new?labels=data&title=' +
-        encodeURIComponent(title) +
-        '&body=' +
-        encodeURIComponent(report.text + '\n\nDikirim dari peta Kebondalem.');
-      gh.hidden = false;
-    } else {
-      gh.hidden = true;
+      gh.href = 'https://github.com/' + CFG.githubRepo + '/issues/new?labels=data&title=' +
+        encodeURIComponent(report.judul) + '&body=' + encodeURIComponent(report.text);
     }
-
     var mail = $('contribMail');
+    mail.hidden = !CFG.kontakEmail;
     if (CFG.kontakEmail) {
-      mail.href =
-        'mailto:' +
-        CFG.kontakEmail +
-        '?subject=' +
-        encodeURIComponent('[' + report.jenis + '] ' + report.nama) +
-        '&body=' +
-        encodeURIComponent(report.text);
-      mail.hidden = false;
-    } else {
-      mail.hidden = true;
+      mail.href = 'mailto:' + CFG.kontakEmail + '?subject=' + encodeURIComponent(report.judul) + '&body=' + encodeURIComponent(report.text);
     }
-
-    var formLink = $('contribFormLink');
     var formUrl = googleFormUrl();
-    if (formUrl) {
-      formLink.href = formUrl;
-      formLink.hidden = false;
-    } else {
-      formLink.hidden = true;
-    }
-
+    $('contribFormLink').hidden = !formUrl;
+    if (formUrl) $('contribFormLink').href = formUrl;
     $('contribNote').textContent = formUrl
-      ? 'Salin laporan, buka formulir, tempel, lalu tekan Kirim di formulir. Laporan belum terkirim sebelum itu.'
-      : gh.hidden && mail.hidden
-        ? 'Layanan laporan belum diaktifkan. Salin laporan lalu sampaikan sendiri ke pengelola peta.'
-        : 'Google Form belum diaktifkan. Pakai tombol lain atau salin laporan. Laporan belum terkirim sebelum Anda mengirimnya.';
+      ? 'Belum terkirim. Salin, buka formulir, tempel, lalu tekan Kirim di sana.'
+      : 'Belum terkirim. Salin teks ini dan kirim nanti, atau sampaikan ke kelurahan.';
   }
 
   function googleFormUrl() {
@@ -2665,7 +3071,7 @@
   function collectCameraPreviewCandidates(size, m) {
     var items = (state.cameras && state.cameras.items) || [];
     if (!items.length) return [];
-    if (modePeta !== '3d' || map.getZoom() < CAMERA_PREVIEW_ZOOM_MIN) return [];
+    if (pemilih || modePeta !== '3d' || map.getZoom() < CAMERA_PREVIEW_ZOOM_MIN) return [];
     if (state.overlays.kamera === false || activeCameraPopupGroup) return [];
     var cx = size.w / 2;
     var cy = size.h / 2;
@@ -2961,7 +3367,7 @@
     }
     if (info) {
       info.textContent =
-        'Klik kartu pratinjau/penanda kamera di peta untuk langsung menonton (kartu muncul saat zoom ≥ 13). Atau pilih wilayah lalu tekan "Tonton siaran" (butuh internet; hanya satu stream dimuat per tombol).';
+        'Pilih wilayah, lalu tekan "Tonton siaran". Butuh internet.';
     }
     var filtered = [];
     items.forEach(function (item, idx) {
@@ -3058,12 +3464,12 @@
     });
   }
 
-  // ---------- Kebondalem Siaga: peta risiko dasar statis (Fase 1) ----------
+  // ---------- Siaga: peta risiko dasar statis (Fase 1) ----------
   // Data statis dari data/risiko.json (dibangun skrip/buat-risiko.mjs):
   // profil risiko InaRISK BNPB + titik pantau/fasilitas darurat OpenStreetMap.
   // Bukan kondisi terkini, bukan peringatan dini, bukan pengganti layanan darurat.
   var RISIKO_JENIS = {
-    banjir: { kode: 'B', kelas: 'banjir', label: 'Titik pantau genangan' },
+    banjir: { kode: 'B', kelas: 'banjir', label: 'Rawan genangan' },
     simpang: { kode: 'S', kelas: 'simpang', label: 'Simpang lampu merah' },
     darurat: { kode: '+', kelas: 'darurat', label: 'Fasilitas darurat' },
   };
@@ -3110,7 +3516,7 @@
     if (typeof t.lat === 'number' && typeof t.lon === 'number') {
       kategori.appendChild(
         document.createTextNode(
-          ' · ± ' + formatJarak(haversineM(DEFAULT_CENTER, [t.lat, t.lon])) + ' dari pusat'
+          ' · ' + distanceText(t)
         )
       );
     }
@@ -3141,7 +3547,7 @@
       risikoEl(
         'p',
         'risk-popup-note',
-        'Bukan kondisi terkini. Darurat: 112 (nasional) / 110 / 113 / 119.'
+        'Bukan kondisi saat ini. Darurat: 112.'
       )
     );
     return box;
@@ -3198,7 +3604,6 @@
       if (kotak) kotak.checked = true;
       applyRiskVisibility();
     }
-    closeSheet($('siagaSheet'));
     gulirKePeta();
     if (typeof map.flyTo === 'function') {
       map.flyTo({
@@ -3217,158 +3622,73 @@
   }
 
   function renderSiaga(gagal) {
-    var root = $('siagaContent');
-    if (!root) return;
-    root.textContent = '';
+    var risiko = $('siagaRisiko');
+    var titikBox = $('siagaTitik');
+    risiko.textContent = '';
+    titikBox.textContent = '';
     var data = state.risiko;
     if (!data || !data.meta) {
-      root.appendChild(
-        risikoEl(
-          'p',
-          'hint',
-          gagal
-            ? 'Gagal memuat data risiko dasar. Data ini statis dan tersimpan di situs; muat ulang halaman saat online. Untuk darurat tetap hubungi 112/110/113/119.'
-            : 'Memuat data risiko dasar…'
-        )
-      );
+      var pesan = gagal ? 'Data risiko belum bisa dimuat. Muat ulang halaman saat online.' : 'Memuat data risiko…';
+      risiko.appendChild(risikoEl('p', 'hint', pesan));
+      titikBox.appendChild(risikoEl('p', 'hint', pesan));
       return;
     }
-    var meta = data.meta || {};
+
+    // Risiko: angka tingkat kabupaten
     var profil = data.profil || {};
-    var titik = (data.titik || []).filter(function (t) {
-      return t && typeof t.lat === 'number' && typeof t.lon === 'number';
-    });
-    var tanggal = formatTanggalIso(meta.diperbarui);
-
-    var tags = risikoEl('div', 'siaga-tags');
-    tags.appendChild(risikoEl('span', 'siaga-tag siaga-tag-warn', 'Data statis'));
-    tags.appendChild(risikoEl('span', 'siaga-tag', 'Bukan kondisi terkini'));
-    tags.appendChild(risikoEl('span', 'siaga-tag', 'Perkiraan / indikatif'));
-    root.appendChild(tags);
-
-    var alertBox = risikoEl('div', 'siaga-alert');
-    alertBox.setAttribute('role', 'note');
-    alertBox.appendChild(risikoEl('strong', '', 'Bukan pengganti layanan darurat.'));
-    alertBox.appendChild(
-      document.createTextNode(
-        ' Data ini statis dan indikatif: bukan peringatan dini atau kondisi terkini. ' +
-          'Jika terjadi darurat, hubungi 112 (nasional), 110 (polisi), 113 (pemadam kebakaran), ' +
-          'atau 119 (ambulans), sebutkan lokasi Anda, dan jangan mendekati lokasi bahaya.'
-      )
-    );
-    root.appendChild(alertBox);
-
-    var secProfil = risikoEl('section', 'siaga-section');
-    secProfil.appendChild(risikoEl('h3', '', 'Profil risiko Kabupaten Kendal'));
-    secProfil.appendChild(
-      risikoEl(
-        'p',
-        'siaga-source',
-        'Sumber: ' + (profil.sumber || 'InaRISK BNPB') + ', data tahun ' +
-          (profil.tahun || '-') + ' (data dasar diperbarui ' + (tanggal || '-') + ').'
-      )
-    );
-
-    var banjirJiwa = null;
-    (profil.terpapar || []).forEach(function (row) {
-      if (row && String(row.nama || '').toLowerCase() === 'banjir') banjirJiwa = row.jiwa;
-    });
-    var stats = risikoEl('div', 'siaga-stats');
-    function tambahStat(nilai, label, catatan) {
+    risiko.appendChild(risikoEl('h3', '', 'Risiko bencana Kabupaten Kendal'));
+    risiko.appendChild(risikoEl('p', 'siaga-note', 'Angka tingkat kabupaten tahun ' + (profil.tahun || '-') + ', bukan kondisi hari ini.'));
+    var banjir = (profil.terpapar || []).find(function (r) { return String(r.nama || '').toLowerCase() === 'banjir'; });
+    var stats = risikoEl('dl', 'siaga-stats');
+    [
+      ['Tingkat risiko', profil.kategori || '-', 'indeks ' + formatIndeks(profil.indeks_risiko)],
+      ['Warga terpapar banjir', formatAngka(banjir && banjir.jiwa), 'dari ' + formatAngka(profil.penduduk) + ' penduduk'],
+      ['Rumah di daerah rawan banjir', formatAngka(profil.rumah_risiko_tinggi_banjir), 'risiko tinggi'],
+    ].forEach(function (s) {
       var box = risikoEl('div', 'siaga-stat');
-      box.appendChild(risikoEl('strong', '', nilai));
-      box.appendChild(risikoEl('span', '', label));
-      if (catatan) box.appendChild(risikoEl('small', '', catatan));
+      box.appendChild(risikoEl('dt', '', s[0]));
+      var dd = risikoEl('dd', '');
+      dd.appendChild(risikoEl('strong', '', s[1]));
+      dd.appendChild(document.createTextNode(' ' + s[2]));
+      box.appendChild(dd);
       stats.appendChild(box);
-    }
-    tambahStat(
-      formatIndeks(profil.indeks_risiko),
-      'Indeks risiko',
-      'Kategori ' + (profil.kategori || '-') +
-        ' (ambang InaRISK: <0,4 rendah; 0,4–0,8 sedang; ≥0,8 tinggi)'
-    );
-    tambahStat(
-      formatAngka(banjirJiwa),
-      'Jiwa terpapar banjir',
-      'dari ' + formatAngka(profil.penduduk) + ' penduduk Kab. Kendal'
-    );
-    tambahStat(
-      formatAngka(profil.rumah_risiko_tinggi_banjir),
-      'Rumah di daerah risiko tinggi banjir',
-      'angka tingkat kabupaten (InaRISK)'
-    );
-    secProfil.appendChild(stats);
-    if (profil.metode_kategori) {
-      secProfil.appendChild(risikoEl('p', 'siaga-note', profil.metode_kategori));
-    }
-
-    if (profil.terpapar && profil.terpapar.length) {
-      var det = risikoEl('details', 'siaga-details');
-      det.appendChild(
-        risikoEl('summary', '', 'Rincian jiwa terpapar per jenis bahaya (InaRISK)')
-      );
-      var ulRinci = document.createElement('ul');
-      profil.terpapar.forEach(function (row) {
-        ulRinci.appendChild(
-          risikoEl('li', '', (row.nama || '-') + ': ' + formatAngka(row.jiwa) + ' jiwa')
-        );
-      });
-      det.appendChild(ulRinci);
-      secProfil.appendChild(det);
-    }
-    var linkSumber = risikoEl('p', 'siaga-source');
-    linkSumber.appendChild(document.createTextNode('Sumber resmi: '));
-    var linkInarisk = risikoEl('a', '', 'InaRISK BNPB');
-    linkInarisk.href = 'https://inarisk.bnpb.go.id/';
-    linkInarisk.target = '_blank';
-    linkInarisk.rel = 'noopener';
-    linkSumber.appendChild(linkInarisk);
-    linkSumber.appendChild(document.createTextNode(' · angka profil bersifat statis.'));
-    secProfil.appendChild(linkSumber);
-    root.appendChild(secProfil);
-
-    var secLegenda = risikoEl('section', 'siaga-section');
-    secLegenda.appendChild(risikoEl('h3', '', 'Legenda lapisan risiko'));
-    var ulLegenda = risikoEl('ul', 'siaga-legend');
-    function legendaItem(sampel, judul, isi) {
-      var li = risikoEl('li', '');
-      var icon = risikoEl('span', sampel, '');
-      icon.setAttribute('aria-hidden', 'true');
-      li.appendChild(icon);
-      var span = risikoEl('span', '', '');
-      span.appendChild(risikoEl('strong', '', judul));
-      span.appendChild(document.createTextNode(' — ' + isi));
-      li.appendChild(span);
-      ulLegenda.appendChild(li);
-    }
-    legendaItem('legend-area', 'Zona pantau genangan (radius 150 m)',
-      'lingkaran indikatif di sekitar perlintasan jalan utama × perairan/saluran, bukan delineasi rendaman resmi.');
-    legendaItem('legend-dot legend-dot-banjir', 'Titik pantau genangan (B)',
-      'perlintasan jalan utama dengan saluran/sungai (OpenStreetMap).');
-    legendaItem('legend-dot legend-dot-simpang', 'Simpang lampu merah (S)',
-      'node lampu lalu lintas OpenStreetMap; titik pantau macet/kecelakaan, belum ada data kejadian.');
-    legendaItem('legend-dot legend-dot-darurat', 'Fasilitas darurat (+)',
-      'RS, Polres, PMI dari OpenStreetMap; daftar belum lengkap.');
-    secLegenda.appendChild(ulLegenda);
-    if (meta.metode_zona_banjir) {
-      secLegenda.appendChild(risikoEl('p', 'siaga-note', meta.metode_zona_banjir));
-    }
-    if (meta.keterbatasan) {
-      secLegenda.appendChild(risikoEl('p', 'siaga-note', meta.keterbatasan));
-    }
-    root.appendChild(secLegenda);
-
-    var urut = titik.slice().sort(function (a, b) {
-      return (
-        haversineM(DEFAULT_CENTER, [a.lat, a.lon]) -
-        haversineM(DEFAULT_CENTER, [b.lat, b.lon])
-      );
     });
-    var secList = risikoEl('section', 'siaga-section');
-    secList.appendChild(risikoEl('h3', '', 'Titik pantau & fasilitas darurat (' + urut.length + ')'));
-    secList.appendChild(
-      risikoEl('p', 'siaga-source', 'Urut dari pusat Kebondalem. Tekan "Lihat" untuk membuka di peta.')
-    );
+    risiko.appendChild(stats);
+    if (profil.terpapar && profil.terpapar.length) {
+      var det = risikoEl('details', 'lipat');
+      det.appendChild(risikoEl('summary', '', 'Warga terpapar per jenis bahaya'));
+      var ul = document.createElement('ul');
+      profil.terpapar.forEach(function (row) {
+        ul.appendChild(risikoEl('li', '', (row.nama || '-') + ': ' + formatAngka(row.jiwa) + ' jiwa'));
+      });
+      det.appendChild(ul);
+      risiko.appendChild(det);
+    }
+    var sumber = risikoEl('p', 'siaga-source', 'Sumber: ');
+    var tautan = risikoEl('a', '', 'InaRISK BNPB');
+    tautan.href = 'https://inarisk.bnpb.go.id/';
+    tautan.target = '_blank';
+    tautan.rel = 'noopener';
+    sumber.appendChild(tautan);
+    risiko.appendChild(sumber);
+
+    // Titik pantau
+    var urut = (data.titik || [])
+      .filter(function (t) { return t && typeof t.lat === 'number' && typeof t.lon === 'number'; })
+      .sort(function (a, b) { return jarakM(a) - jarakM(b); });
+    titikBox.appendChild(risikoEl('h3', '', 'Titik pantau (' + urut.length + ')'));
+    titikBox.appendChild(risikoEl('p', 'siaga-note', 'Lokasi yang perlu diwaspadai menurut data peta, bukan kejadian saat ini.'));
+    var legenda = risikoEl('ul', 'siaga-legend');
+    Object.keys(RISIKO_JENIS).forEach(function (id) {
+      var info = RISIKO_JENIS[id];
+      var li = risikoEl('li', '');
+      var ikon = risikoEl('span', 'legend-dot legend-dot-' + info.kelas, info.kode);
+      ikon.setAttribute('aria-hidden', 'true');
+      li.appendChild(ikon);
+      li.appendChild(document.createTextNode(info.label));
+      legenda.appendChild(li);
+    });
+    titikBox.appendChild(legenda);
     var list = risikoEl('ul', 'siaga-list');
     urut.forEach(function (t) {
       var info = risikoInfo(t);
@@ -3378,48 +3698,16 @@
       li.appendChild(icon);
       var body = risikoEl('div', 'siaga-item-body');
       body.appendChild(risikoEl('strong', '', t.nama || info.label));
-      var jarak = haversineM(DEFAULT_CENTER, [t.lat, t.lon]);
-      var sub = info.label + (t.jenis ? ' · ' + t.jenis : '') + ' · ± ' + formatJarak(jarak) + ' dari pusat';
-      body.appendChild(risikoEl('span', 'siaga-item-meta', sub));
+      body.appendChild(risikoEl('span', 'siaga-item-meta', info.label + ' · ' + distanceText(t)));
       li.appendChild(body);
       var btn = risikoEl('button', 'siaga-focus', 'Lihat');
       btn.type = 'button';
       btn.setAttribute('aria-label', 'Lihat ' + (t.nama || info.label) + ' di peta');
-      btn.addEventListener('click', function () {
-        fokusRisiko(t.id);
-      });
+      btn.addEventListener('click', function () { fokusRisiko(t.id); });
       li.appendChild(btn);
       list.appendChild(li);
     });
-    secList.appendChild(list);
-    root.appendChild(secList);
-
-    var secSumber = risikoEl('section', 'siaga-section siaga-foot');
-    secSumber.appendChild(risikoEl('h3', '', 'Sumber & catatan'));
-    if (meta.peringatan) secSumber.appendChild(risikoEl('p', 'siaga-note', meta.peringatan));
-    var catatan = [];
-    if (tanggal) catatan.push('Data dasar diperbarui ' + tanggal + '.');
-    if (meta.catatan_insiden) catatan.push(meta.catatan_insiden);
-    if (catatan.length) secSumber.appendChild(risikoEl('p', 'siaga-note', catatan.join(' ')));
-    var ulSumber = risikoEl('ul', 'siaga-legend');
-    (meta.sumber || []).forEach(function (src) {
-      var li = risikoEl('li', '');
-      li.appendChild(risikoEl('span', '', '•'));
-      var span = risikoEl('span', '', '');
-      if (src.url && /^https:\/\//i.test(src.url)) {
-        var a = risikoEl('a', '', src.nama || src.url);
-        a.href = src.url;
-        a.target = '_blank';
-        a.rel = 'noopener';
-        span.appendChild(a);
-      } else {
-        span.textContent = src.nama || '';
-      }
-      li.appendChild(span);
-      ulSumber.appendChild(li);
-    });
-    if (ulSumber.childNodes.length) secSumber.appendChild(ulSumber);
-    root.appendChild(secSumber);
+    titikBox.appendChild(list);
   }
 
   // ---------- Laporan warga near-realtime (Fase 2) ----------
@@ -3448,11 +3736,16 @@
   }
 
   function labelJenisLaporan(jenis) {
-    return jenis === 'koreksi' ? 'Laporan data salah' : 'Usul fasilitas baru';
+    return jenis === 'koreksi' ? 'Koreksi data' : 'Usul fasilitas';
   }
 
-  function labelStatusLaporan(status) {
-    return status === 'terverifikasi' ? 'Laporan warga · terverifikasi admin' : 'Laporan warga · belum diverifikasi';
+  function waktuLalu(iso) {
+    var menit = Math.floor((Date.now() - Date.parse(iso)) / 60000);
+    if (!isFinite(menit)) return '';
+    if (menit < 1) return 'baru saja';
+    if (menit < 60) return menit + ' menit lalu';
+    if (menit < 1440) return Math.floor(menit / 60) + ' jam lalu';
+    return Math.floor(menit / 1440) + ' hari lalu';
   }
 
   function formatWaktuIso(iso) {
@@ -3484,7 +3777,7 @@
     }
     return {
       id: id,
-      jenis: raw.jenis === 'koreksi' ? 'koreksi' : 'usul',
+      jenis: raw.jenis === 'koreksi' || raw.jenis === 'kejadian' ? raw.jenis : 'usul',
       judul: teks(raw.judul, 120) || 'Laporan warga',
       kategori: teks(raw.kategori, 60),
       deskripsi: teks(raw.deskripsi, 600),
@@ -3494,7 +3787,7 @@
       patokan: patokan,
       metode: teks(raw.location_method, 20),
       akurasi: typeof raw.accuracy_m === 'number' && isFinite(raw.accuracy_m) ? raw.accuracy_m : null,
-      wilayah: teks(raw.wilayah, 40) || (adaTitik ? 'Kecamatan Kendal' : ''),
+      wilayah: teks(raw.wilayah, 40),
       status: raw.status === 'terverifikasi' ? 'terverifikasi' : 'baru',
       sumber: 'warga',
       created_at: created,
@@ -3521,61 +3814,34 @@
     });
   }
 
+  // Judul kejadian selalu dari kategori; laporan lama memakai judul pelapor.
+  function rincianLaporan(item) {
+    return [
+      item.jenis === 'kejadian' ? '' : labelJenisLaporan(item.jenis) + (item.kategori ? ' · ' + item.kategori : ''),
+      item.wilayah,
+      waktuLalu(item.created_at),
+    ].filter(Boolean).join(' · ');
+  }
+
+  function lencanaStatus(item) {
+    var ok = item.status === 'terverifikasi';
+    return risikoEl('span', 'laporan-badge ' + (ok ? 'laporan-badge-ok' : 'laporan-badge-baru'), ok ? 'Terverifikasi' : 'Belum diverifikasi');
+  }
+
   function buatPopupLaporan(item) {
     var box = risikoEl('div', 'laporan-popup-body');
     box.appendChild(risikoEl('h3', '', item.judul));
-    box.appendChild(
-      risikoEl(
-        'span',
-        'laporan-badge ' + (item.status === 'terverifikasi' ? 'laporan-badge-ok' : 'laporan-badge-baru'),
-        labelStatusLaporan(item.status)
-      )
-    );
-    box.appendChild(
-      risikoEl('p', 'laporan-jenis', labelJenisLaporan(item.jenis) + (item.kategori ? ' · ' + item.kategori : ''))
-    );
-    if (item.perubahan) box.appendChild(risikoEl('p', 'laporan-jenis', 'Jenis perubahan: ' + item.perubahan));
+    box.appendChild(lencanaStatus(item));
+    box.appendChild(risikoEl('p', 'laporan-jenis', rincianLaporan(item)));
+    if (item.perubahan) box.appendChild(risikoEl('p', 'laporan-jenis', 'Yang salah: ' + item.perubahan));
     if (item.deskripsi) box.appendChild(risikoEl('p', 'laporan-deskripsi', item.deskripsi));
     if (item.patokan) box.appendChild(risikoEl('p', 'laporan-jenis', 'Patokan: ' + item.patokan));
     if (item.metode === 'gps' && item.akurasi !== null) {
       box.appendChild(risikoEl('p', 'risk-popup-meta', 'Titik dari GPS pelapor, akurasi sekitar ' + formatJarak(item.akurasi) + '.'));
     }
-    if (punyaTitik(item)) {
-      box.appendChild(
-        risikoEl(
-          'p',
-          'risk-popup-meta',
-          'Koordinat: ' + item.lat.toFixed(5) + ', ' + item.lon.toFixed(5) +
-            ' · ± ' + formatJarak(haversineM(DEFAULT_CENTER, [item.lat, item.lon])) + ' dari pusat' +
-            (item.wilayah ? ' · ' + item.wilayah : '')
-        )
-      );
-    }
-    var waktu = formatWaktuIso(item.created_at);
-    var kedaluwarsa = formatWaktuIso(item.expires_at);
-    box.appendChild(
-      risikoEl(
-        'p',
-        'risk-popup-meta',
-        'Dilaporkan: ' + (waktu || item.created_at || '-') + (kedaluwarsa ? ' · Berlaku sampai: ' + kedaluwarsa : '')
-      )
-    );
-    box.appendChild(
-      risikoEl(
-        'p',
-        'risk-popup-meta',
-        item.status === 'terverifikasi'
-          ? 'Sumber: laporan warga (sudah diverifikasi admin).'
-          : 'Sumber: laporan warga (belum diverifikasi; belum tentu benar).'
-      )
-    );
-    box.appendChild(
-      risikoEl(
-        'p',
-        'risk-popup-note',
-        'Bukan layanan darurat dan bukan peringatan resmi. Jangan mendekati lokasi bahaya. Darurat: 112 (nasional) / 110 / 113 / 119.'
-      )
-    );
+    box.appendChild(risikoEl('p', 'risk-popup-meta',
+      'Dilaporkan ' + (formatWaktuIso(item.created_at) || '-') + '. Tampil sampai ' + formatWaktuIso(item.expires_at) + '.'));
+    box.appendChild(risikoEl('p', 'risk-popup-note', 'Laporan warga, bukan peringatan resmi. Darurat: 112.'));
     return box;
   }
 
@@ -3584,12 +3850,16 @@
     var el = document.createElement('div');
     el.className = 'marker-laporan ' + (terverifikasi ? 'marker-laporan-terverifikasi' : 'marker-laporan-baru');
     el.title =
-      'Laporan warga (' + (terverifikasi ? 'terverifikasi admin' : 'belum diverifikasi') + '): ' + item.judul;
+      'Laporan warga (' + (terverifikasi ? 'terverifikasi' : 'belum diverifikasi') + '): ' + item.judul;
+    if (item.jenis === 'kejadian') {
+      el.classList.add('marker-kejadian');
+      el.appendChild(ikonKejadian(item.kategori));
+    }
     el.setAttribute('role', 'button');
     el.setAttribute('tabindex', '0');
     el.setAttribute(
       'aria-label',
-      'Laporan warga: ' + item.judul + ', ' + (terverifikasi ? 'terverifikasi admin' : 'belum diverifikasi') +
+      'Laporan warga: ' + item.judul + ', ' + (terverifikasi ? 'terverifikasi' : 'belum diverifikasi') +
         '. Buka keterangan.'
     );
     var popup = new GL.Popup({
@@ -3775,7 +4045,6 @@
       if (kotak) kotak.checked = true;
       applyLaporanVisibility();
     }
-    closeSheet($('siagaSheet'));
     gulirKePeta();
     var d = entry.data;
     if (typeof map.flyTo === 'function') {
@@ -3791,169 +4060,62 @@
     if (entry.popup && !entry.popup.isOpen()) entry.marker.togglePopup();
     actionStatus(
       'Menampilkan laporan warga: ' + d.judul + ' (' +
-        (d.status === 'terverifikasi' ? 'terverifikasi admin' : 'belum diverifikasi') + ').'
+        (d.status === 'terverifikasi' ? 'terverifikasi' : 'belum diverifikasi') + ').'
     );
   }
 
   function renderSiagaLaporan() {
-    var root = $('siagaLaporan');
-    if (!root) return;
+    var root = $('isiLaporan');
     root.textContent = '';
-    var aktif = laporanAktif();
-    var sec = risikoEl('div', 'siaga-section laporan-section');
-    sec.appendChild(risikoEl('h3', '', 'Laporan warga terbaru' + (aktif.length ? ' (' + aktif.length + ')' : '')));
     if (!laporanApiUrl()) {
-      sec.appendChild(
-        risikoEl(
-          'p',
-          'siaga-note',
-          'Laporan warga near-realtime belum diaktifkan: isi laporanApiUrl di config.js. Sementara itu gunakan tombol Laporkan untuk mengirim lewat jalur yang tersedia.'
-        )
-      );
-      root.appendChild(sec);
+      root.appendChild(risikoEl('p', 'siaga-note', 'Laporan warga belum diaktifkan.'));
       return;
     }
-    var info;
-    if (state.laporanGagal) {
-      info = 'Gagal memperbarui dari server; menampilkan data terakhir yang belum kedaluwarsa.';
-    } else if (state.laporanLastFetch) {
-      info =
-        'Diperbarui ' + formatWaktuIso(new Date(state.laporanLastFetch).toISOString()) +
-        ' · otomatis tiap 25 detik saat tab terlihat.';
-    } else {
-      info = 'Memuat laporan warga…';
-    }
-    sec.appendChild(risikoEl('p', 'siaga-note', info));
-    sec.appendChild(
-      risikoEl(
-        'p',
-        'laporan-disclaimer',
-        'Laporan warga berstatus belum diverifikasi atau terverifikasi admin, berlaku sementara lalu hilang otomatis. Belum tentu benar; bukan peringatan resmi dan bukan layanan darurat. Jangan mendekati lokasi bahaya. Darurat: 112/110/113/119.'
-      )
-    );
+    var aktif = laporanAktif().filter(function (i) { return !state.kelurahan || i.wilayah === state.kelurahan; });
+    root.appendChild(risikoEl('h3', '', 'Laporan warga' + (aktif.length ? ' (' + aktif.length + ')' : '')));
+    root.appendChild(risikoEl('p', 'siaga-note',
+      state.laporanGagal ? 'Belum bisa diperbarui. Ini data terakhir yang tersimpan.'
+        : state.laporanLastFetch ? 'Belum tentu benar. Jangan mendekati lokasi bahaya.'
+          : 'Memuat laporan…'));
     if (!aktif.length) {
-      sec.appendChild(risikoEl('p', 'siaga-note', 'Belum ada laporan warga aktif saat ini.'));
-    } else {
-      var ul = risikoEl('ul', 'siaga-list laporan-list');
-      aktif.forEach(function (item) {
-        var li = risikoEl('li', 'siaga-item laporan-item');
-        li.appendChild(
-          risikoEl(
-            'span',
-            'laporan-dot ' + (item.status === 'terverifikasi' ? 'laporan-dot-ok' : 'laporan-dot-baru'),
-            ''
-          )
-        );
-        var body = risikoEl('div', 'siaga-item-body');
-        body.appendChild(risikoEl('strong', '', item.judul));
-        body.appendChild(
-          risikoEl(
-            'span',
-            'siaga-item-meta',
-            labelStatusLaporan(item.status) + ' · ' + labelJenisLaporan(item.jenis) +
-              (item.kategori ? ' · ' + item.kategori : '')
-          )
-        );
-        body.appendChild(
-          risikoEl(
-            'span',
-            'siaga-item-meta',
-            'Dilaporkan ' + (formatWaktuIso(item.created_at) || '-') + (item.wilayah ? ' · ' + item.wilayah : '')
-          )
-        );
-        if (item.patokan) {
-          body.appendChild(risikoEl('span', 'laporan-patokan', 'Patokan: ' + item.patokan));
-        }
-        if (item.deskripsi) {
-          body.appendChild(
-            risikoEl(
-              'span',
-              'siaga-item-meta',
-              item.deskripsi.length > 140 ? item.deskripsi.slice(0, 137) + '…' : item.deskripsi
-            )
-          );
-        }
-        li.appendChild(body);
-        // Laporan yang hanya memakai patokan tidak punya titik di peta.
-        if (punyaTitik(item)) {
-          var btn = risikoEl('button', 'siaga-focus', 'Lihat');
-          btn.type = 'button';
-          btn.setAttribute('aria-label', 'Lihat laporan warga ' + item.judul + ' di peta');
-          btn.addEventListener('click', function () {
-            fokusLaporan(item.id);
-          });
-          li.appendChild(btn);
-        }
-        ul.appendChild(li);
-      });
-      sec.appendChild(ul);
-    }
-    root.appendChild(sec);
-  }
-
-  // ---------- Form laporan: kirim ke API atau fallback alur lama ----------
-
-  function cariWilayahAdmin(lat, lon) {
-    var gj = state.admin;
-    if (!gj || !Array.isArray(gj.features)) return '';
-    function dalamRing(ring) {
-      if (!Array.isArray(ring) || ring.length < 4) return false;
-      var dalam = false;
-      for (var i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-        var xi = ring[i][0];
-        var yi = ring[i][1];
-        var xj = ring[j][0];
-        var yj = ring[j][1];
-        var potong = yi > lat !== yj > lat && lon < ((xj - xi) * (lat - yi)) / (yj - yi) + xi;
-        if (potong) dalam = !dalam;
+      if (state.laporanLastFetch) {
+        root.appendChild(risikoEl('p', 'empty', state.kelurahan
+          ? 'Tidak ada laporan aktif di kelurahan ini. Laporan yang hanya memakai patokan ada di "Semua kelurahan".'
+          : 'Tidak ada laporan aktif. Lihat kejadian? Tekan Laporkan.'));
       }
-      return dalam;
+      return;
     }
-    for (var i = 0; i < gj.features.length; i++) {
-      var f = gj.features[i];
-      var props = f && f.properties;
-      var geom = f && f.geometry;
-      if (!props || !props.nama || !geom || !Array.isArray(geom.coordinates)) continue;
-      if (geom.type === 'Polygon') {
-        if (geom.coordinates[0] && dalamRing(geom.coordinates[0])) return props.nama;
-      } else if (geom.type === 'MultiPolygon') {
-        for (var p = 0; p < geom.coordinates.length; p++) {
-          if (geom.coordinates[p][0] && dalamRing(geom.coordinates[p][0])) return props.nama;
-        }
+    var ul = risikoEl('ul', 'siaga-list laporan-list');
+    aktif.forEach(function (item) {
+      var li = risikoEl('li', 'siaga-item laporan-item');
+      var dot = risikoEl('span', 'laporan-dot ' + (item.status === 'terverifikasi' ? 'laporan-dot-ok' : 'laporan-dot-baru'), '');
+      dot.setAttribute('aria-hidden', 'true');
+      if (item.jenis === 'kejadian') dot.appendChild(ikonKejadian(item.kategori));
+      li.appendChild(dot);
+      var body = risikoEl('div', 'siaga-item-body');
+      body.appendChild(risikoEl('strong', '', item.judul));
+      body.appendChild(risikoEl('span', 'siaga-item-meta', rincianLaporan(item)));
+      body.appendChild(lencanaStatus(item));
+      if (item.patokan) body.appendChild(risikoEl('span', 'laporan-patokan', 'Patokan: ' + item.patokan));
+      if (item.deskripsi) {
+        body.appendChild(risikoEl('span', 'laporan-patokan', item.deskripsi.length > 140 ? item.deskripsi.slice(0, 137) + '…' : item.deskripsi));
       }
-    }
-    return '';
+      li.appendChild(body);
+      // Laporan yang hanya memakai patokan tidak punya titik di peta.
+      if (punyaTitik(item)) {
+        var btn = risikoEl('button', 'siaga-focus', 'Lihat');
+        btn.type = 'button';
+        btn.setAttribute('aria-label', 'Lihat laporan ' + item.judul + ' di peta');
+        btn.addEventListener('click', function () { fokusLaporan(item.id); });
+        li.appendChild(btn);
+      }
+      ul.appendChild(li);
+    });
+    root.appendChild(ul);
   }
 
-  function payloadLaporan() {
-    var jenis = $('cJenis').value === 'Laporkan data salah' ? 'koreksi' : 'usul';
-    var titik = formLapor.lokasi;
-    var idData = jenis === 'koreksi' && $('cKategori').dataset.id ? $('cKategori').dataset.id : '';
-    if (!idData && titik && titik.metode === 'fasilitas') idData = titik.id;
-    return {
-      jenis: jenis,
-      judul: $('cNama').value.trim(),
-      kategori: $('cKategori').value,
-      deskripsi: $('cKet').value.trim(),
-      perubahan: jenis === 'koreksi' ? $('cPerubahan').value : '',
-      id_data: idData,
-      lat: titik ? titik.lat : null,
-      lon: titik ? titik.lon : null,
-      location_text: $('cPatokan').value.trim(),
-      location_method: titik ? titik.metode : 'patokan',
-      accuracy_m: titik && titik.metode === 'gps' ? titik.akurasi : null,
-      wilayah: titik ? cariWilayahAdmin(titik.lat, titik.lon) : '',
-      turnstileToken: state.turnstileToken || '',
-    };
-  }
+  // ---------- Pengiriman laporan ke API ----------
 
-  function tampilkanFallbackLaporan(report, why) {
-    $('contribText').value = report.text;
-    configureContribLinks(report);
-    if (why) $('contribNote').textContent = why + $('contribNote').textContent;
-    $('contribForm').hidden = true;
-    $('contribResult').hidden = false;
-  }
 
   function kirimKeApi(payload) {
     var api = laporanApiUrl();
@@ -3998,39 +4160,33 @@
     return turnstileScriptPromise;
   }
 
-  function siapkanTurnstile() {
-    var box = $('cTurnstile');
-    if (!box) return;
-    var api = laporanApiUrl();
+  // Satu widget untuk dua form: dipasang ulang di form yang sedang dibuka.
+  function siapkanTurnstile(idKotak) {
+    var box = $(idKotak);
     var key = turnstileSiteKey();
-    if (!api || !key) {
-      box.hidden = true;
-      box.textContent = '';
-      return;
-    }
-    box.hidden = false;
-    if (window.turnstile && state.turnstileWidget != null) return;
+    box.hidden = !laporanApiUrl() || !key;
+    if (box.hidden || state.turnstileKotak === idKotak) return;
+    if (window.turnstile && state.turnstileWidget != null) window.turnstile.remove(state.turnstileWidget);
+    state.turnstileWidget = null;
+    state.turnstileToken = '';
+    state.turnstileKotak = idKotak;
     muatSkripTurnstile()
       .then(function (ts) {
-        if (!ts || state.turnstileWidget != null) return;
+        if (!ts || state.turnstileKotak !== idKotak || state.turnstileWidget != null) return;
         box.textContent = '';
+        var kosongkan = function () { state.turnstileToken = ''; };
         state.turnstileWidget = ts.render(box, {
           sitekey: key,
           theme: 'light',
-          callback: function (token) {
-            state.turnstileToken = token || '';
-          },
-          'expired-callback': function () {
-            state.turnstileToken = '';
-          },
-          'error-callback': function () {
-            state.turnstileToken = '';
-          },
+          callback: function (token) { state.turnstileToken = token || ''; },
+          'expired-callback': kosongkan,
+          'error-callback': kosongkan,
         });
       })
       .catch(function (err) {
-        box.textContent = 'Verifikasi keamanan gagal dimuat. Periksa koneksi lalu buka ulang dialog.';
-        if (window.console && console.warn) console.warn('[turnstile] ' + ((err && err.message) || err));
+        state.turnstileKotak = '';
+        box.textContent = 'Pemeriksaan keamanan gagal dimuat. Periksa internet lalu buka ulang form.';
+        catatMasalah('turnstile', err);
       });
   }
 
@@ -4066,9 +4222,8 @@
       });
   }
 
-  // ---------- Peta administrasi Kecamatan Kendal (20 desa/kelurahan) ----------
-  // Data: data/administrasi-kendal.geojson (dibangun skrip/digitasi-administrasi.py).
-  // Batas/luas perkiraan hasil digitalisasi gambar peta, bukan batas resmi.
+  // ---------- Peta administrasi Kecamatan Kendal (20 kelurahan) ----------
+  // Data: data/administrasi-kendal.geojson (dibangun skrip/ambil-batas.mjs dari data BIG).
 
   function formatLuas(n) {
     if (typeof n !== 'number' || !isFinite(n)) return '-';
@@ -4078,20 +4233,20 @@
   function buatPopupAdmin(props) {
     var box = risikoEl('div', 'wilayah-popup');
     box.appendChild(risikoEl('h3', '', props.nama));
-    box.appendChild(risikoEl('p', 'risk-popup-meta', 'Desa/kelurahan di Kecamatan Kendal, Kabupaten Kendal.'));
+    box.appendChild(risikoEl('p', 'risk-popup-meta', 'Kelurahan di Kecamatan Kendal.'));
     box.appendChild(
       risikoEl(
         'p',
         '',
-        'Luas perkiraan: ' + formatLuas(props.luas_km2) + ' km² (hasil digitalisasi peta, bukan angka resmi).'
+        'Luas sekitar ' + formatLuas(props.luas_km2) + ' km².'
       )
     );
-    box.appendChild(risikoEl('p', 'risk-popup-meta', 'Sumber: gambar Peta Administrasi Kecamatan Kendal (WGS 1984).'));
+    box.appendChild(risikoEl('p', 'risk-popup-meta', 'Sumber: Badan Informasi Geospasial, edisi Juni 2026.'));
     box.appendChild(
       risikoEl(
         'p',
         'risk-popup-note',
-        'Batas perkiraan/indikatif, bukan batas administrasi resmi. Rujuk data BIG/pemerintah untuk keperluan resmi.'
+        'Garis disederhanakan. Jangan dipakai untuk urusan tanah atau hukum.'
       )
     );
     return box;
@@ -4106,12 +4261,12 @@
     var el = document.createElement('div');
     el.className = 'marker-admin';
     el.textContent = props.nama;
-    el.title = props.nama + ' — batas perkiraan';
+    el.title = 'Kelurahan ' + props.nama;
     el.setAttribute('role', 'button');
     el.setAttribute('tabindex', '0');
     el.setAttribute(
       'aria-label',
-      props.nama + ', desa/kelurahan Kecamatan Kendal. Luas perkiraan ' +
+      'Kelurahan ' + props.nama + '. Luas sekitar ' +
         formatLuas(props.luas_km2) + ' kilometer persegi. Buka keterangan.'
     );
     if (/^#[0-9a-f]{6}$/i.test(props.warna || '')) el.style.backgroundColor = props.warna;
@@ -4181,7 +4336,7 @@
     }
     if (entry.popup && !entry.popup.isOpen()) entry.marker.togglePopup();
     actionStatus(
-      'Wilayah ' + entry.props.nama + ': batas perkiraan hasil digitalisasi, bukan batas resmi.'
+      'Menampilkan Kelurahan ' + entry.props.nama + ' di peta.'
     );
   }
 
@@ -4201,44 +4356,15 @@
           'p',
           'hint',
           gagal
-            ? 'Gagal memuat data batas desa/kelurahan. Data ini tersimpan di situs; muat ulang halaman saat online.'
-            : 'Memuat batas desa/kelurahan…'
+            ? 'Batas kelurahan belum bisa dimuat. Muat ulang halaman saat online.'
+            : 'Memuat batas kelurahan…'
         )
       );
       return;
     }
 
-    var tags = risikoEl('div', 'siaga-tags');
-    tags.appendChild(risikoEl('span', 'siaga-tag siaga-tag-warn', 'Batas perkiraan'));
-    tags.appendChild(risikoEl('span', 'siaga-tag', fitur.length + ' desa/kelurahan'));
-    tags.appendChild(risikoEl('span', 'siaga-tag', 'Hasil digitalisasi peta'));
-    root.appendChild(tags);
-
-    var info = risikoEl('div', 'siaga-alert wilayah-note');
-    info.setAttribute('role', 'note');
-    info.appendChild(risikoEl('strong', '', 'Bukan batas administrasi resmi.'));
-    info.appendChild(
-      document.createTextNode(
-        ' Poligon dan luas di bawah adalah perkiraan hasil digitalisasi gambar Peta Administrasi ' +
-          'Kecamatan Kendal (WGS 1984). Untuk keperluan hukum/resmi (sertifikat, sengketa, ' +
-          'perencanaan resmi), rujuk data batas wilayah dari pemerintah/BIG.'
-      )
-    );
-    root.appendChild(info);
-
-    var sum = 0;
-    fitur.forEach(function (f) {
-      if (typeof f.properties.luas_km2 === 'number') sum += f.properties.luas_km2;
-    });
-    root.appendChild(
-      risikoEl(
-        'p',
-        'siaga-source',
-        'Sumber: gambar Peta Administrasi Kecamatan Kendal Kabupaten Kendal (sistem koordinat ' +
-          'Geografis, WGS 1984). Total luas perkiraan ' + formatLuas(sum) + ' km². Diperbarui ' +
-          formatTanggalIso(data.diperbarui) + '.'
-      )
-    );
+    root.appendChild(risikoEl('p', 'siaga-note',
+      fitur.length + ' kelurahan. Sumber: Badan Informasi Geospasial, edisi Juni 2026; garis disederhanakan.'));
 
     var labelToggle = risikoEl('label', 'wilayah-toggle');
     var cb = document.createElement('input');
@@ -4252,7 +4378,7 @@
       applyOverlayVisibility();
     });
     labelToggle.appendChild(cb);
-    labelToggle.appendChild(document.createTextNode('Tampilkan batas desa/kelurahan di peta'));
+    labelToggle.appendChild(document.createTextNode('Tampilkan batas di peta'));
     root.appendChild(labelToggle);
 
     var list = risikoEl('ul', 'siaga-list wilayah-list');
@@ -4266,7 +4392,7 @@
       var body = risikoEl('div', 'siaga-item-body');
       body.appendChild(risikoEl('strong', '', props.nama));
       body.appendChild(
-        risikoEl('span', 'siaga-item-meta', 'Luas perkiraan ± ' + formatLuas(props.luas_km2) + ' km²')
+        risikoEl('span', 'siaga-item-meta', 'Luas sekitar ' + formatLuas(props.luas_km2) + ' km²')
       );
       li.appendChild(body);
       var btn = risikoEl('button', 'siaga-focus wilayah-focus', 'Lihat');
@@ -4280,15 +4406,6 @@
     });
     root.appendChild(list);
 
-    root.appendChild(
-      risikoEl(
-        'p',
-        'siaga-note',
-        'Warna mengikuti legenda peta sumber. Label nama di peta tampil saat lapisan aktif ' +
-          '(zoom ≥ 11,2); klik label atau tombol "Lihat" untuk keterangan. Metode: ' +
-          (data.metode || '-') + ' ' + (data.catatan || '')
-      )
-    );
   }
 
   function loadAdministrasi() {
@@ -4311,6 +4428,11 @@
         ensureAdminLayers();
         applyOverlayVisibility();
         renderWilayah();
+        isiPilihanKelurahan();
+        if (state.data) {
+          renderChips();
+          render();
+        }
       })
       .catch(function (err) {
         console.warn('[administrasi] ' + (err.message || err));
@@ -4339,7 +4461,7 @@
     applyFieldMode(!document.body.classList.contains('field-mode'));
   });
   $('btnContrib').addEventListener('click', function () {
-    runAction('dialog', { button: $('btnContrib') }, function () { openingContrib(); });
+    runAction('dialog', { button: $('btnContrib') }, function () { bukaKoreksi(); });
   });
   $('btnCamera').addEventListener('click', function () {
     runAction('dialog', { button: $('btnCamera') }, function () { openCameraDialog(); });
@@ -4360,9 +4482,8 @@
       return true;
     });
   });
-  $('cGps').addEventListener('click', ambilGpsLaporan);
-  $('cPeta').addEventListener('click', mulaiPilihTitik);
-  $('cGeser').addEventListener('click', mulaiPilihTitik);
+  $('cGps').addEventListener('click', function () { pilihTitikKoreksi(true); });
+  $('cPeta').addEventListener('click', function () { pilihTitikKoreksi(false); });
   $('cFas').addEventListener('click', function () {
     var buka = $('cFasPanel').hidden;
     bukaCariFasilitas(buka);
@@ -4374,28 +4495,21 @@
   });
   $('cTulis').addEventListener('click', function () {
     bukaCariFasilitas(false);
-    aturLokasi(null);
+    aturLokasiKoreksi(null);
     tandaiCara('patokan');
-    infoLokasi('Tanpa titik di peta. Laporan akan tampil di daftar, bukan di peta.');
     $('cPatokan').focus();
   });
   $('cHapusTitik').addEventListener('click', function () {
-    aturLokasi(null);
+    aturLokasiKoreksi(null);
     $('cGps').focus();
   });
-  $('pickOk').addEventListener('click', function () { selesaiPilihTitik(true); });
-  $('pickBatal').addEventListener('click', function () { selesaiPilihTitik(false); });
-  document.addEventListener('keydown', function (ev) {
-    if (ev.key === 'Escape' && formLapor.pin) selesaiPilihTitik(false);
+  $('contribForm').addEventListener('input', function () { koreksi.berisi = true; });
+  $('cSalin').addEventListener('click', function () {
+    closeSheet($('contribDialog'));
+    bukaSalin(teksKoreksi());
   });
-  $('contribForm').addEventListener('input', function () { formLapor.berisi = true; });
-  $('cCaraLain').addEventListener('click', function () { tampilkanFallbackLaporan(buildReport(), ''); });
-  $('cTutup').addEventListener('click', function () {
-    $('contribDialog').close();
-  });
-  $('contribClose2').addEventListener('click', function () {
-    $('contribDialog').close();
-  });
+  $('cTutup').addEventListener('click', function () { closeSheet($('contribDialog')); });
+  $('contribClose2').addEventListener('click', function () { closeSheet($('salinDialog')); });
   $('contribCopy').addEventListener('click', function () {
     var ta = $('contribText');
     var btn = $('contribCopy');
@@ -4419,81 +4533,34 @@
   });
   $('contribForm').addEventListener('submit', function (event) {
     event.preventDefault();
-    if (formLapor.mengirim) return;
     $('cSukses').hidden = true;
-    $('cSukses').textContent = '';
-    $('cError').hidden = true;
-    $('cError').textContent = '';
     var nama = $('cNama').value.trim();
     var patokan = $('cPatokan').value.trim();
-    if (nama.length < 3) return gagalKirim('Nama tempat minimal 3 huruf.');
-    if (!formLapor.lokasi && !patokan) return gagalKirim('Pilih lokasi dengan salah satu cara, atau tulis patokan.');
-    if (patokan && patokan.length < 3) return gagalKirim('Patokan minimal 3 huruf.');
-
-    if (!laporanApiUrl()) {
-      tampilkanFallbackLaporan(buildReport(), '');
-      return;
-    }
-    if (turnstileSiteKey() && !state.turnstileToken) {
-      return gagalKirim('Selesaikan verifikasi keamanan (Turnstile) terlebih dahulu.');
-    }
-    tombolKirim('mengirim');
-    actionStatus('Mengirim laporan…');
-    kirimKeApi(payloadLaporan())
-      .then(function (hasil) {
-        if (hasil.ok && hasil.data && hasil.data.ok) {
-          laporanTerkirim(normalisasiLaporan(hasil.data.item));
-          return;
-        }
-        var status = Number(hasil.status || 0);
-        var pesan = (hasil.data && hasil.data.error) || '';
-        catatMasalah('laporan', 'HTTP ' + status + ' ' + pesan);
-        tombolKirim('gagal');
-        if (status >= 400 && status < 500) {
-          gagalKirim(pesan || 'Laporan ditolak server. Periksa isian lalu coba lagi.');
-        } else {
-          $('cCaraLain').hidden = false;
-          gagalKirim('Gagal terkirim: server sedang bermasalah. Isi laporan masih ada, coba lagi sebentar lagi.');
-        }
-      })
-      .catch(function (err) {
-        catatMasalah('laporan', err);
-        tombolKirim('gagal');
-        $('cCaraLain').hidden = false;
-        gagalKirim('Gagal terkirim: server tidak bisa dihubungi. Isi laporan masih ada, periksa internet lalu coba lagi.');
-      })
-      .then(function () {
-        actionStatus('');
-        resetTurnstile();
-      });
+    var titik = koreksi.lokasi;
+    if (nama.length < 3) return galat('cError', 'Tulis nama tempat, minimal 3 huruf.', 'cNama');
+    if (!titik && !patokan) return galat('cError', 'Pilih lokasi, atau tulis patokan.', 'cPatokan');
+    if (patokan && patokan.length < 3) return galat('cError', 'Tulis patokan minimal 3 huruf.', 'cPatokan');
+    var salah = $('cJenis').value === 'koreksi';
+    kirimForm(UI_KOREKSI, {
+      jenis: $('cJenis').value,
+      judul: nama,
+      kategori: $('cKategori').value,
+      deskripsi: $('cKet').value.trim(),
+      perubahan: salah ? $('cPerubahan').value : '',
+      id_data: (salah && koreksi.idData) || (titik && titik.id) || '',
+      lat: titik ? titik.lat : null,
+      lon: titik ? titik.lon : null,
+      location_text: patokan,
+      location_method: titik ? titik.metode : 'patokan',
+      accuracy_m: titik && titik.metode === 'gps' ? titik.akurasi : null,
+    }, teksKoreksi, function () {
+      kosongkanKoreksi();
+      $('cSukses').textContent = 'Terima kasih, koreksi terkirim dan menunggu diperiksa pengelola.';
+      $('cSukses').hidden = false;
+      $('cSukses').scrollIntoView({ block: 'nearest' });
+    });
   });
 
-  function laporanTerkirim(item) {
-    $('contribForm').reset();
-    delete $('cKategori').dataset.id;
-    syncPerubahan();
-    aturLokasi(null);
-    formLapor.berisi = false;
-    $('cCaraLain').hidden = true;
-    tombolKirim('siap');
-    $('cSukses').textContent =
-      'Laporan terkirim. Statusnya belum diverifikasi, dan tampil sementara ' +
-      (item && !punyaTitik(item) ? 'di daftar laporan (tombol Siaga).' : 'di peta dan di daftar laporan (tombol Siaga).');
-    $('cSukses').hidden = false;
-    $('cSukses').scrollIntoView({ block: 'nearest' });
-    if (item) {
-      state.laporan = [item].concat((state.laporan || []).filter(function (x) { return x.id !== item.id; }));
-      state.laporanGagal = false;
-      if (state.overlays.laporan === false) {
-        state.overlays.laporan = true;
-        var kotak = $('layerLaporan');
-        if (kotak) kotak.checked = true;
-      }
-      renderLaporanMarkers();
-      renderSiagaLaporan();
-    }
-    muatLaporan();
-  }
 
   $('cJenis').addEventListener('change', syncPerubahan);
   $('contribFormLink').addEventListener('click', function (event) {
@@ -4510,9 +4577,7 @@
     state.sort = 'jarak';
     locate();
   });
-  $('fieldReport').addEventListener('click', function () {
-    openingContrib();
-  });
+  $('fieldReport').addEventListener('click', bukaLapor);
   $('btnEmergency').addEventListener('click', function () {
     openSheet($('emergencySheet'));
   });
@@ -4521,24 +4586,6 @@
   });
   $('emergencySheet').addEventListener('click', function (event) {
     if (event.target === event.currentTarget) closeSheet(event.currentTarget);
-  });
-  $('btnSiaga').addEventListener('click', function () {
-    renderSiaga();
-    renderSiagaLaporan();
-    segarkanLaporanJikaPerlu();
-    openSheet($('siagaSheet'));
-  });
-  $('siagaClose').addEventListener('click', function () {
-    closeSheet($('siagaSheet'));
-  });
-  $('siagaSheet').addEventListener('click', function (event) {
-    if (event.target === event.currentTarget) closeSheet(event.currentTarget);
-  });
-  $('riskStrip').addEventListener('click', function () {
-    renderSiaga();
-    renderSiagaLaporan();
-    segarkanLaporanJikaPerlu();
-    openSheet($('siagaSheet'));
   });
   $('btnWilayah').addEventListener('click', function () {
     renderWilayah();
@@ -4550,7 +4597,7 @@
   $('wilayahSheet').addEventListener('click', function (event) {
     if (event.target === event.currentTarget) closeSheet(event.currentTarget);
   });
-  [['btnLayers', 'layerSheet', 'layerClose'], ['btnInfo', 'infoDialog', 'infoClose']].forEach(
+  [['btnLayers', 'layerSheet', 'layerClose']].forEach(
     function (ids) {
       $(ids[0]).addEventListener('click', function () {
         openSheet($(ids[1]));
@@ -4587,6 +4634,10 @@
     state.overlays.risiko = event.target.checked;
     applyOverlayVisibility();
   });
+  $('layerZona').addEventListener('change', function (event) {
+    state.overlays.zona = event.target.checked;
+    applyOverlayVisibility();
+  });
   $('layerDarurat').addEventListener('change', function (event) {
     state.overlays.darurat = event.target.checked;
     applyOverlayVisibility();
@@ -4608,8 +4659,7 @@
     $('search').value = '';
     runAction('filter', {}, function () {
       state.active = new Set(allCategoryIds());
-      renderChips();
-      render();
+      aturKelurahan('');
       $('search').focus();
     });
   });
@@ -4618,8 +4668,12 @@
     state.q = event.target.value;
     runAction('filter', {}, function () { render(); });
   });
+  document.querySelectorAll('select[data-kelurahan]').forEach(function (sel) {
+    sel.addEventListener('change', function () { aturKelurahan(sel.value); });
+  });
   $('sort').addEventListener('change', function (event) {
     state.sort = event.target.value;
+    if (state.sort === 'jarak' && !state.userPos) locate();
     runAction('filter', {}, function () { render(); });
   });
 
@@ -4648,7 +4702,7 @@
     $('btn3d').hidden = true;
     $('layerTerrain').parentNode.hidden = true;
     $('mapHint').textContent =
-      'Peta 2D dipakai karena browser ini tidak mendukung WebGL. Tampilan 3D, terrain, serta peta Terang dan Gelap tidak tersedia.';
+      'Perangkat ini memakai peta 2D. Tampilan 3D serta peta Terang dan Gelap tidak tersedia.';
   }
 
   // ---------- Muat data ----------

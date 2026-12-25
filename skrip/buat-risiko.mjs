@@ -1,4 +1,4 @@
-// Bangun data/risiko.json (Peta risiko dasar & titik pantau Kebondalem–Kendal).
+// Bangun data/risiko.json (Peta risiko dasar & titik pantau Kecamatan Kendal).
 // Jalankan dari akar proyek: node skrip/buat-risiko.mjs
 //
 // Sifat data: STATIS, bukan kondisi terkini dan bukan delineasi resmi.
@@ -229,7 +229,7 @@ function build() {
       kategori: 'banjir',
       nama,
       keterangan:
-        `Perlintasan ${c.jalan} dengan ${c.namaAir || air} (${jarak} m dari pusat Kebondalem). ` +
+        `Perlintasan ${c.jalan} dengan ${c.namaAir || air}. ` +
         'Titik pantau genangan; bukan lokasi banjir aktual.',
       radius_m: RADIUS_ZONA_M,
       sumber: 'OpenStreetMap (jalan utama × perairan)',
@@ -335,7 +335,7 @@ function build() {
 
   const data = {
     meta: {
-      judul: 'Peta risiko dasar & titik pantau Kebondalem–Kendal',
+      judul: 'Peta risiko dasar & titik pantau Kecamatan Kendal',
       versi: 1,
       diperbarui: DIPERBARUI,
       sifat: 'risiko_dasar_statis',

@@ -1,4 +1,5 @@
--- Migrasi 0001: lokasi laporan fleksibel.
+-- Migrasi 0001: lokasi laporan fleksibel dan laporan kejadian.
+-- Jenis baru 'kejadian' (banjir, kebakaran, macet, dst.).
 -- lat/lon boleh kosong; tambah location_text, location_method, accuracy_m.
 -- Baca backend/MIGRASI.md (backup dulu!) sebelum menjalankannya di produksi.
 --
@@ -11,7 +12,7 @@ ALTER TABLE laporan ADD COLUMN location_text TEXT NOT NULL DEFAULT '';
 
 CREATE TABLE laporan_baru (
   id TEXT PRIMARY KEY,
-  jenis TEXT NOT NULL CHECK (jenis IN ('usul', 'koreksi')),
+  jenis TEXT NOT NULL CHECK (jenis IN ('kejadian', 'usul', 'koreksi')),
   judul TEXT NOT NULL,
   kategori TEXT NOT NULL DEFAULT '',
   deskripsi TEXT NOT NULL DEFAULT '',

@@ -1,7 +1,7 @@
 {
-  "name": "Peta Fasilitas Umum Kebondalem, Kendal",
-  "short_name": "Peta Kebondalem",
-  "description": "Peta fasilitas umum Kelurahan Kebondalem, Kecamatan Kendal, Kabupaten Kendal, Jawa Tengah. Data OpenStreetMap.",
+  "name": "Peta Kecamatan Kendal",
+  "short_name": "Peta Kendal",
+  "description": "Peta fasilitas umum dan laporan warga di 20 kelurahan Kecamatan Kendal, Kabupaten Kendal, Jawa Tengah.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

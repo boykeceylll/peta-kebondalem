@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Ambil fasilitas umum sekitar Kebondalem, Kendal dari OpenStreetMap (Overpass API).
+ * Ambil fasilitas umum di Kecamatan Kendal dan sekitarnya dari OpenStreetMap (Overpass API).
  * Data © OpenStreetMap contributors, ODbL 1.0.
  *
  * Pemakaian: node skrip/segarkan-data.mjs
@@ -14,8 +14,10 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(__dirname, '..');
 const OUT = path.join(ROOT, 'data', 'fasilitas.json');
 
-const PUSAT = [-6.932664, 110.2056008]; // Kelurahan Kebondalem, Kendal
-const RADIUS_M = 3000;
+// Kotak yang memuat 20 kelurahan Kecamatan Kendal (lihat skrip/ambil-batas.mjs) dan
+// sedikit wilayah tetangga: selatan, barat, utara, timur.
+const KOTAK = [-6.96, 110.178, -6.879, 110.236];
+const PUSAT = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'administrasi-kendal.geojson'), 'utf8')).pusat;
 const OVERPASS = 'https://overpass-api.de/api/interpreter';
 
 const KATEGORI = [
@@ -103,11 +105,11 @@ function haversine(a, b) {
 
 const query = `[out:json][timeout:40];
 (
-  nwr["amenity"~"^(hospital|clinic|doctors|dentist|pharmacy|police|fire_station|ambulance_station|post_office|townhall|community_centre|library|marketplace|bus_station|fuel|school|kindergarten|college|university|place_of_worship|shelter|toilets)$"](around:${RADIUS_M},${PUSAT[0]},${PUSAT[1]});
-  nwr["healthcare"](around:${RADIUS_M},${PUSAT[0]},${PUSAT[1]});
-  nwr["office"="government"](around:${RADIUS_M},${PUSAT[0]},${PUSAT[1]});
-  nwr["shop"~"^(supermarket|convenience|mall)$"](around:${RADIUS_M},${PUSAT[0]},${PUSAT[1]});
-  nwr["leisure"~"^(park|stadium|sports_centre|pitch|playground|garden)$"](around:${RADIUS_M},${PUSAT[0]},${PUSAT[1]});
+  nwr["amenity"~"^(hospital|clinic|doctors|dentist|pharmacy|police|fire_station|ambulance_station|post_office|townhall|community_centre|library|marketplace|bus_station|fuel|school|kindergarten|college|university|place_of_worship|shelter|toilets)$"](${KOTAK.join(',')});
+  nwr["healthcare"](${KOTAK.join(',')});
+  nwr["office"="government"](${KOTAK.join(',')});
+  nwr["shop"~"^(supermarket|convenience|mall)$"](${KOTAK.join(',')});
+  nwr["leisure"~"^(park|stadium|sports_centre|pitch|playground|garden)$"](${KOTAK.join(',')});
 );
 out center tags;`;
 
@@ -115,7 +117,7 @@ const res = await fetch(OVERPASS, {
   method: 'POST',
   headers: {
     'Content-Type': 'application/x-www-form-urlencoded',
-    'User-Agent': 'peta-kebondalem/1.0 (proyek pribadi)',
+    'User-Agent': 'osm-facility-refresh/1.0',
   },
   body: new URLSearchParams({ data: query }),
 });
@@ -173,10 +175,10 @@ items.sort((a, b) => a.kategori.localeCompare(b.kategori) || a.jarak_m - b.jarak
 
 const hasil = {
   meta: {
-    judul: 'Peta Fasilitas Umum Kebondalem, Kendal',
-    wilayah: 'Kelurahan Kebondalem, Kecamatan Kendal, Kabupaten Kendal, Jawa Tengah',
+    judul: 'Peta Kecamatan Kendal',
+    wilayah: 'Kecamatan Kendal dan sekitarnya, Kabupaten Kendal, Jawa Tengah',
     pusat: PUSAT,
-    radius_m: RADIUS_M,
+    kotak: KOTAK,
     sumber: 'OpenStreetMap via Overpass API',
     lisensi: 'Data © OpenStreetMap contributors, ODbL 1.0',
     diambil: new Date().toISOString().slice(0, 10),

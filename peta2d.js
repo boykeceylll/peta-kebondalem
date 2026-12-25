@@ -190,9 +190,21 @@
     peta.project = function (lngLat) {
       return lmap ? lmap.latLngToContainerPoint([lngLat[1], lngLat[0]]) : null;
     };
+    peta.unproject = function (titik) {
+      return lmap ? lmap.containerPointToLatLng(titik) : null;
+    };
+    peta.resize = function () {
+      if (lmap) lmap.invalidateSize({ animate: false });
+      return peta;
+    };
+    peta.jumpTo = function (o) {
+      var c = peta.getCenter();
+      arahkan(o.center || [c.lng, c.lat], typeof o.zoom === 'number' ? o.zoom : peta.getZoom(), false);
+      return peta;
+    };
     peta.flyTo = peta.easeTo = function (o) {
       var c = peta.getCenter();
-      arahkan(o.center || [c.lng, c.lat], typeof o.zoom === 'number' ? o.zoom : peta.getZoom(), animasiBoleh());
+      arahkan(o.center || [c.lng, c.lat], typeof o.zoom === 'number' ? o.zoom : peta.getZoom(), o.duration !== 0 && animasiBoleh());
       return peta;
     };
     peta.fitBounds = function (batas, o) {
@@ -339,17 +351,10 @@
 
     function pasang(L, lmap) {
       objek = L.marker([posisi[1], posisi[0]], {
-        icon: L.divIcon({ className: 'peta2d-ikon' + (opsi.draggable ? ' peta2d-geser' : ''), html: el, iconSize: null }),
+        icon: L.divIcon({ className: 'peta2d-ikon', html: el, iconSize: null }),
         keyboard: false,
-        draggable: !!opsi.draggable,
-        autoPan: !!opsi.draggable,
       });
       objek.on('click', function () { marker.togglePopup(); });
-      objek.on('dragend', function () {
-        var p = objek.getLatLng();
-        posisi = [p.lng, p.lat];
-        marker._kirim('dragend');
-      });
       objek.addTo(lmap);
     }
 

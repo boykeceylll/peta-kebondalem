@@ -1,7 +1,7 @@
-# Peta Fasilitas Umum Kebondalem, Kendal
+# Peta Kecamatan Kendal
 
-Website peta statis (gratis, publik) untuk **Kelurahan
-Kebondalem, Kecamatan Kendal, Kabupaten Kendal, Jawa Tengah** dan sekitarnya,
+Website peta statis (gratis, publik) untuk **20 kelurahan di Kecamatan Kendal,
+Kabupaten Kendal, Jawa Tengah** dan sekitarnya,
 dengan tampilan 2D/3D, rute, multi-layer, kontribusi warga, PWA offline, mode
 lapangan, dan laporan warga near-realtime. Frontend tetap statis (bisa di
 GitHub Pages/Netlify/Cloudflare Pages); backend opsionalnya memakai **Cloudflare
@@ -23,29 +23,23 @@ Workers Free + D1 Free** untuk menyimpan laporan warga sementara (Fase 2).
    di atas peta).
 2. **Rute**: tombol "Rute" di tiap fasilitas menghitung jarak & perkiraan waktu
    tempuh kendaraan dari lokasi Anda (tekan "Terdekat" di bilah bawah dulu) atau
-   dari pusat Kebondalem, lalu menggambar garis rute di peta.
+   dari pusat kecamatan, lalu menggambar garis rute di peta.
 3. **Multi-layer**: kontrol lapisan dibuka lewat tombol **Lapisan** di atas peta;
-   teks bantuan ada di tombol **Info**. Atribusi © OpenStreetMap contributors
+   teks bantuan ada di tab **Info**. Atribusi © OpenStreetMap contributors
    selalu terlihat di pojok peta.
    - Sungai (110 garis) & jalan utama (83 garis) dari OSM — bisa dimatikan/dinyalakan.
-   - Batas perkiraan Kebondalem: lingkaran putus-putus radius 1 km
-     (**perkiraan**, karena OSM belum memiliki batas resmi kelurahan).
+   - Lingkaran 1 km Kebondalem dan zona genangan 150 m: perkiraan, mati secara bawaan.
    - Layer tematik = filter kategori fasilitas (kesehatan, pendidikan, ibadah, dll.).
-4. **Kontribusi warga**: menu "Lainnya" → "Usul / Laporkan" membuka formulir.
-   Bila `laporanApiUrl` diisi di `config.js`, laporan dikirim ke backend
-   Cloudflare Worker + D1 dan tampil sementara di peta dengan status awal
-   `baru` (**belum diverifikasi**). Bila URL kosong atau server gagal dihubungi,
-   alur lama tetap tersedia sebagai fallback: salin teks laporan, **GitHub
-   Issues**, **email**, atau **Google Form** lewat `config.js`.
+4. **Lapor kejadian** (tombol **Laporkan**): tiga langkah, yaitu pilih kejadian,
+   tentukan lokasi, lalu kirim. **Koreksi data peta** (menu **Lainnya** atau menu
+   titik tiga di kartu) khusus untuk usul fasilitas baru atau data yang salah.
+   Bila server gagal dihubungi, isian tetap ada dan teksnya bisa disalin.
 5. **PWA/offline**: bisa di-install ke Home Screen (manifest + ikon), service
    worker menyimpan halaman & data JSON/GeoJSON di cache. Saat offline, daftar
    fasilitas tetap muncul; peta/tile/rute tetap butuh internet.
-6. **Bilah bawah & mode lapangan**: bilah bawah berisi **Terdekat**, **Laporkan**
-   (membuka form laporan), dan **Darurat**. **Terdekat**: ambil lokasi + urutkan terdekat. **Darurat**: membuka bottom sheet
-   112/110/113/119. Tombol darurat & lokasi ganda di bagian atas dihapus.
-   Mode lapangan memperbesar font/tombol dan bilah bawah.
-   Empat tombol sekunder di atas (Tampilan 3D, Mode lapangan, Usul / Laporkan,
-   Kamera publik) kini digabung dalam satu menu **Lainnya** (bottom sheet).
+6. **Terdekat, Laporkan, Darurat**: menempel di bawah layar pada HP, dan di atas
+   panel kiri mulai lebar 900 px. **Darurat** membuka nomor 112/110/113/119.
+   Mode lapangan (menu **Lainnya**) memperbesar huruf dan tombol.
 7. Fitur sebelumnya: pencarian, filter kategori, urutan, penanda berwarna,
    tombol darurat, tautan rute ke OpenStreetMap, tampilan 3D bangunan.
    Chip kategori tampil dalam satu baris dan digeser horizontal (swipe).
@@ -65,40 +59,18 @@ Workers Free + D1 Free** untuk menyimpan laporan warga sementara (Fase 2).
    fixed-pixel tampil di titik kamera dan bisa diklik untuk menonton. Stream
    juga dimuat lewat tombol "Tonton siaran", dengan filter wilayah, pemutar HLS
    lokal (`vendor/hls/`), dan penyaring kamera di menu Lapisan.
-10. **Kebondalem Siaga — peta risiko dasar statis (Fase 1)**: tombol **Siaga**
-    di atas peta membuka bottom sheet berisi disclaimer, profil risiko
-    Kabupaten Kendal dari **InaRISK BNPB** (indeks risiko 2024, jiwa terpapar,
-    rumah di daerah risiko tinggi), legenda, dan daftar titik. Di peta ada dua
-    lapisan statis yang bisa dimatikan lewat menu **Lapisan**:
-    - **Pantau risiko (statis)**: 8 zona pantau genangan (lingkaran radius
-      150 m indikatif) dan 6 simpang lampu merah OpenStreetMap sebagai titik
-      pantau banjir/macet/kecelakaan — bukan data kejadian.
-    - **Fasilitas darurat**: RSUD dr. H. Soewondo, Polres Kendal, PMI/UDD/Posko
-      PMI Kabupaten Kendal (OpenStreetMap).
-    Penanda di peta bisa diklik (atau ditekan Enter/Spasi) untuk membuka popup
-    berisi sumber, tanggal data, dan pengingat darurat 112/110/113/119. Strip
-    peringatan "Risiko statis · perkiraan · bukan kondisi terkini" selalu
-    tampil selama lapisan risiko aktif. Data ini **statis dan indikatif**,
-    bukan kondisi terkini, bukan delineasi resmi, dan bukan pengganti layanan
-    darurat. Laporan warga terkini kini tersedia di Fase 2 (lihat fitur 12);
-    mode lapangan offline lanjutan (Fase 3) dan rute aman (Fase 4) belum
-    termasuk.
-11. **Peta administrasi Kecamatan Kendal — 20 desa/kelurahan**: tombol
-    **Wilayah** di atas peta membuka bottom sheet berisi catatan batas
-    perkiraan, total luas perkiraan, tombol untuk menampilkan/menyembunyikan
-    lapisan, dan daftar 20 desa/kelurahan (warna sesuai legenda peta sumber,
-    luas perkiraan, tombol **Lihat** untuk menyorot wilayah di peta). Di peta,
-    wilayah diberi poligon berwarna dan label nama yang bisa diklik untuk
-    popup. Lapisan bisa juga diaktifkan lewat menu **Lapisan** → "Batas
-    desa/kelurahan Kec. Kendal" (`layerAdmin`, default mati). Sumber: gambar
-    Peta Administrasi Kecamatan Kendal Kabupaten Kendal (WGS 1984) yang
-    didigitalisasi menjadi `data/administrasi-kendal.geojson`. Batas dan luas
-    bersifat perkiraan/indikatif, **bukan batas administrasi resmi**.
+10. **Tab Siaga**: **Laporan** (laporan warga aktif, bisa disaring per kelurahan),
+    **Risiko** (angka tingkat kabupaten dari **InaRISK BNPB**), dan **Titik
+    pantau** (B = rawan genangan, S = simpang lampu merah, + = fasilitas
+    darurat). Data risiko statis dan indikatif, bukan kondisi terkini.
+11. **Batas 20 kelurahan** dari Badan Informasi Geospasial: tombol **Batas
+    kelurahan** di atas peta atau menu **Lapisan** (default mati). Poligon yang
+    sama dipakai untuk filter **Kelurahan** dan nama kelurahan pada laporan.
 12. **Laporan warga near-realtime — Fase 2 (`backend/`)**: laporan warga tampil
     di peta sebagai penanda oranye (baru/belum diverifikasi) atau hijau
     (terverifikasi admin), dengan popup berisi status, jenis laporan, waktu,
     masa berlaku, sumber, dan disclaimer darurat. Daftar laporan aktif juga
-    tampil di bottom sheet **Siaga** bagian "Laporan warga terbaru".
+    tampil di tab **Siaga**.
     - Frontend melakukan **polling 25 detik** ke `GET /api/laporan` **hanya
       saat tab terlihat**; timer dihentikan saat tab tersembunyi dan refresh
       dilakukan saat tab kembali terlihat/fokus setelah data basi (>20 detik).
@@ -106,7 +78,7 @@ Workers Free + D1 Free** untuk menyimpan laporan warga sementara (Fase 2).
       `backend/schema.sql`, `backend/wrangler.toml`): validasi ketat, batas
       koordinat Kecamatan Kendal, rate limit per hash IP (IP mentah tidak
       disimpan), CORS hanya origin terdaftar, Turnstile opsional/wajib saat
-      secret diisi, auto-expire (default 48 jam, dapat diatur `LAPORAN_TTL_JAM`),
+      secret diisi, masa tampil per kategori kejadian (48 jam untuk usul/koreksi),
       moderasi admin via `PATCH /api/laporan/:id`, dan cron pembersihan harian.
     - Status awal selalu `baru` dengan label **"Laporan warga · belum
       diverifikasi"**; admin dapat mengubah ke `terverifikasi`, `ditolak`,
@@ -126,7 +98,7 @@ Workers Free + D1 Free** untuk menyimpan laporan warga sementara (Fase 2).
 - Latar halaman `icons/pola-latar.svg` dibuat dari data jalan utama dan sungai:
   `node skrip/buat-pola.mjs`. Kepekatannya 5%, diatur di `body::before`.
 - HP: peta 55% tinggi layar menempel di atas, daftar bergeser di atasnya.
-  Mulai 1024 px: daftar 380 px di kiri, peta mengisi sisanya.
+  Mulai 900 px: panel 360 px di kiri (Daftar, Siaga, Info), peta mengisi sisanya.
 
 ## Menjalankan lokal
 
@@ -231,7 +203,7 @@ Contoh format item:
 - Penanda kamera bisa disembunyikan lewat menu **Lapisan** → "Kamera publik
   resmi".
 
-## Kebondalem Siaga — risiko dasar statis (`data/risiko.json`)
+## Siaga — risiko dasar statis (`data/risiko.json`)
 
 Data dibangun ulang dengan `node skrip/buat-risiko.mjs` (butuh data
 `sungai.geojson`, `jalan-utama.geojson`, dan konstanta profil InaRISK di dalam
@@ -256,9 +228,8 @@ terkini.
   lengkap.
 - Setiap item memuat `sumber`, `keterangan`, `catatan`, dan koordinat; `meta`
   memuat `diperbarui`, `peringatan`, `metode_zona_banjir`, dan `sumber`.
-- Tampilan: tombol **Siaga** di atas peta (profil, disclaimer, legenda, daftar
-  titik dengan tombol "Lihat"), strip peringatan di bawah toolbar peta, serta
-  dua checkbox di menu **Lapisan** (`layerRisiko`, `layerDarurat`).
+- Tampilan: tab **Siaga** (Risiko, Titik pantau) serta checkbox `layerRisiko`,
+  `layerZona`, dan `layerDarurat` di menu **Lapisan**.
 - Untuk memperbarui angka InaRISK atau daftar fasilitas, edit konstanta di
   `skrip/buat-risiko.mjs`, jalankan ulang skrip, lalu naikkan `CACHE_VERSION`
   di `sw.js`.
@@ -268,37 +239,23 @@ terkini.
   diverifikasi, jadi tidak dicantumkan (tidak dikarang). Jangan menampilkan
   data ini sebagai peringatan dini resmi. Untuk darurat hubungi 112/110/113/119.
 
-## Peta administrasi Kecamatan Kendal (`data/administrasi-kendal.geojson`)
+## Batas kelurahan (`data/administrasi-kendal.geojson`)
 
-Peta administrasi 20 desa/kelurahan Kecamatan Kendal (Balok, Bandengan,
-Banyutuwo, Bugangin, Candiroto, Jatis, Jotang, Kalibuntu Wetan, Karangsari,
-Kebondalem, Ketapang, Langenharjo, Ngilir, Pakauman, Patukangan, Pegulon,
-Sijeruk, Sukodono, Trompo, Tunggulrejo) dibangun dari gambar
-`skrip/batas-administrasi-kecamatan-kendal.jpg` — Peta Administrasi Kecamatan
-Kendal Kabupaten Kendal, sistem koordinat Geografis WGS 1984.
+Sumber: **Badan Informasi Geospasial (BIG)**, layanan `BATAS_DESAKEL_AR` edisi
+Juni 2026. Nama mengikuti sumber itu (Pekauman, Jetis, Banyutowo).
 
-- File `data/administrasi-kendal.geojson` berisi `FeatureCollection` 20
-  poligon dengan properti `id`, `nama`, `warna` (hex dari legenda gambar),
-  `luas_km2` (perkiraan dari poligon hasil digitalisasi), dan `titik_label`
-  `[lon, lat]` untuk label/popup. Metadata gambar sumber ditulis sebagai
-  foreign members (`judul`, `sumber`, `metode`, `catatan`, `diperbarui`).
-- Cara membangun ulang (butuh Python + Pillow, tanpa jaringan):
-  `python skrip/digitasi-administrasi.py`. Skrip mengklasifikasi warna tiap
-  wilayah dari legenda gambar, mengisi bagian yang tertutup jalan/teks/batas,
-  menelusuri batas piksel, lalu menyederhanakan batas bersama antarwilayah
-  (toleransi 0,85 px ≈ 13 m) dan mengonversi ke lon/lat memakai kalibrasi
-  garis graticule (110°10'30"E–110°15'0"E; 6°54'0"S–6°57'0"S).
-- Luas total perkiraan ± 29,3 km²; luas tiap wilayah adalah hasil hitung
-  poligon, bukan angka resmi. Batas hasil digitalisasi bersifat **perkiraan /
-  indikatif**, bukan batas administrasi resmi; untuk keperluan hukum/resmi
-  rujuk data batas wilayah dari pemerintah/BIG.
-- Di UI: tombol **Wilayah**, checkbox `layerAdmin` di menu **Lapisan**, layer
-  `admin-kendal-fill` (warna dari properti `warna`) dan `admin-kendal-line`,
-  serta label penanda `.marker-admin` (tampil saat lapisan aktif dan zoom ≥
-  11,2). Tombol "Lihat" memanggil `fitBounds` ke poligon wilayah dan membuka
-  popup. Jika mengganti gambar sumber, ganti berkas
-  `skrip/batas-administrasi-kecamatan-kendal.jpg` berukuran 950×644 atau
-  sesuaikan konstanta kalibrasi/legenda di skrip.
+> **Sebelum rilis:** kolom lisensi pada layanan BIG kosong. Pastikan izin
+> penggunaan ulangnya ke BIG.
+
+- Bangun ulang: `node skrip/ambil-batas.mjs`. Skrip menulis
+  `data/administrasi-kendal.geojson` untuk situs dan `backend/src/wilayah.js`
+  untuk Worker, dari poligon yang sama. Setelah itu naikkan `CACHE_VERSION`.
+- Batas disederhanakan 4 m per ruas bersama, sehingga tidak muncul celah
+  antarkelurahan. Titik di dekat garis bisa jatuh ke kelurahan sebelah.
+- `pusat` adalah titik tengah kecamatan, dipakai sebagai cadangan jarak bila
+  lokasi pengguna belum diketahui.
+- `skrip/digitasi-administrasi.py` adalah cara lama (digitalisasi gambar) dan
+  tidak dipakai lagi. Menjalankannya menimpa data BIG.
 
 ## Laporan warga near-realtime — Fase 2 (`backend/`)
 
@@ -309,7 +266,7 @@ perintah wrangler dari folder `backend/`.
 
 ### Data & status
 
-Tabel `laporan` (`backend/schema.sql`): `id`, `jenis` (`usul`/`koreksi`),
+Tabel `laporan` (`backend/schema.sql`): `id`, `jenis` (`kejadian`/`usul`/`koreksi`),
 `judul`, `kategori`, `deskripsi`, `perubahan`, `id_data`, `lat`, `lon`,
 `location_text`, `location_method`, `accuracy_m`,
 `wilayah`, `status`, `created_at`, `updated_at`, `expires_at`, `ip_hash`.
@@ -320,7 +277,12 @@ Tabel `laporan` (`backend/schema.sql`): `id`, `jenis` (`usul`/`koreksi`),
   `expires_at`-nya belum lewat. `id_data` dan `ip_hash` tidak pernah
   dikembalikan; IP mentah tidak pernah disimpan (hanya SHA-256 bergaram untuk
   rate limit).
-- Masa berlaku default **48 jam** (`LAPORAN_TTL_JAM`), lalu hilang otomatis
+- Masa tampil kejadian ditentukan server: macet 2 jam; kecelakaan 4 jam;
+  kebakaran dan listrik padam 6 jam; banjir/rob dan pohon tumbang 12 jam;
+  lainnya 24 jam; sampah 3 hari; jalan rusak dan lampu jalan mati 7 hari.
+- `wilayah` ditentukan server dari poligon kelurahan: nama kelurahan,
+  `di luar Kecamatan Kendal`, atau kosong bila hanya patokan.
+- Usul dan koreksi tampil **48 jam** (`LAPORAN_TTL_JAM`), lalu hilang otomatis
   dari daftar publik. Cron harian (`0 19 * * *` UTC) membersihkan baris
   kedaluwarsa >7 hari dan laporan `ditolak` >30 hari.
 - Sumber selalu `warga`; laporan warga bukan data resmi, bukan peringatan dini,
@@ -339,27 +301,28 @@ Contoh payload `POST` (dibuat otomatis oleh formulir):
 
 ```json
 {
-  "jenis": "usul",
-  "judul": "Posyandu RW 1",
-  "kategori": "Kesehatan",
-  "deskripsi": "Usul posyandu dekat balai RW.",
-  "perubahan": "",
-  "id_data": "",
-  "lat": -6.9327,
-  "lon": 110.2056,
-  "location_text": "depan gang sebelah mushola",
+  "jenis": "kejadian",
+  "kategori": "banjir",
+  "deskripsi": "Air setinggi lutut",
+  "lat": -6.8965,
+  "lon": 110.2092,
+  "location_text": "",
   "location_method": "peta",
   "accuracy_m": null,
-  "wilayah": "Kebondalem",
   "turnstileToken": ""
 }
 ```
 
-Validasi server: `jenis` hanya `usul`/`koreksi`; `judul` 3–120 karakter;
+Kategori kejadian: `banjir`, `kebakaran`, `macet`, `kecelakaan`, `jalan-rusak`,
+`pohon-tumbang`, `listrik-padam`, `lampu-jalan-mati`, `sampah`, `lainnya` (wajib
+`deskripsi`). Usul/koreksi juga mengirim `judul`, `perubahan`, dan `id_data`.
+
+Validasi server: `jenis` harus dikenal; `judul` 3–120 karakter (usul/koreksi);
 `kategori` ≤60; `deskripsi` ≤600; `perubahan` ≤80; `id_data` pola
 `[A-Za-z0-9_.:/-]{1,80}`; lokasi wajib berupa koordinat, patokan
 (`location_text` 3–160 karakter), atau keduanya; `lat`/`lon` boleh `null` bila
-patokan diisi; `location_method` salah satu `gps`/`peta`/`fasilitas`/`patokan`;
+patokan diisi; `location_method` salah satu `gps`/`peta`/`fasilitas`/`patokan`
+(`fasilitas` tidak berlaku untuk kejadian);
 `accuracy_m` hanya disimpan untuk `gps`; koordinat numerik dan berada di sekitar Kecamatan
 Kendal (`lat` -6,961…-6,878; `lon` 110,180…110,243); body ≤8 KB; rate limit
 default 3 laporan/10 menit dan 15 laporan/24 jam per hash IP (429 + `Retry-After`).
@@ -424,10 +387,12 @@ dibersihkan cron agar kuota aman untuk situs lingkungan.
 
 ### Lokasi laporan
 
-Pengguna memilih salah satu cara: **Lokasi saya** (GPS + akurasi), **Pilih di
-peta** (ketuk atau geser pin), **Fasilitas yang ada**, atau **Tulis patokan**
-tanpa koordinat. Laporan tanpa koordinat hanya tampil di daftar (tombol
-**Siaga**), bukan di peta. Database yang sudah ada perlu migrasi: lihat
+Pengguna memilih salah satu cara: **Lokasi saya** (GPS akurasi tinggi dengan
+lingkaran akurasi), **Pilih di peta** (peta layar penuh, pin tetap di tengah,
+peta yang digeser), atau **Tulis patokan** tanpa koordinat. Koreksi data juga
+punya **Fasilitas yang ada**. Tidak ada titik terpilih sebelum pengguna
+menggeser peta atau GPS ditemukan. Laporan tanpa koordinat hanya tampil di
+daftar (tab **Siaga**), bukan di peta. Database yang sudah ada perlu migrasi: lihat
 `backend/MIGRASI.md`.
 
 ### Uji & pengembangan lokal
@@ -581,11 +546,11 @@ atau ZIP lain.
 node skrip/segarkan-data.mjs      # fasilitas -> data/fasilitas.json
 node skrip/segarkan-lapisan.mjs   # sungai, jalan utama, batas perkiraan
 node skrip/buat-risiko.mjs        # profil risiko + titik pantau -> data/risiko.json
-python skrip/digitasi-administrasi.py  # 20 desa/kelurahan -> data/administrasi-kendal.geojson
+node skrip/ambil-batas.mjs        # batas 20 kelurahan dari BIG (situs + Worker)
 python skrip/buat-ikon.py         # buat ulang ikon PWA
 ```
 
-Semua butuh internet (Overpass API). Data juga bisa diedit manual.
+Pengambilan data butuh internet (Overpass API, BIG). Data juga bisa diedit manual.
 `segarkan-data.mjs` menolak menulis bila respons Overpass memuat `remark`
 (mis. query timeout/error) dan mempertahankan `data/fasilitas.json` lama.
 
@@ -642,7 +607,8 @@ peta-kebondalem/
 
 ## Catatan & batasan
 
-- Data OSM di Kebondalem belum lengkap; verifikasi lokasi penting.
+- Data OSM belum lengkap: 12 dari 20 kelurahan belum punya data fasilitas sama sekali
+  (26 Desember 2026).
 - "Batas perkiraan" bukan batas resmi kelurahan.
 - Nomor 112/110/113/119 adalah nomor darurat nasional Indonesia.
 - Data OSM wajib mencantumkan atribusi "© OpenStreetMap contributors".

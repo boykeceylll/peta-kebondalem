@@ -1,7 +1,8 @@
-# Migrasi 0001: lokasi laporan fleksibel
+# Migrasi 0001: lokasi fleksibel dan laporan kejadian
 
 Mengubah tabel `laporan` di D1: `lat` dan `lon` boleh kosong, lalu menambah
-`location_text`, `location_method`, dan `accuracy_m`. Baris lama tetap ada;
+`location_text`, `location_method`, dan `accuracy_m`, serta mengizinkan jenis
+`kejadian`. Nama kelurahan memakai kolom `wilayah` yang sudah ada. Baris lama tetap ada;
 `location_method`-nya kosong karena caranya memang tidak tercatat.
 
 Hanya untuk database yang sudah ada. Database baru cukup memakai `schema.sql`.
@@ -63,7 +64,8 @@ Kolom `notnull` untuk `lat` dan `lon` harus 0.
 2. Worker: `npx wrangler deploy`.
 3. Situs (Cloudflare Pages).
 
-Jangan dibalik: Worker baru membutuhkan kolom baru.
+Jangan dibalik: Worker baru membutuhkan kolom baru, dan situs baru mengirim jenis
+`kejadian` yang ditolak Worker lama.
 
 ## Bila perlu kembali
 
