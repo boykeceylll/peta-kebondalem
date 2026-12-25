@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0B5E7A">
-  <meta name="description" content="Peta fasilitas umum dan laporan warga di 20 kelurahan Kecamatan Kendal, Kabupaten Kendal, Jawa Tengah.">
+  <meta name="description" data-teks-isi="umum.deskripsi" content="Peta fasilitas umum dan laporan warga di 20 kelurahan Kecamatan Kendal, Kabupaten Kendal, Jawa Tengah.">
   <title>Peta Kecamatan Kendal</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icons/icon-180.png">
@@ -14,42 +14,43 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <a class="skip-link" href="#daftar">Lewati ke daftar fasilitas</a>
+  <noscript><p>Aktifkan JavaScript untuk memakai peta ini. Darurat: telepon 112.</p></noscript>
+  <a class="skip-link" href="#daftar" data-teks="umum.lewati"></a>
   <div class="wrap">
     <header class="app-header">
       <div class="brand">
-        <h1>Peta Kecamatan Kendal</h1>
-        <p class="brand-area">Kabupaten Kendal, Jawa Tengah</p>
+        <h1 data-teks="umum.judul"></h1>
+        <p class="brand-area" data-teks="umum.wilayah"></p>
       </div>
-      <button id="btnMore" type="button" aria-haspopup="dialog" aria-controls="moreSheet">Lainnya</button>
+      <button id="btnMore" type="button" aria-haspopup="dialog" aria-controls="moreSheet" data-teks="umum.menu"></button>
     </header>
 
     <div class="header-status">
       <p class="hint status-note" id="locNote" role="status" aria-live="polite" hidden></p>
       <p id="actionLive" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></p>
-      <p class="hint" id="offlineNote" hidden>Anda offline. Daftar tetap bisa dipakai; peta dan rute butuh internet.</p>
+      <p class="hint" id="offlineNote" hidden data-teks="umum.offline"></p>
     </div>
 
     <!-- Aksi cepat: menempel di bawah pada HP, di atas panel pada layar lebar -->
-    <div id="fieldBar" class="field-bar" role="navigation" aria-label="Aksi cepat">
-      <button type="button" id="fieldNear" class="primary">Terdekat</button>
-      <button type="button" id="fieldReport" aria-haspopup="dialog" aria-controls="laporDialog">Laporkan</button>
-      <button type="button" id="btnEmergency" class="emergency" aria-haspopup="dialog" aria-controls="emergencySheet">Darurat</button>
+    <div id="fieldBar" class="field-bar" role="navigation" data-teks-label="aksi.bilah">
+      <button type="button" id="fieldNear" class="primary" data-teks="aksi.terdekat"></button>
+      <button type="button" id="fieldReport" aria-haspopup="dialog" aria-controls="laporDialog" data-teks="aksi.laporkan"></button>
+      <button type="button" id="btnEmergency" class="emergency" aria-haspopup="dialog" aria-controls="emergencySheet" data-teks="aksi.darurat"></button>
     </div>
 
     <div class="card map-card">
-      <div class="map-toolbar" role="toolbar" aria-label="Kontrol peta">
-        <button type="button" id="btnLayers" class="map-tool" aria-haspopup="dialog" aria-controls="layerSheet">Lapisan</button>
-        <button type="button" id="btnWilayah" class="map-tool" aria-haspopup="dialog" aria-controls="wilayahSheet">Batas kelurahan</button>
+      <div class="map-toolbar" role="toolbar" data-teks-label="peta.kontrol">
+        <button type="button" id="btnLayers" class="map-tool" aria-haspopup="dialog" aria-controls="layerSheet" data-teks="peta.lapisan"></button>
+        <button type="button" id="btnWilayah" class="map-tool" aria-haspopup="dialog" aria-controls="wilayahSheet" data-teks="batas.judul"></button>
       </div>
       <div id="mapNotice" class="map-notice" role="status" hidden>
         <span id="mapNoticeText"></span>
-        <button type="button" id="mapRetry" hidden>Coba lagi</button>
+        <button type="button" id="mapRetry" hidden data-teks="umum.cobaLagi"></button>
       </div>
       <div class="map-wrap">
-        <div id="map" role="region" aria-label="Peta Kecamatan Kendal"></div>
+        <div id="map" role="region" data-teks-label="umum.judul"></div>
         <details id="legenda" class="legenda">
-          <summary>Legenda</summary>
+          <summary data-teks="peta.legenda"></summary>
           <ul id="legendaIsi"></ul>
         </details>
         <!-- Ujung bawah pin tepat di tengah peta; koordinat dibaca dari titik itu. -->
@@ -57,16 +58,16 @@
       </div>
       <div id="mapLoading" class="map-loading" role="status" aria-live="polite" aria-hidden="true" hidden>
         <span class="loading-spinner" aria-hidden="true"></span>
-        <span class="map-loading-label">Memperbarui peta…</span>
+        <span class="map-loading-label" data-teks="peta.memperbarui"></span>
         <span class="loading-progress" aria-hidden="true"><i></i></span>
       </div>
       <div id="routeBox" class="route-box" hidden></div>
-      <div id="pickBar" class="pick-bar" role="region" aria-label="Pilih titik lokasi" tabindex="-1" hidden>
+      <div id="pickBar" class="pick-bar" role="region" data-teks-label="titik.pilih" tabindex="-1" hidden>
         <p id="pickInfo" role="status"></p>
         <div class="pick-aksi">
-          <button type="button" id="pickOk" class="primary">Pakai titik ini</button>
-          <button type="button" id="pickGps">Lokasi saya</button>
-          <button type="button" id="pickBatal">Batal</button>
+          <button type="button" id="pickOk" class="primary" data-teks="titik.pakai"></button>
+          <button type="button" id="pickGps" data-teks="titik.lokasiSaya"></button>
+          <button type="button" id="pickBatal" data-teks="umum.batal"></button>
         </div>
       </div>
     </div>
@@ -75,49 +76,49 @@
       <div class="panel-head">
         <button type="button" id="panelGrip" class="panel-grip" aria-expanded="false" aria-controls="daftar">
           <span class="grip-bar" aria-hidden="true"></span>
-          <span id="panelGripText">Buka panel</span>
+          <span id="panelGripText" data-teks="panel.buka"></span>
         </button>
-        <div class="tabs" role="tablist" aria-label="Isi panel">
-          <button type="button" role="tab" id="tabDaftar" aria-controls="panelDaftar" aria-selected="true">Daftar</button>
-          <button type="button" role="tab" id="tabSiaga" aria-controls="panelSiaga" aria-selected="false" tabindex="-1">Siaga</button>
-          <button type="button" role="tab" id="tabInfo" aria-controls="panelInfo" aria-selected="false" tabindex="-1">Info</button>
+        <div class="tabs" role="tablist" data-teks-label="panel.isi">
+          <button type="button" role="tab" id="tabDaftar" aria-controls="panelDaftar" aria-selected="true" data-teks="panel.daftar"></button>
+          <button type="button" role="tab" id="tabSiaga" aria-controls="panelSiaga" aria-selected="false" tabindex="-1" data-teks="panel.siaga"></button>
+          <button type="button" role="tab" id="tabInfo" aria-controls="panelInfo" aria-selected="false" tabindex="-1" data-teks="panel.info"></button>
         </div>
       </div>
 
       <section id="panelDaftar" role="tabpanel" aria-labelledby="tabDaftar">
-        <h2 class="sr-only">Daftar fasilitas</h2>
+        <h2 class="sr-only" data-teks="daftar.judul"></h2>
         <div class="topbar">
-          <input id="search" type="search" placeholder="Cari nama atau alamat" aria-label="Cari fasilitas berdasarkan nama, alamat, atau jenis">
-          <label class="pilihan">Kelurahan
-            <select id="kelurahan" data-kelurahan><option value="">Semua kelurahan</option></select>
+          <input id="search" type="search" data-teks-placeholder="daftar.cari" data-teks-label="daftar.cariLabel">
+          <label class="pilihan"><span data-teks="daftar.kelurahan"></span>
+            <select id="kelurahan" data-kelurahan><option value="" data-teks="daftar.semuaKelurahan"></option></select>
           </label>
-          <label class="pilihan">Urutkan
+          <label class="pilihan"><span data-teks="daftar.urutkan"></span>
             <select id="sort">
-              <option value="jarak">Terdekat dari saya</option>
-              <option value="nama">Nama A–Z</option>
-              <option value="kategori">Kategori</option>
+              <option value="jarak" data-teks="daftar.urutJarak"></option>
+              <option value="nama" data-teks="daftar.urutNama"></option>
+              <option value="kategori" data-teks="daftar.kategori"></option>
             </select>
           </label>
         </div>
-        <div class="chips-wrap"><div class="chips" id="chips" role="group" aria-label="Filter kategori"></div></div>
-        <p class="hint" id="info" role="status">Memuat data…</p>
-        <button type="button" id="dataRetry" class="reset-filter" hidden>Coba lagi</button>
-        <button type="button" id="resetFilter" class="reset-filter" hidden>Hapus pencarian dan filter</button>
+        <div class="chips-wrap"><div class="chips" id="chips" role="group" data-teks-label="daftar.filter"></div></div>
+        <p class="hint" id="info" role="status" data-teks="daftar.memuat"></p>
+        <button type="button" id="dataRetry" class="reset-filter" hidden data-teks="umum.cobaLagi"></button>
+        <button type="button" id="resetFilter" class="reset-filter" hidden data-teks="daftar.hapusFilter"></button>
         <div class="list" id="list"></div>
         <footer id="footer"></footer>
       </section>
 
       <section id="panelSiaga" role="tabpanel" aria-labelledby="tabSiaga" hidden>
-        <h2 class="sr-only">Siaga</h2>
-        <p class="siaga-alert">Halaman ini tidak memanggil petugas. Keadaan darurat: <a href="tel:112">telepon 112</a>.</p>
-        <div class="tabs tabs-kecil" role="tablist" aria-label="Isi Siaga">
-          <button type="button" role="tab" id="tabLaporan" aria-controls="siagaLaporan" aria-selected="true">Laporan</button>
-          <button type="button" role="tab" id="tabRisiko" aria-controls="siagaRisiko" aria-selected="false" tabindex="-1">Risiko</button>
-          <button type="button" role="tab" id="tabTitik" aria-controls="siagaTitik" aria-selected="false" tabindex="-1">Titik pantau</button>
+        <h2 class="sr-only" data-teks="panel.siaga"></h2>
+        <p class="siaga-alert" data-teks-html="siaga.peringatan"></p>
+        <div class="tabs tabs-kecil" role="tablist" data-teks-label="panel.isiSiaga">
+          <button type="button" role="tab" id="tabLaporan" aria-controls="siagaLaporan" aria-selected="true" data-teks="laporan.tab"></button>
+          <button type="button" role="tab" id="tabRisiko" aria-controls="siagaRisiko" aria-selected="false" tabindex="-1" data-teks="risiko.tab"></button>
+          <button type="button" role="tab" id="tabTitik" aria-controls="siagaTitik" aria-selected="false" tabindex="-1" data-teks="risiko.titik"></button>
         </div>
         <div id="siagaLaporan" role="tabpanel" aria-labelledby="tabLaporan">
-          <label class="pilihan">Kelurahan
-            <select id="kelurahanLaporan" data-kelurahan><option value="">Semua kelurahan</option></select>
+          <label class="pilihan"><span data-teks="daftar.kelurahan"></span>
+            <select id="kelurahanLaporan" data-kelurahan><option value="" data-teks="daftar.semuaKelurahan"></option></select>
           </label>
           <div id="isiLaporan"></div>
         </div>
@@ -126,16 +127,16 @@
       </section>
 
       <section id="panelInfo" role="tabpanel" aria-labelledby="tabInfo" hidden>
-        <h2 class="sr-only">Info</h2>
-        <details class="lipat" open><summary>Wilayah yang dicakup</summary><p>Peta ini mencakup 20 kelurahan di Kecamatan Kendal. Beberapa fasilitas di kecamatan tetangga ikut tampil dan ditandai.</p></details>
-        <details class="lipat"><summary>Mencari tempat terdekat</summary><p>Tekan <b>Terdekat</b> lalu izinkan akses lokasi. Tekan <b>Rute</b> pada kartu untuk melihat jalur dan perkiraan waktu.</p></details>
-        <details class="lipat"><summary>Melaporkan kejadian</summary><p>Tekan <b>Laporkan</b>, pilih kejadian, tentukan lokasi, lalu kirim. Laporan tampil untuk semua orang dan hilang sendiri setelah masa tampilnya habis.</p></details>
-        <details class="lipat"><summary>Apakah laporan warga pasti benar?</summary><p>Belum tentu, karena laporan baru berstatus "belum diverifikasi". Laporan yang sudah dicek pengelola diberi tanda "terverifikasi".</p></details>
-        <details class="lipat"><summary>Memperbaiki data peta</summary><p>Buka <b>Lainnya</b> lalu <b>Koreksi data peta</b>. Anda bisa mengusulkan fasilitas baru atau melaporkan data yang salah.</p></details>
-        <details class="lipat"><summary>Lokasi tidak ditemukan</summary><p>Nyalakan GPS dan izinkan lokasi untuk situs ini. Di dalam gedung hasilnya sering kurang tepat.</p></details>
-        <details class="lipat"><summary>Tampilan peta</summary><p id="mapHint">Tampilan 3D ada di menu <b>Lainnya</b>. Jenis peta dan isi peta diatur lewat tombol <b>Lapisan</b>.</p></details>
-        <details class="lipat"><summary>Sumber data</summary><p>Fasilitas dan jalan dari OpenStreetMap. Risiko bencana dari InaRISK BNPB.</p></details>
-        <details class="lipat"><summary>Batas kelurahan</summary><p>Sumber: Badan Informasi Geospasial (BIG), 2026. Batas ini hanya perkiraan (indikatif). Jangan dipakai untuk urusan tanah atau hukum.</p></details>
+        <h2 class="sr-only" data-teks="panel.info"></h2>
+        <details class="lipat" open><summary data-teks="info.wilayah"></summary><p data-teks="info.wilayahIsi"></p></details>
+        <details class="lipat"><summary data-teks="info.terdekat"></summary><p data-teks-html="info.terdekatIsi"></p></details>
+        <details class="lipat"><summary data-teks="info.lapor"></summary><p data-teks-html="info.laporIsi"></p></details>
+        <details class="lipat"><summary data-teks="info.benar"></summary><p data-teks="info.benarIsi"></p></details>
+        <details class="lipat"><summary data-teks="info.koreksi"></summary><p data-teks-html="info.koreksiIsi"></p></details>
+        <details class="lipat"><summary data-teks="info.lokasi"></summary><p data-teks="info.lokasiIsi"></p></details>
+        <details class="lipat"><summary data-teks="info.tampilan"></summary><p id="mapHint" data-teks="tampilan.d3Menu"></p></details>
+        <details class="lipat"><summary data-teks="info.sumber"></summary><p data-teks="info.sumberIsi"></p></details>
+        <details class="lipat"><summary data-teks="batas.judul"></summary><p data-teks="info.batasIsi"></p></details>
       </section>
     </div>
   </div>
@@ -143,52 +144,52 @@
   <!-- Lapor kejadian: kategori, lokasi, kirim -->
   <dialog id="laporDialog" class="dialog lapor" aria-labelledby="laporTitle">
     <div class="sheet-head">
-      <h2 id="laporTitle">Lapor kejadian</h2>
-      <button type="button" id="lTutup" class="sheet-close">Tutup</button>
+      <h2 id="laporTitle" data-teks="lapor.judul"></h2>
+      <button type="button" id="lTutup" class="sheet-close" data-teks="umum.tutup"></button>
     </div>
     <div id="lIsi">
-      <p class="hint lapor-pengantar">Laporan tampil untuk semua orang.<br>Jangan tulis nama atau nomor HP.</p>
+      <p class="hint lapor-pengantar" data-teks-html="lapor.pengantar"></p>
       <div id="lDarurat" class="lapor-darurat" role="note" hidden>
-        <p><strong>Laporan ini tidak memanggil petugas.</strong> Telepon dulu:</p>
+        <p data-teks-html="lapor.bukanPetugas"></p>
         <div class="lapor-telepon">
-          <a class="emergency" href="tel:112"><strong>112</strong> Darurat</a>
-          <a class="emergency" href="tel:113"><strong>113</strong> Pemadam</a>
-          <a class="emergency" href="tel:119"><strong>119</strong> Ambulans</a>
+          <a class="emergency" href="tel:112"><strong>112</strong> <span data-teks="aksi.darurat"></span></a>
+          <a class="emergency" href="tel:113"><strong>113</strong> <span data-teks="darurat.pemadam"></span></a>
+          <a class="emergency" href="tel:119"><strong>119</strong> <span data-teks="darurat.n119"></span></a>
         </div>
       </div>
       <p id="lLangkah" class="lapor-langkah" tabindex="-1" role="status"></p>
 
-      <div id="lapor1"><div id="lKategori" class="kejadian-grid" role="group" aria-label="Jenis kejadian"></div></div>
+      <div id="lapor1"><div id="lKategori" class="kejadian-grid" role="group" data-teks-label="lapor.jenis"></div></div>
 
       <div id="lapor2" hidden>
         <div class="lokasi-cara lokasi-besar">
-          <button type="button" id="lGps">Lokasi saya</button>
-          <button type="button" id="lPeta">Pilih di peta</button>
-          <button type="button" id="lTulis" aria-expanded="false" aria-controls="lPatokanBox">Tulis patokan</button>
+          <button type="button" id="lGps" data-teks="titik.lokasiSaya"></button>
+          <button type="button" id="lPeta" data-teks="lapor.pilihPeta"></button>
+          <button type="button" id="lTulis" aria-expanded="false" aria-controls="lPatokanBox" data-teks="lapor.tulisPatokan"></button>
         </div>
         <p id="lLokasiInfo" class="lokasi-info" role="status" hidden></p>
         <form id="lPatokanBox" hidden novalidate>
-          <label for="lPatokan">Patokan</label>
+          <label for="lPatokan" data-teks="lapor.patokan"></label>
           <input id="lPatokan" type="text" maxlength="160" autocomplete="off" aria-describedby="lPatokanBantu lPatokanError">
-          <p class="hint" id="lPatokanBantu">Contoh: Jalan Pemuda, depan pasar. Laporan tampil di daftar, bukan di peta.</p>
+          <p class="hint" id="lPatokanBantu" data-teks="lapor.patokanBantu"></p>
           <p class="pesan-galat" id="lPatokanError" role="alert" hidden></p>
-          <button type="submit" class="primary">Lanjut</button>
+          <button type="submit" class="primary" data-teks="lapor.lanjut"></button>
         </form>
-        <div class="dialog-actions"><button type="button" id="lKembali">Ganti kejadian</button></div>
+        <div class="dialog-actions"><button type="button" id="lKembali" data-teks="lapor.gantiKejadian"></button></div>
       </div>
 
       <form id="lapor3" hidden novalidate>
         <dl class="lapor-ringkas">
-          <div><dt>Kejadian</dt><dd id="lRingkasKategori"></dd><dd><button type="button" id="lUbahKategori" aria-label="Ubah kejadian">Ubah</button></dd></div>
-          <div><dt>Lokasi</dt><dd id="lRingkasLokasi"></dd><dd><button type="button" id="lUbahLokasi" aria-label="Ubah lokasi">Ubah</button></dd></div>
+          <div><dt data-teks="lapor.kejadian"></dt><dd id="lRingkasKategori"></dd><dd><button type="button" id="lUbahKategori" data-teks-label="lapor.ubahKejadian" data-teks="umum.ubah"></button></dd></div>
+          <div><dt data-teks="lapor.lokasi"></dt><dd id="lRingkasLokasi"></dd><dd><button type="button" id="lUbahLokasi" data-teks-label="lapor.ubahLokasi" data-teks="umum.ubah"></button></dd></div>
         </dl>
-        <label for="lKet" id="lKetLabel">Keterangan (boleh kosong)</label>
+        <label for="lKet" id="lKetLabel" data-teks="lapor.keterangan"></label>
         <textarea id="lKet" rows="3" maxlength="600" aria-describedby="lError"></textarea>
         <div id="lTurnstile" class="turnstile-wrap" hidden></div>
         <p class="pesan-galat" id="lError" role="alert" hidden></p>
         <div class="dialog-actions">
-          <button type="submit" class="primary" id="lKirim">Kirim laporan</button>
-          <button type="button" id="lSalin" hidden>Salin laporan</button>
+          <button type="submit" class="primary" id="lKirim" data-teks="lapor.kirim"></button>
+          <button type="button" id="lSalin" hidden data-teks="lapor.salin"></button>
         </div>
       </form>
     </div>
@@ -196,8 +197,8 @@
     <div id="lSelesai" hidden>
       <p class="contrib-success" id="lSukses" role="status" tabindex="-1"></p>
       <div class="dialog-actions">
-        <button type="button" class="primary" id="lLihat">Lihat laporan</button>
-        <button type="button" id="lLagi">Lapor kejadian lain</button>
+        <button type="button" class="primary" id="lLihat" data-teks="lapor.lihat"></button>
+        <button type="button" id="lLagi" data-teks="lapor.lagi"></button>
       </div>
     </div>
   </dialog>
@@ -206,58 +207,58 @@
   <dialog id="contribDialog" class="dialog" aria-labelledby="contribTitle">
     <form id="contribForm" novalidate>
       <div class="sheet-head">
-        <h2 id="contribTitle">Koreksi data peta</h2>
-        <button type="button" id="cTutup" class="sheet-close">Tutup</button>
+        <h2 id="contribTitle" data-teks="koreksi.judul"></h2>
+        <button type="button" id="cTutup" class="sheet-close" data-teks="umum.tutup"></button>
       </div>
-      <p class="hint">Untuk data fasilitas, bukan kejadian.<br>Jangan tulis nama atau nomor HP.</p>
-      <label>Jenis koreksi
+      <p class="hint" data-teks-html="koreksi.pengantar"></p>
+      <label><span data-teks="koreksi.jenis"></span>
         <select id="cJenis">
-          <option value="usul">Usul fasilitas baru</option>
-          <option value="koreksi">Data yang ada salah</option>
+          <option value="usul" data-teks="koreksi.usul"></option>
+          <option value="koreksi" data-teks="koreksi.salah"></option>
         </select>
       </label>
-      <label id="cPerubahanWrap" hidden>Apa yang salah
+      <label id="cPerubahanWrap" hidden><span data-teks="koreksi.apaSalah"></span>
         <select id="cPerubahan">
-          <option>Nama atau alamat salah</option>
-          <option>Lokasi di peta salah</option>
-          <option>Sudah tutup atau tidak ada</option>
-          <option>Jam buka atau telepon berubah</option>
-          <option>Lainnya</option>
+          <option value="Nama atau alamat salah" data-teks="koreksi.p1"></option>
+          <option value="Lokasi di peta salah" data-teks="koreksi.p2"></option>
+          <option value="Sudah tutup atau tidak ada" data-teks="koreksi.p3"></option>
+          <option value="Jam buka atau telepon berubah" data-teks="koreksi.p4"></option>
+          <option value="Lainnya" data-teks="kategori.lainnya"></option>
         </select>
       </label>
-      <label>Nama tempat
+      <label><span data-teks="koreksi.nama"></span>
         <input id="cNama" required maxlength="120" autocomplete="off">
       </label>
-      <label>Kategori
+      <label><span data-teks="daftar.kategori"></span>
         <select id="cKategori"></select>
       </label>
       <fieldset class="lokasi">
-        <legend>Lokasi</legend>
+        <legend data-teks="lapor.lokasi"></legend>
         <div class="lokasi-cara">
-          <button type="button" id="cGps" aria-pressed="false">Lokasi saya</button>
-          <button type="button" id="cPeta" aria-pressed="false">Pilih di peta</button>
-          <button type="button" id="cFas" aria-pressed="false" aria-expanded="false" aria-controls="cFasPanel">Fasilitas yang ada</button>
-          <button type="button" id="cTulis" aria-pressed="false">Tulis patokan</button>
+          <button type="button" id="cGps" aria-pressed="false" data-teks="titik.lokasiSaya"></button>
+          <button type="button" id="cPeta" aria-pressed="false" data-teks="lapor.pilihPeta"></button>
+          <button type="button" id="cFas" aria-pressed="false" aria-expanded="false" aria-controls="cFasPanel" data-teks="koreksi.fasilitasAda"></button>
+          <button type="button" id="cTulis" aria-pressed="false" data-teks="lapor.tulisPatokan"></button>
         </div>
         <div id="cFasPanel" hidden>
-          <label for="cCariFas">Cari nama fasilitas</label>
+          <label for="cCariFas" data-teks="koreksi.cariNama"></label>
           <input id="cCariFas" type="search" autocomplete="off">
-          <div id="cHasilFas" class="lokasi-hasil" role="group" aria-label="Hasil pencarian fasilitas"></div>
+          <div id="cHasilFas" class="lokasi-hasil" role="group" data-teks-label="koreksi.hasil"></div>
         </div>
-        <p id="cLokasiInfo" class="lokasi-info" role="status">Belum ada titik lokasi.</p>
-        <button type="button" id="cHapusTitik" hidden>Hapus titik</button>
-        <label for="cPatokan"><span id="cPatokanLabel">Patokan (boleh tanpa titik di peta)</span></label>
+        <p id="cLokasiInfo" class="lokasi-info" role="status" data-teks="titik.belum"></p>
+        <button type="button" id="cHapusTitik" hidden data-teks="koreksi.hapusTitik"></button>
+        <label for="cPatokan"><span id="cPatokanLabel" data-teks="koreksi.patokanBoleh"></span></label>
         <input id="cPatokan" type="text" maxlength="160" autocomplete="off">
       </fieldset>
-      <label>Keterangan (boleh kosong)
+      <label><span data-teks="lapor.keterangan"></span>
         <textarea id="cKet" rows="3" maxlength="600"></textarea>
       </label>
       <div id="cTurnstile" class="turnstile-wrap" hidden></div>
       <p class="pesan-galat" id="cError" role="alert" hidden></p>
       <p class="contrib-success" id="cSukses" role="status" hidden></p>
       <div class="dialog-actions">
-        <button type="submit" class="primary" id="cKirim">Kirim koreksi</button>
-        <button type="button" id="cSalin" hidden>Salin laporan</button>
+        <button type="submit" class="primary" id="cKirim" data-teks="koreksi.kirim"></button>
+        <button type="button" id="cSalin" hidden data-teks="lapor.salin"></button>
       </div>
     </form>
   </dialog>
@@ -265,102 +266,110 @@
   <!-- Cadangan bila server tidak bisa dihubungi: salin atau kirim lewat jalur lain -->
   <dialog id="salinDialog" class="dialog" aria-labelledby="salinTitle">
     <div class="sheet-head">
-      <h2 id="salinTitle">Salin laporan</h2>
-      <button type="button" id="contribClose2" class="sheet-close">Tutup</button>
+      <h2 id="salinTitle" data-teks="lapor.salin"></h2>
+      <button type="button" id="contribClose2" class="sheet-close" data-teks="umum.tutup"></button>
     </div>
-    <textarea id="contribText" rows="8" readonly aria-label="Isi laporan"></textarea>
+    <textarea id="contribText" rows="8" readonly data-teks-label="salin.isi"></textarea>
     <p class="hint" id="contribNote" role="status" aria-live="polite"></p>
     <div class="dialog-actions">
-      <button type="button" id="contribCopy" class="primary">Salin laporan</button>
-      <a id="contribFormLink" class="btn-link" target="_blank" rel="noopener noreferrer" hidden>Buka Google Form (tab baru)</a>
-      <a id="contribGithub" class="btn-link" target="_blank" rel="noopener" hidden>Kirim lewat GitHub</a>
-      <a id="contribMail" class="btn-link" hidden>Kirim email</a>
+      <button type="button" id="contribCopy" class="primary" data-teks="lapor.salin"></button>
+      <a id="contribFormLink" class="btn-link" target="_blank" rel="noopener noreferrer" hidden data-teks="salin.form"></a>
+      <a id="contribGithub" class="btn-link" target="_blank" rel="noopener" hidden data-teks="salin.github"></a>
+      <a id="contribMail" class="btn-link" hidden data-teks="salin.email"></a>
     </div>
   </dialog>
 
   <!-- Dialog kamera publik resmi -->
   <dialog id="cameraDialog" class="dialog" aria-labelledby="cameraTitle">
-    <h2 id="cameraTitle">Kamera publik resmi</h2>
-    <p class="hint" style="margin-top:0;">Hanya kamera resmi milik pemerintah. Jangan dipakai untuk memantau orang.</p>
-    <div class="chips" id="cameraChips" role="group" aria-label="Filter wilayah kamera"></div>
+    <h2 id="cameraTitle" data-teks="kamera.judul"></h2>
+    <p class="hint" style="margin-top:0;" data-teks="kamera.catatan"></p>
+    <div class="chips" id="cameraChips" role="group" data-teks-label="kamera.wilayah"></div>
     <p class="hint" id="cameraInfo" role="status"></p>
     <div id="cameraList"></div>
-    <p class="hint" id="cameraSource">Sumber resmi: <a href="https://cctv.kendalkab.go.id/" target="_blank" rel="noopener">CCTV Kabupaten Kendal</a> dan <a href="https://pantausemar.semarangkota.go.id/" target="_blank" rel="noopener">Pantau Semar Kota Semarang</a>. Siaran bisa sedang mati. Coba buka halaman resminya.</p>
+    <p class="hint" id="cameraSource" data-teks-html="kamera.sumber"></p>
     <div class="dialog-actions">
-      <button type="button" id="cameraClose">Tutup</button>
+      <button type="button" id="cameraClose" data-teks="umum.tutup"></button>
     </div>
   </dialog>
 
   <!-- Bottom sheet lapisan peta -->
   <dialog id="layerSheet" class="bottom-sheet" aria-labelledby="layerTitle">
     <div class="sheet-head">
-      <h2 id="layerTitle">Lapisan peta</h2>
-      <button type="button" id="layerClose" class="sheet-close">Tutup</button>
+      <h2 id="layerTitle" data-teks="lapisan.judul"></h2>
+      <button type="button" id="layerClose" class="sheet-close" data-teks="umum.tutup"></button>
     </div>
     <div class="layer-controls">
-      <label class="field-label" for="basemap">Peta dasar</label>
-      <select id="basemap" aria-label="Pilih peta dasar">
-        <option value="jalan">Jalan</option>
-        <option value="satelit">Satelit</option>
-        <option value="terang">Terang</option>
-        <option value="gelap">Gelap</option>
+      <label class="field-label" for="basemap" data-teks="lapisan.dasar"></label>
+      <select id="basemap">
+        <option value="jalan" data-teks="lapisan.jalan"></option>
+        <option value="satelit" data-teks="lapisan.satelit"></option>
+        <option value="terang" data-teks="lapisan.terang"></option>
+        <option value="gelap" data-teks="lapisan.gelap"></option>
       </select>
       <div class="layer-toggles">
-        <label><input type="checkbox" id="layerSungai" checked> Sungai</label>
-        <label><input type="checkbox" id="layerJalan" checked> Jalan utama</label>
-        <label><input type="checkbox" id="layerAdmin"> Batas kelurahan</label>
-        <label><input type="checkbox" id="layerKamera" checked> Kamera publik</label>
-        <label><input type="checkbox" id="layerRisiko" checked> Titik pantau</label>
-        <label><input type="checkbox" id="layerDarurat" checked> Fasilitas darurat</label>
-        <label><input type="checkbox" id="layerLaporan" checked> Laporan warga</label>
-        <label><input type="checkbox" id="layerZona"> Zona genangan 150 m</label>
-        <label><input type="checkbox" id="layerBatas"> Lingkaran 1 km Kebondalem</label>
-        <label><input type="checkbox" id="layerTerrain"> Relief bukit (3D)</label>
+        <label><input type="checkbox" id="layerSungai" checked> <span data-teks="lapisan.sungai"></span></label>
+        <label><input type="checkbox" id="layerJalan" checked> <span data-teks="lapisan.jalanUtama"></span></label>
+        <label><input type="checkbox" id="layerAdmin"> <span data-teks="batas.judul"></span></label>
+        <label><input type="checkbox" id="layerKamera" checked> <span data-teks="kamera.banyak"></span></label>
+        <label><input type="checkbox" id="layerRisiko" checked> <span data-teks="risiko.titik"></span></label>
+        <label><input type="checkbox" id="layerDarurat" checked> <span data-teks="risiko.darurat"></span></label>
+        <label><input type="checkbox" id="layerLaporan" checked> <span data-teks="lapisan.laporan"></span></label>
+        <label><input type="checkbox" id="layerZona"> <span data-teks="lapisan.zona"></span></label>
+        <label><input type="checkbox" id="layerBatas"> <span data-teks="lapisan.lingkaran"></span></label>
+        <label><input type="checkbox" id="layerTerrain"> <span data-teks="lapisan.relief"></span></label>
       </div>
     </div>
-    <p class="hint">Titik pantau, zona genangan, dan lingkaran 1 km hanya perkiraan, bukan kondisi saat ini.</p>
+    <p class="hint" data-teks="lapisan.catatan"></p>
   </dialog>
 
   <!-- Bottom sheet peta administrasi Kecamatan Kendal -->
   <dialog id="wilayahSheet" class="bottom-sheet" aria-labelledby="wilayahTitle">
     <div class="sheet-head">
-      <h2 id="wilayahTitle">Batas kelurahan</h2>
-      <button type="button" id="wilayahClose" class="sheet-close">Tutup</button>
+      <h2 id="wilayahTitle" data-teks="batas.judul"></h2>
+      <button type="button" id="wilayahClose" class="sheet-close" data-teks="umum.tutup"></button>
     </div>
     <div id="wilayahContent" class="siaga-content">
-      <p class="hint">Memuat batas kelurahan…</p>
+      <p class="hint" data-teks="batas.memuat"></p>
     </div>
   </dialog>
 
   <!-- Menu Lainnya: tampilan 3D, mode lapangan, koreksi data, kamera publik -->
   <dialog id="moreSheet" class="bottom-sheet" aria-labelledby="moreTitle">
     <div class="sheet-head">
-      <h2 id="moreTitle">Lainnya</h2>
-      <button type="button" id="moreClose" class="sheet-close">Tutup</button>
+      <h2 id="moreTitle" data-teks="umum.menu"></h2>
+      <button type="button" id="moreClose" class="sheet-close" data-teks="umum.tutup"></button>
     </div>
     <div class="more-actions">
-      <button id="btn3d" type="button">Tampilan 3D</button>
-      <button id="btnField" type="button">Mode lapangan</button>
-      <button id="btnContrib" type="button">Koreksi data peta</button>
-      <button id="btnCamera" type="button">Kamera publik</button>
+      <button id="btn3d" type="button" data-teks="tampilan.d3"></button>
+      <button id="btnField" type="button" data-teks="tampilan.lapangan"></button>
+      <button id="btnContrib" type="button" data-teks="koreksi.judul"></button>
+      <button id="btnCamera" type="button" data-teks="kamera.banyak"></button>
+    </div>
+    <div class="pilihan-bahasa" role="group" aria-labelledby="bahasaLabel">
+      <p id="bahasaLabel" data-teks="umum.bahasa"></p>
+      <button type="button" data-bahasa="id" lang="id">Indonesia</button>
+      <button type="button" data-bahasa="en" lang="en">English</button>
     </div>
   </dialog>
 
   <!-- Bottom sheet nomor darurat -->
   <dialog id="emergencySheet" class="bottom-sheet" aria-labelledby="emergencyTitle">
     <div class="sheet-head">
-      <h2 id="emergencyTitle">Nomor darurat</h2>
-      <button type="button" id="emergencyClose" class="sheet-close">Tutup</button>
+      <h2 id="emergencyTitle" data-teks="darurat.judul"></h2>
+      <button type="button" id="emergencyClose" class="sheet-close" data-teks="umum.tutup"></button>
     </div>
-    <p class="hint" style="margin-top:0;">Nomor darurat nasional. Saat menelepon, sebutkan lokasi Anda dengan jelas.</p>
+    <p class="hint" style="margin-top:0;" data-teks="darurat.catatan"></p>
     <div class="emergency-grid">
-      <a class="emergency" href="tel:112"><strong>112</strong><span>Darurat nasional</span></a>
-      <a class="emergency" href="tel:110"><strong>110</strong><span>Polisi</span></a>
-      <a class="emergency" href="tel:113"><strong>113</strong><span>Pemadam kebakaran</span></a>
-      <a class="emergency" href="tel:119"><strong>119</strong><span>Ambulans</span></a>
+      <a class="emergency" href="tel:112"><strong>112</strong><span data-teks="darurat.n112"></span></a>
+      <a class="emergency" href="tel:110"><strong>110</strong><span data-teks="darurat.n110"></span></a>
+      <a class="emergency" href="tel:113"><strong>113</strong><span data-teks="darurat.n113"></span></a>
+      <a class="emergency" href="tel:119"><strong>119</strong><span data-teks="darurat.n119"></span></a>
     </div>
   </dialog>
 
+  <script src="bahasa/id.js"></script>
+  <script src="bahasa/en.js"></script>
+  <script src="bahasa/bahasa.js"></script>
   <script src="vendor/maplibre/maplibre-gl.js"></script>
   <script src="config.js"></script>
   <script src="motion.js"></script>

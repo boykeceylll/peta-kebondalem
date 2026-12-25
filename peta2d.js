@@ -273,7 +273,7 @@
         lmap = L.map(wadah, { zoomControl: false, attributionControl: true, zoomAnimation: animasiBoleh() });
         lmap.attributionControl.setPrefix(false);
         // Kiri bawah: keterangan penanda membuka ke atas, jadi tombol tutupnya tidak tertutup.
-        L.control.zoom({ position: 'bottomleft', zoomInTitle: 'Perbesar', zoomOutTitle: 'Perkecil' }).addTo(lmap);
+        L.control.zoom({ position: 'bottomleft', zoomInTitle: window.T('peta.perbesar'), zoomOutTitle: window.T('peta.perkecil') }).addTo(lmap);
         lmap.setView([pusat[1], pusat[0]], Math.round(zoom + SELISIH_ZOOM), { animate: false });
         ['move', 'moveend'].forEach(function (nama) {
           lmap.on(nama, function () { peta._kirim(nama); });
@@ -338,7 +338,7 @@
       objek = baru;
       baru.openOn(lmap);
       var tutup = baru.getElement() && baru.getElement().querySelector('.leaflet-popup-close-button');
-      if (tutup) tutup.setAttribute('aria-label', 'Tutup keterangan');
+      if (tutup) tutup.setAttribute('aria-label', window.T('peta.tutupKeterangan'));
       popup._kirim('open');
       if (objek) objek.update();
     };
