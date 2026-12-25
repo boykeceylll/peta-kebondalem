@@ -28,7 +28,7 @@ TURNSTILE_REQUIRED = "false"
 binding = "DB"
 database_name = "peta-kebondalem-laporan"
 # Ganti dengan database_id hasil `npx wrangler d1 create peta-kebondalem-laporan`.
-database_id = "GANTI_DENGAN_DATABASE_ID_DARI_WRANGLER_D1_CREATE"
+database_id = "d8701b3b-5f91-4407-85da-31c9fc7f1d2a"
 
 [triggers]
 # Pembersihan harian baris kedaluwarsa/lama (02.00 WIB = 19.00 UTC).
