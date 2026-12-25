@@ -75,7 +75,7 @@
       <div class="panel-head">
         <button type="button" id="panelGrip" class="panel-grip" aria-expanded="false" aria-controls="daftar">
           <span class="grip-bar" aria-hidden="true"></span>
-          <span id="panelGripText">Lihat daftar</span>
+          <span id="panelGripText">Buka panel</span>
         </button>
         <div class="tabs" role="tablist" aria-label="Isi panel">
           <button type="button" role="tab" id="tabDaftar" aria-controls="panelDaftar" aria-selected="true">Daftar</button>
@@ -132,10 +132,10 @@
         <details class="lipat"><summary>Melaporkan kejadian</summary><p>Tekan <b>Laporkan</b>, pilih kejadian, tentukan lokasi, lalu kirim. Laporan tampil untuk semua orang dan hilang sendiri setelah masa tampilnya habis.</p></details>
         <details class="lipat"><summary>Apakah laporan warga pasti benar?</summary><p>Belum tentu, karena laporan baru berstatus "belum diverifikasi". Laporan yang sudah dicek pengelola diberi tanda "terverifikasi".</p></details>
         <details class="lipat"><summary>Memperbaiki data peta</summary><p>Buka <b>Lainnya</b> lalu <b>Koreksi data peta</b>. Anda bisa mengusulkan fasilitas baru atau melaporkan data yang salah.</p></details>
-        <details class="lipat"><summary>Lokasi tidak ditemukan</summary><p>Nyalakan GPS dan izinkan lokasi untuk situs ini di pengaturan browser. Di dalam gedung hasilnya sering kurang tepat.</p></details>
+        <details class="lipat"><summary>Lokasi tidak ditemukan</summary><p>Nyalakan GPS dan izinkan lokasi untuk situs ini. Di dalam gedung hasilnya sering kurang tepat.</p></details>
         <details class="lipat"><summary>Tampilan peta</summary><p id="mapHint">Tampilan 3D ada di menu <b>Lainnya</b>. Jenis peta dan isi peta diatur lewat tombol <b>Lapisan</b>.</p></details>
         <details class="lipat"><summary>Sumber data</summary><p>Fasilitas dan jalan dari OpenStreetMap. Risiko bencana dari InaRISK BNPB.</p></details>
-        <details class="lipat"><summary>Batas kelurahan</summary><p>Sumber: Badan Informasi Geospasial (BIG), 2026. Batas bersifat indikatif, jadi jangan dipakai untuk urusan tanah atau hukum.</p></details>
+        <details class="lipat"><summary>Batas kelurahan</summary><p>Sumber: Badan Informasi Geospasial (BIG), 2026. Batas ini hanya perkiraan (indikatif). Jangan dipakai untuk urusan tanah atau hukum.</p></details>
       </section>
     </div>
   </div>
@@ -273,7 +273,7 @@
     <div class="dialog-actions">
       <button type="button" id="contribCopy" class="primary">Salin laporan</button>
       <a id="contribFormLink" class="btn-link" target="_blank" rel="noopener noreferrer" hidden>Buka Google Form (tab baru)</a>
-      <a id="contribGithub" class="btn-link" target="_blank" rel="noopener" hidden>Buat issue GitHub</a>
+      <a id="contribGithub" class="btn-link" target="_blank" rel="noopener" hidden>Kirim lewat GitHub</a>
       <a id="contribMail" class="btn-link" hidden>Kirim email</a>
     </div>
   </dialog>
@@ -281,11 +281,11 @@
   <!-- Dialog kamera publik resmi -->
   <dialog id="cameraDialog" class="dialog" aria-labelledby="cameraTitle">
     <h2 id="cameraTitle">Kamera publik resmi</h2>
-    <p class="hint" style="margin-top:0;">Hanya kamera milik desa/instansi yang resmi dipublikasikan dan diizinkan. Tidak untuk CCTV pribadi, stream yang dibobol, atau memantau orang.</p>
+    <p class="hint" style="margin-top:0;">Hanya kamera resmi milik pemerintah. Jangan dipakai untuk memantau orang.</p>
     <div class="chips" id="cameraChips" role="group" aria-label="Filter wilayah kamera"></div>
     <p class="hint" id="cameraInfo" role="status"></p>
     <div id="cameraList"></div>
-    <p class="hint" id="cameraSource">Sumber resmi: <a href="https://cctv.kendalkab.go.id/" target="_blank" rel="noopener">Dashboard CCTV Kab. Kendal</a> dan <a href="https://pantausemar.semarangkota.go.id/" target="_blank" rel="noopener">Pantau Semar Kota Semarang</a>. Stream bisa sedang offline; tautan halaman resmi tetap tersedia di tiap kamera.</p>
+    <p class="hint" id="cameraSource">Sumber resmi: <a href="https://cctv.kendalkab.go.id/" target="_blank" rel="noopener">CCTV Kabupaten Kendal</a> dan <a href="https://pantausemar.semarangkota.go.id/" target="_blank" rel="noopener">Pantau Semar Kota Semarang</a>. Siaran bisa sedang mati. Coba buka halaman resminya.</p>
     <div class="dialog-actions">
       <button type="button" id="cameraClose">Tutup</button>
     </div>

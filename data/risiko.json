@@ -5,7 +5,7 @@
     "diperbarui": "2026-12-25",
     "sifat": "risiko_dasar_statis",
     "cakupan": "Kelurahan Kebondalem dan sekitar (radius ±3 km dari pusat)",
-    "peringatan": "Data risiko dasar statis — bukan kondisi terkini, bukan delineasi resmi, dan bukan pengganti layanan darurat. Untuk darurat hubungi 112/110/113/119.",
+    "peringatan": "Data tetap, bukan kondisi saat ini, bukan peta resmi, dan bukan pengganti layanan darurat. Untuk darurat hubungi 112/110/113/119.",
     "sumber": [
       {
         "nama": "InaRISK BNPB — profil risiko Kab. Kendal 2024",
@@ -76,13 +76,15 @@
       "properties": {
         "id": "banjir-01",
         "kategori": "banjir",
-        "nama": "Pantau genangan — Jalan Tentara Pelajar × saluran drainase",
-        "keterangan": "Perlintasan Jalan Tentara Pelajar dengan saluran drainase. Titik pantau genangan; bukan lokasi banjir aktual.",
+        "nama": "Rawan genangan di Jalan Tentara Pelajar",
+        "keterangan": "Jalan Tentara Pelajar melintasi saluran drainase.",
         "radius_m": 150,
         "sumber": "OpenStreetMap (jalan utama × perairan)",
-        "catatan": "Zona indikatif radius 150 m, bukan delineasi rendaman banjir resmi.",
+        "catatan": "Perkiraan radius 150 m, bukan peta banjir resmi.",
         "lon": 110.202158,
-        "lat": -6.935443
+        "lat": -6.935443,
+        "jalan": "Jalan Tentara Pelajar",
+        "air": "saluran drainase"
       },
       "geometry": {
         "type": "Polygon",
@@ -213,13 +215,15 @@
       "properties": {
         "id": "banjir-02",
         "kategori": "banjir",
-        "nama": "Pantau genangan — Jalan Pemuda × aliran air",
-        "keterangan": "Perlintasan Jalan Pemuda dengan aliran air. Titik pantau genangan; bukan lokasi banjir aktual.",
+        "nama": "Rawan genangan di Jalan Pemuda",
+        "keterangan": "Jalan Pemuda melintasi aliran air.",
         "radius_m": 150,
         "sumber": "OpenStreetMap (jalan utama × perairan)",
-        "catatan": "Zona indikatif radius 150 m, bukan delineasi rendaman banjir resmi.",
+        "catatan": "Perkiraan radius 150 m, bukan peta banjir resmi.",
         "lon": 110.200086,
-        "lat": -6.923037
+        "lat": -6.923037,
+        "jalan": "Jalan Pemuda",
+        "air": "aliran air"
       },
       "geometry": {
         "type": "Polygon",
@@ -350,13 +354,15 @@
       "properties": {
         "id": "banjir-03",
         "kategori": "banjir",
-        "nama": "Pantau genangan — Jalan Soekarno-Hatta × aliran air",
-        "keterangan": "Perlintasan Jalan Soekarno-Hatta dengan aliran air. Titik pantau genangan; bukan lokasi banjir aktual.",
+        "nama": "Rawan genangan di Jalan Soekarno-Hatta",
+        "keterangan": "Jalan Soekarno-Hatta melintasi aliran air.",
         "radius_m": 150,
         "sumber": "OpenStreetMap (jalan utama × perairan)",
-        "catatan": "Zona indikatif radius 150 m, bukan delineasi rendaman banjir resmi.",
+        "catatan": "Perkiraan radius 150 m, bukan peta banjir resmi.",
         "lon": 110.201565,
-        "lat": -6.920501
+        "lat": -6.920501,
+        "jalan": "Jalan Soekarno-Hatta",
+        "air": "aliran air"
       },
       "geometry": {
         "type": "Polygon",
@@ -487,13 +493,15 @@
       "properties": {
         "id": "banjir-04",
         "kategori": "banjir",
-        "nama": "Pantau genangan — Jalan Tentara Pelajar × aliran air",
-        "keterangan": "Perlintasan Jalan Tentara Pelajar dengan aliran air. Titik pantau genangan; bukan lokasi banjir aktual.",
+        "nama": "Rawan genangan di Jalan Tentara Pelajar",
+        "keterangan": "Jalan Tentara Pelajar melintasi aliran air.",
         "radius_m": 150,
         "sumber": "OpenStreetMap (jalan utama × perairan)",
-        "catatan": "Zona indikatif radius 150 m, bukan delineasi rendaman banjir resmi.",
+        "catatan": "Perkiraan radius 150 m, bukan peta banjir resmi.",
         "lon": 110.191433,
-        "lat": -6.932702
+        "lat": -6.932702,
+        "jalan": "Jalan Tentara Pelajar",
+        "air": "aliran air"
       },
       "geometry": {
         "type": "Polygon",
@@ -624,13 +632,15 @@
       "properties": {
         "id": "banjir-05",
         "kategori": "banjir",
-        "nama": "Pantau genangan — Jalan Raya Kendal - Semarang × sungai",
-        "keterangan": "Perlintasan Jalan Raya Kendal - Semarang dengan sungai. Titik pantau genangan; bukan lokasi banjir aktual.",
+        "nama": "Rawan genangan di Jalan Raya Kendal - Semarang",
+        "keterangan": "Jalan Raya Kendal - Semarang melintasi sungai.",
         "radius_m": 150,
         "sumber": "OpenStreetMap (jalan utama × perairan)",
-        "catatan": "Zona indikatif radius 150 m, bukan delineasi rendaman banjir resmi.",
+        "catatan": "Perkiraan radius 150 m, bukan peta banjir resmi.",
         "lon": 110.217245,
-        "lat": -6.942115
+        "lat": -6.942115,
+        "jalan": "Jalan Raya Kendal - Semarang",
+        "air": "sungai"
       },
       "geometry": {
         "type": "Polygon",
@@ -761,13 +771,15 @@
       "properties": {
         "id": "banjir-06",
         "kategori": "banjir",
-        "nama": "Pantau genangan — Jalan Soekarno-Hatta × aliran air",
-        "keterangan": "Perlintasan Jalan Soekarno-Hatta dengan aliran air. Titik pantau genangan; bukan lokasi banjir aktual.",
+        "nama": "Rawan genangan di Jalan Soekarno-Hatta",
+        "keterangan": "Jalan Soekarno-Hatta melintasi aliran air.",
         "radius_m": 150,
         "sumber": "OpenStreetMap (jalan utama × perairan)",
-        "catatan": "Zona indikatif radius 150 m, bukan delineasi rendaman banjir resmi.",
+        "catatan": "Perkiraan radius 150 m, bukan peta banjir resmi.",
         "lon": 110.194489,
-        "lat": -6.920964
+        "lat": -6.920964,
+        "jalan": "Jalan Soekarno-Hatta",
+        "air": "aliran air"
       },
       "geometry": {
         "type": "Polygon",
@@ -898,13 +910,15 @@
       "properties": {
         "id": "banjir-07",
         "kategori": "banjir",
-        "nama": "Pantau genangan — Jalan Raya Kendal - Semarang × aliran air",
-        "keterangan": "Perlintasan Jalan Raya Kendal - Semarang dengan aliran air. Titik pantau genangan; bukan lokasi banjir aktual.",
+        "nama": "Rawan genangan di Jalan Raya Kendal - Semarang",
+        "keterangan": "Jalan Raya Kendal - Semarang melintasi aliran air.",
         "radius_m": 150,
         "sumber": "OpenStreetMap (jalan utama × perairan)",
-        "catatan": "Zona indikatif radius 150 m, bukan delineasi rendaman banjir resmi.",
+        "catatan": "Perkiraan radius 150 m, bukan peta banjir resmi.",
         "lon": 110.219896,
-        "lat": -6.943471
+        "lat": -6.943471,
+        "jalan": "Jalan Raya Kendal - Semarang",
+        "air": "aliran air"
       },
       "geometry": {
         "type": "Polygon",
@@ -1035,13 +1049,15 @@
       "properties": {
         "id": "banjir-08",
         "kategori": "banjir",
-        "nama": "Pantau genangan — Jalan Tentara Pelajar × saluran drainase",
-        "keterangan": "Perlintasan Jalan Tentara Pelajar dengan saluran drainase. Titik pantau genangan; bukan lokasi banjir aktual.",
+        "nama": "Rawan genangan di Jalan Tentara Pelajar",
+        "keterangan": "Jalan Tentara Pelajar melintasi saluran drainase.",
         "radius_m": 150,
         "sumber": "OpenStreetMap (jalan utama × perairan)",
-        "catatan": "Zona indikatif radius 150 m, bukan delineasi rendaman banjir resmi.",
+        "catatan": "Perkiraan radius 150 m, bukan peta banjir resmi.",
         "lon": 110.186216,
-        "lat": -6.931828
+        "lat": -6.931828,
+        "jalan": "Jalan Tentara Pelajar",
+        "air": "saluran drainase"
       },
       "geometry": {
         "type": "Polygon",
@@ -1172,158 +1188,180 @@
     {
       "id": "banjir-01",
       "kategori": "banjir",
-      "nama": "Pantau genangan — Jalan Tentara Pelajar × saluran drainase",
-      "keterangan": "Perlintasan Jalan Tentara Pelajar dengan saluran drainase. Titik pantau genangan; bukan lokasi banjir aktual.",
+      "nama": "Rawan genangan di Jalan Tentara Pelajar",
+      "keterangan": "Jalan Tentara Pelajar melintasi saluran drainase.",
       "radius_m": 150,
       "sumber": "OpenStreetMap (jalan utama × perairan)",
-      "catatan": "Zona indikatif radius 150 m, bukan delineasi rendaman banjir resmi.",
+      "catatan": "Perkiraan radius 150 m, bukan peta banjir resmi.",
       "lon": 110.202158,
       "lat": -6.935443,
-      "tipe": "titik"
+      "tipe": "titik",
+      "jalan": "Jalan Tentara Pelajar",
+      "air": "saluran drainase"
     },
     {
       "id": "banjir-02",
       "kategori": "banjir",
-      "nama": "Pantau genangan — Jalan Pemuda × aliran air",
-      "keterangan": "Perlintasan Jalan Pemuda dengan aliran air. Titik pantau genangan; bukan lokasi banjir aktual.",
+      "nama": "Rawan genangan di Jalan Pemuda",
+      "keterangan": "Jalan Pemuda melintasi aliran air.",
       "radius_m": 150,
       "sumber": "OpenStreetMap (jalan utama × perairan)",
-      "catatan": "Zona indikatif radius 150 m, bukan delineasi rendaman banjir resmi.",
+      "catatan": "Perkiraan radius 150 m, bukan peta banjir resmi.",
       "lon": 110.200086,
       "lat": -6.923037,
-      "tipe": "titik"
+      "tipe": "titik",
+      "jalan": "Jalan Pemuda",
+      "air": "aliran air"
     },
     {
       "id": "banjir-03",
       "kategori": "banjir",
-      "nama": "Pantau genangan — Jalan Soekarno-Hatta × aliran air",
-      "keterangan": "Perlintasan Jalan Soekarno-Hatta dengan aliran air. Titik pantau genangan; bukan lokasi banjir aktual.",
+      "nama": "Rawan genangan di Jalan Soekarno-Hatta",
+      "keterangan": "Jalan Soekarno-Hatta melintasi aliran air.",
       "radius_m": 150,
       "sumber": "OpenStreetMap (jalan utama × perairan)",
-      "catatan": "Zona indikatif radius 150 m, bukan delineasi rendaman banjir resmi.",
+      "catatan": "Perkiraan radius 150 m, bukan peta banjir resmi.",
       "lon": 110.201565,
       "lat": -6.920501,
-      "tipe": "titik"
+      "tipe": "titik",
+      "jalan": "Jalan Soekarno-Hatta",
+      "air": "aliran air"
     },
     {
       "id": "banjir-04",
       "kategori": "banjir",
-      "nama": "Pantau genangan — Jalan Tentara Pelajar × aliran air",
-      "keterangan": "Perlintasan Jalan Tentara Pelajar dengan aliran air. Titik pantau genangan; bukan lokasi banjir aktual.",
+      "nama": "Rawan genangan di Jalan Tentara Pelajar",
+      "keterangan": "Jalan Tentara Pelajar melintasi aliran air.",
       "radius_m": 150,
       "sumber": "OpenStreetMap (jalan utama × perairan)",
-      "catatan": "Zona indikatif radius 150 m, bukan delineasi rendaman banjir resmi.",
+      "catatan": "Perkiraan radius 150 m, bukan peta banjir resmi.",
       "lon": 110.191433,
       "lat": -6.932702,
-      "tipe": "titik"
+      "tipe": "titik",
+      "jalan": "Jalan Tentara Pelajar",
+      "air": "aliran air"
     },
     {
       "id": "banjir-05",
       "kategori": "banjir",
-      "nama": "Pantau genangan — Jalan Raya Kendal - Semarang × sungai",
-      "keterangan": "Perlintasan Jalan Raya Kendal - Semarang dengan sungai. Titik pantau genangan; bukan lokasi banjir aktual.",
+      "nama": "Rawan genangan di Jalan Raya Kendal - Semarang",
+      "keterangan": "Jalan Raya Kendal - Semarang melintasi sungai.",
       "radius_m": 150,
       "sumber": "OpenStreetMap (jalan utama × perairan)",
-      "catatan": "Zona indikatif radius 150 m, bukan delineasi rendaman banjir resmi.",
+      "catatan": "Perkiraan radius 150 m, bukan peta banjir resmi.",
       "lon": 110.217245,
       "lat": -6.942115,
-      "tipe": "titik"
+      "tipe": "titik",
+      "jalan": "Jalan Raya Kendal - Semarang",
+      "air": "sungai"
     },
     {
       "id": "banjir-06",
       "kategori": "banjir",
-      "nama": "Pantau genangan — Jalan Soekarno-Hatta × aliran air",
-      "keterangan": "Perlintasan Jalan Soekarno-Hatta dengan aliran air. Titik pantau genangan; bukan lokasi banjir aktual.",
+      "nama": "Rawan genangan di Jalan Soekarno-Hatta",
+      "keterangan": "Jalan Soekarno-Hatta melintasi aliran air.",
       "radius_m": 150,
       "sumber": "OpenStreetMap (jalan utama × perairan)",
-      "catatan": "Zona indikatif radius 150 m, bukan delineasi rendaman banjir resmi.",
+      "catatan": "Perkiraan radius 150 m, bukan peta banjir resmi.",
       "lon": 110.194489,
       "lat": -6.920964,
-      "tipe": "titik"
+      "tipe": "titik",
+      "jalan": "Jalan Soekarno-Hatta",
+      "air": "aliran air"
     },
     {
       "id": "banjir-07",
       "kategori": "banjir",
-      "nama": "Pantau genangan — Jalan Raya Kendal - Semarang × aliran air",
-      "keterangan": "Perlintasan Jalan Raya Kendal - Semarang dengan aliran air. Titik pantau genangan; bukan lokasi banjir aktual.",
+      "nama": "Rawan genangan di Jalan Raya Kendal - Semarang",
+      "keterangan": "Jalan Raya Kendal - Semarang melintasi aliran air.",
       "radius_m": 150,
       "sumber": "OpenStreetMap (jalan utama × perairan)",
-      "catatan": "Zona indikatif radius 150 m, bukan delineasi rendaman banjir resmi.",
+      "catatan": "Perkiraan radius 150 m, bukan peta banjir resmi.",
       "lon": 110.219896,
       "lat": -6.943471,
-      "tipe": "titik"
+      "tipe": "titik",
+      "jalan": "Jalan Raya Kendal - Semarang",
+      "air": "aliran air"
     },
     {
       "id": "banjir-08",
       "kategori": "banjir",
-      "nama": "Pantau genangan — Jalan Tentara Pelajar × saluran drainase",
-      "keterangan": "Perlintasan Jalan Tentara Pelajar dengan saluran drainase. Titik pantau genangan; bukan lokasi banjir aktual.",
+      "nama": "Rawan genangan di Jalan Tentara Pelajar",
+      "keterangan": "Jalan Tentara Pelajar melintasi saluran drainase.",
       "radius_m": 150,
       "sumber": "OpenStreetMap (jalan utama × perairan)",
-      "catatan": "Zona indikatif radius 150 m, bukan delineasi rendaman banjir resmi.",
+      "catatan": "Perkiraan radius 150 m, bukan peta banjir resmi.",
       "lon": 110.186216,
       "lat": -6.931828,
-      "tipe": "titik"
+      "tipe": "titik",
+      "jalan": "Jalan Tentara Pelajar",
+      "air": "saluran drainase"
     },
     {
       "id": "simpang-01",
       "kategori": "simpang",
-      "nama": "Simpang lampu merah — Jalan Pahlawan I",
-      "keterangan": "Titik lampu lalu lintas OpenStreetMap (4 node berdekatan). Dipakai sebagai titik pantau kemacetan/kecelakaan; belum ada data kejadian.",
+      "nama": "Simpang lampu merah Jalan Pahlawan I",
+      "keterangan": "Simpang yang perlu diwaspadai. Belum ada data kejadian.",
       "sumber": "OpenStreetMap (highway=traffic_signals)",
-      "catatan": "Bukan data kecelakaan atau kemacetan terkini.",
+      "catatan": "Bukan data kecelakaan atau kemacetan saat ini.",
       "lat": -6.935396,
-      "lon": 110.202229
+      "lon": 110.202229,
+      "jalan": "Jalan Pahlawan I"
     },
     {
       "id": "simpang-02",
       "kategori": "simpang",
-      "nama": "Simpang lampu merah — Jalan Raya Kendal - Semarang",
-      "keterangan": "Titik lampu lalu lintas OpenStreetMap (3 node berdekatan). Dipakai sebagai titik pantau kemacetan/kecelakaan; belum ada data kejadian.",
+      "nama": "Simpang lampu merah Jalan Raya Kendal - Semarang",
+      "keterangan": "Simpang yang perlu diwaspadai. Belum ada data kejadian.",
       "sumber": "OpenStreetMap (highway=traffic_signals)",
-      "catatan": "Bukan data kecelakaan atau kemacetan terkini.",
+      "catatan": "Bukan data kecelakaan atau kemacetan saat ini.",
       "lat": -6.936319,
-      "lon": 110.210398
+      "lon": 110.210398,
+      "jalan": "Jalan Raya Kendal - Semarang"
     },
     {
       "id": "simpang-03",
       "kategori": "simpang",
-      "nama": "Simpang lampu merah — Jalan Stadion",
-      "keterangan": "Titik lampu lalu lintas OpenStreetMap (3 node berdekatan). Dipakai sebagai titik pantau kemacetan/kecelakaan; belum ada data kejadian.",
+      "nama": "Simpang lampu merah Jalan Stadion",
+      "keterangan": "Simpang yang perlu diwaspadai. Belum ada data kejadian.",
       "sumber": "OpenStreetMap (highway=traffic_signals)",
-      "catatan": "Bukan data kecelakaan atau kemacetan terkini.",
+      "catatan": "Bukan data kecelakaan atau kemacetan saat ini.",
       "lat": -6.924585,
-      "lon": 110.204959
+      "lon": 110.204959,
+      "jalan": "Jalan Stadion"
     },
     {
       "id": "simpang-04",
       "kategori": "simpang",
-      "nama": "Simpang lampu merah — Jalan Habiproyo",
-      "keterangan": "Titik lampu lalu lintas OpenStreetMap (3 node berdekatan). Dipakai sebagai titik pantau kemacetan/kecelakaan; belum ada data kejadian.",
+      "nama": "Simpang lampu merah Jalan Habiproyo",
+      "keterangan": "Simpang yang perlu diwaspadai. Belum ada data kejadian.",
       "sumber": "OpenStreetMap (highway=traffic_signals)",
-      "catatan": "Bukan data kecelakaan atau kemacetan terkini.",
+      "catatan": "Bukan data kecelakaan atau kemacetan saat ini.",
       "lat": -6.923449,
-      "lon": 110.201628
+      "lon": 110.201628,
+      "jalan": "Jalan Habiproyo"
     },
     {
       "id": "simpang-05",
       "kategori": "simpang",
-      "nama": "Simpang lampu merah — Jalan Soekarno-Hatta",
-      "keterangan": "Titik lampu lalu lintas OpenStreetMap (3 node berdekatan). Dipakai sebagai titik pantau kemacetan/kecelakaan; belum ada data kejadian.",
+      "nama": "Simpang lampu merah Jalan Soekarno-Hatta",
+      "keterangan": "Simpang yang perlu diwaspadai. Belum ada data kejadian.",
       "sumber": "OpenStreetMap (highway=traffic_signals)",
-      "catatan": "Bukan data kecelakaan atau kemacetan terkini.",
+      "catatan": "Bukan data kecelakaan atau kemacetan saat ini.",
       "lat": -6.921029,
-      "lon": 110.203095
+      "lon": 110.203095,
+      "jalan": "Jalan Soekarno-Hatta"
     },
     {
       "id": "simpang-06",
       "kategori": "simpang",
-      "nama": "Simpang lampu merah — Jalan Tentara Pelajar",
-      "keterangan": "Titik lampu lalu lintas OpenStreetMap (1 node berdekatan). Dipakai sebagai titik pantau kemacetan/kecelakaan; belum ada data kejadian.",
+      "nama": "Simpang lampu merah Jalan Tentara Pelajar",
+      "keterangan": "Simpang yang perlu diwaspadai. Belum ada data kejadian.",
       "sumber": "OpenStreetMap (highway=traffic_signals)",
-      "catatan": "Bukan data kecelakaan atau kemacetan terkini.",
+      "catatan": "Bukan data kecelakaan atau kemacetan saat ini.",
       "lat": -6.931821,
-      "lon": 110.186187
+      "lon": 110.186187,
+      "jalan": "Jalan Tentara Pelajar"
     },
     {
       "id": "darurat-rsud",

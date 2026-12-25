@@ -221,19 +221,19 @@ function build() {
   const titik = [];
   kelompokBanjir.forEach((c, i) => {
     const air = JENIS_AIR[c.jenisAir] || 'saluran air';
-    const nama = `Pantau genangan — ${c.jalan} × ${c.namaAir || air}`;
+    const nama = `Rawan genangan di ${c.jalan}`;
     const id = 'banjir-' + String(i + 1).padStart(2, '0');
     const jarak = Math.round(jarakM(PUSAT, c));
     const props = {
       id,
       kategori: 'banjir',
       nama,
-      keterangan:
-        `Perlintasan ${c.jalan} dengan ${c.namaAir || air}. ` +
-        'Titik pantau genangan; bukan lokasi banjir aktual.',
+      jalan: c.jalan,
+      air: c.namaAir || air,
+      keterangan: `${c.jalan} melintasi ${c.namaAir || air}.`,
       radius_m: RADIUS_ZONA_M,
       sumber: 'OpenStreetMap (jalan utama × perairan)',
-      catatan: 'Zona indikatif radius 150 m, bukan delineasi rendaman banjir resmi.',
+      catatan: 'Perkiraan radius 150 m, bukan peta banjir resmi.',
       lon: Number(c.lon.toFixed(6)),
       lat: Number(c.lat.toFixed(6)),
     };
@@ -299,18 +299,17 @@ function build() {
       }
     }
     const namaJalan = terdekat && dMin <= 120 ? terdekat.nama : '';
-    const label = namaJalan ? `Simpang lampu merah — ${namaJalan}` : 'Simpang lampu merah';
+    const label = namaJalan ? `Simpang lampu merah ${namaJalan}` : 'Simpang lampu merah';
     const lat = Number(c.lat.toFixed(6));
     const lon = Number(c.lon.toFixed(6));
     titik.push({
       id: 'simpang-' + String(i + 1).padStart(2, '0'),
       kategori: 'simpang',
       nama: label,
-      keterangan:
-        `Titik lampu lalu lintas OpenStreetMap (${c.n} node berdekatan). ` +
-        'Dipakai sebagai titik pantau kemacetan/kecelakaan; belum ada data kejadian.',
+      jalan: namaJalan,
+      keterangan: 'Simpang yang perlu diwaspadai. Belum ada data kejadian.',
       sumber: 'OpenStreetMap (highway=traffic_signals)',
-      catatan: 'Bukan data kecelakaan atau kemacetan terkini.',
+      catatan: 'Bukan data kecelakaan atau kemacetan saat ini.',
       lat,
       lon,
     });
@@ -341,7 +340,7 @@ function build() {
       sifat: 'risiko_dasar_statis',
       cakupan: 'Kelurahan Kebondalem dan sekitar (radius ±3 km dari pusat)',
       peringatan:
-        'Data risiko dasar statis — bukan kondisi terkini, bukan delineasi resmi, dan bukan pengganti layanan darurat. Untuk darurat hubungi 112/110/113/119.',
+        'Data tetap, bukan kondisi saat ini, bukan peta resmi, dan bukan pengganti layanan darurat. Untuk darurat hubungi 112/110/113/119.',
       sumber: [
         { nama: 'InaRISK BNPB — profil risiko Kab. Kendal 2024', url: 'https://inarisk.bnpb.go.id/' },
         { nama: 'OpenStreetMap contributors (ODbL 1.0)', url: 'https://www.openstreetmap.org/copyright' },
