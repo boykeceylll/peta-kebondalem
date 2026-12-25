@@ -499,6 +499,108 @@ try {
   cek(true, 'Worker lama tetap bisa menyimpan setelah migrasi');
   lamaDb.close();
 
+  // 9d) Daftar admin
+  const admin = (ip, token, q, e) =>
+    panggil(e || env, '/api/admin/laporan' + (q || ''), {
+      headers: Object.assign({ Origin: ORIGIN, 'CF-Connecting-IP': ip }, token ? { Authorization: 'Bearer ' + token } : {}),
+    });
+  const T = env.ADMIN_TOKEN;
+  res = await admin('198.51.100.1', '');
+  assert.equal(res.status, 401);
+  assert.ok(!('items' in (await res.json())));
+  cek(true, 'daftar admin tanpa token -> 401 tanpa data');
+  res = await admin('198.51.100.1', 'salah');
+  assert.equal(res.status, 403);
+  assert.ok(!('items' in (await res.json())));
+  cek(true, 'daftar admin token salah -> 403 tanpa data');
+  res = await panggil(env, '/api/admin/laporan', { headers: { Origin: 'https://situs-jahat.example', Authorization: 'Bearer ' + T } });
+  assert.equal(res.status, 403);
+  assert.equal(res.headers.get('Access-Control-Allow-Origin'), null);
+  cek(true, 'daftar admin origin asing ditolak walau token benar');
+  res = await admin('198.51.100.1', T, '?status=ditolak');
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get('Cache-Control'), 'no-store');
+  assert.equal(res.headers.get('Access-Control-Allow-Origin'), ORIGIN);
+  const teksAdmin = await res.text();
+  assert.ok(!/ip_hash|id_data|203\.0\.113/.test(teksAdmin), 'hash IP tidak boleh dikirim');
+  assert.ok(!teksAdmin.includes(T));
+  data = JSON.parse(teksAdmin);
+  assert.ok(data.items.some((i) => i.id === idPertama) && data.items.every((i) => i.status === 'ditolak'));
+  for (const s of ['baru', 'terverifikasi', 'ditolak']) {
+    assert.equal(data.jumlah[s], db.db.prepare('SELECT COUNT(*) AS n FROM laporan WHERE status = ?').get(s).n);
+  }
+  cek(true, 'daftar ditolak dan jumlah tiap status benar, tanpa hash IP');
+  for (const q of ['?status=semua', '?sesudah=%27%20OR%201=1']) {
+    assert.equal((await admin('198.51.100.1', T, q)).status, 400);
+    cek(true, 'daftar admin menolak ' + q);
+  }
+  // Semua halaman digabung = semua baris, tanpa dobel, walau created_at kembar.
+  const kembar = new Date().toISOString();
+  for (let i = 0; i < 7; i++) {
+    db.db.prepare("INSERT INTO laporan (id, jenis, judul, lat, lon, status, created_at, updated_at, expires_at) VALUES (?, 'usul', 'Kembar', -6.93, 110.2, 'baru', ?, ?, ?)")
+      .run('kembar-000' + i, kembar, kembar, kembar);
+  }
+  const terkumpul = [];
+  let sesudah = '';
+  do {
+    data = await (await admin('198.51.100.1', T, '?limit=3' + (sesudah ? '&sesudah=' + encodeURIComponent(sesudah) : ''))).json();
+    terkumpul.push(...data.items.map((i) => i.id));
+    sesudah = data.berikutnya;
+  } while (sesudah);
+  assert.equal(terkumpul.length, data.jumlah.baru);
+  assert.equal(new Set(terkumpul).size, terkumpul.length);
+  cek(true, 'halaman daftar admin lengkap tanpa baris dobel');
+  assert.equal((await panggil(env, '/api/admin/laporan', { method: 'POST', body: {} })).status, 405);
+  cek(true, 'POST ke daftar admin -> 405');
+
+  // 9e) Batas token salah: terkunci setelah 5 kali, juga untuk token benar dan PATCH.
+  const catatanLog = [];
+  const logAsli = [console.log, console.warn, console.error];
+  console.log = console.warn = console.error = (...x) => catatanLog.push(x.join(' '));
+  const jamAsli = Date.now;
+  try {
+    for (let i = 0; i < 5; i++) assert.equal((await admin('198.51.100.9', 'tebakan-' + i)).status, 403);
+    res = await admin('198.51.100.9', T);
+    assert.equal(res.status, 429);
+    assert.ok(Number(res.headers.get('Retry-After')) > 500);
+    data = await res.json();
+    assert.ok(data.tunggu_detik > 500 && !('items' in data));
+    res = await panggil(env, '/api/laporan/' + idKedua, {
+      method: 'PATCH',
+      headers: { Origin: ORIGIN, 'CF-Connecting-IP': '198.51.100.9', Authorization: 'Bearer ' + T },
+      body: { status: 'ditolak' },
+    });
+    assert.equal(res.status, 429);
+    assert.equal(db.db.prepare('SELECT status FROM laporan WHERE id = ?').get(idKedua).status, 'terverifikasi');
+    assert.equal((await admin('198.51.100.10', T)).status, 200);
+    Date.now = () => jamAsli() + 11 * 60000;
+    assert.equal((await admin('198.51.100.9', T)).status, 200);
+    Date.now = jamAsli;
+    for (const ujung of ['1', '2', '3', '4', '5']) await admin('2001:db8:1:2::' + ujung, 'salah');
+    assert.equal((await admin('2001:db8:1:2:ffff::9', T)).status, 429);
+    assert.equal((await admin('2001:db8:1:3::1', T)).status, 200);
+    // Binding ADMIN_LIMITER: jatah habis menolak sebelum token dibandingkan.
+    const pakai = [];
+    const envBatas = Object.assign({}, env, {
+      ADMIN_LIMITER: { async limit(o) { pakai.push(o); return { success: pakai.length < 4 }; } },
+    });
+    assert.equal((await admin('198.51.100.20', T, '', envBatas)).status, 200);
+    assert.equal((await admin('198.51.100.20', 'salah', '', envBatas)).status, 403);
+    assert.equal((await admin('198.51.100.20', T, '', envBatas)).status, 429);
+    assert.deepEqual(pakai.map((p) => p.delta || 1), [1, 1, 5, 1]);
+    assert.ok(!JSON.stringify(pakai).includes('198.51.100.20'));
+    const envRusak = Object.assign({}, env, { ADMIN_LIMITER: { async limit() { throw new Error('mati'); } } });
+    assert.equal((await admin('198.51.100.21', 'salah', '', envRusak)).status, 403);
+  } finally {
+    Date.now = jamAsli;
+    [console.log, console.warn, console.error] = logAsli;
+  }
+  cek(true, 'token salah 5 kali mengunci alamat itu, lalu terbuka lagi');
+  cek(true, 'satu blok IPv6 dihitung satu pengunjung');
+  cek(true, 'ADMIN_LIMITER menolak sebelum token dibandingkan');
+  assert.ok(!catatanLog.join().includes(T) && !catatanLog.join().includes('tebakan'));
+  cek(true, 'token tidak pernah masuk log');
+
   // 10) Cron pembersihan
   const lama = new Date(Date.now() - 10 * 86400000).toISOString();
   db.db

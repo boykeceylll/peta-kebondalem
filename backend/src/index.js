@@ -6,6 +6,7 @@
  *   GET   /api/laporan        daftar laporan aktif (baru/terverifikasi, belum kedaluwarsa)
  *   POST  /api/laporan        kirim laporan kejadian atau koreksi data (status awal: baru)
  *   PATCH /api/laporan/:id    moderasi admin (Bearer ADMIN_TOKEN)
+ *   GET   /api/admin/laporan  daftar per status + jumlah, termasuk yang ditolak (Bearer ADMIN_TOKEN)
  *
  * Prinsip keamanan:
  * - Validasi ketat input & batas koordinat Kecamatan Kendal. Lokasi wajib berupa
@@ -13,6 +14,7 @@
  * - Judul kejadian, masa tampil, dan nama kelurahan ditentukan server, bukan klien.
  * - CORS hanya origin yang terdaftar di ALLOWED_ORIGINS (tanpa wildcard).
  * - IP tidak pernah disimpan/dikembalikan; hanya hash SHA-256 bergaram untuk rate limit.
+ * - Token admin salah dibatasi per alamat IP, dicek sebelum token dibandingkan.
  * - Kontak/IP_hash tidak pernah ikut respons publik maupun admin.
  * - Secret hanya dari Worker Secret/Variable (jangan ditaruh di kode/config publik).
  */
@@ -46,6 +48,13 @@ const METODE_SAH = new Set(['gps', 'peta', 'fasilitas', 'patokan']);
 const MAKS_PATOKAN = 160;
 const MAKS_AKURASI_M = 100000;
 const STATUS_ADMIN_SAH = new Set(['baru', 'terverifikasi', 'ditolak', 'kedaluwarsa']);
+const STATUS_DAFTAR_ADMIN = ['baru', 'terverifikasi', 'ditolak'];
+// Setelah GAGAL_MAKS token salah, semua permintaan admin dari alamat itu ditolak
+// selama KUNCI_MS, termasuk bila token berikutnya benar.
+const GAGAL_MAKS = 5;
+const KUNCI_MS = 10 * 60000;
+// Token salah memakan 6 dari 30 jatah per menit di binding ADMIN_LIMITER.
+const BIAYA_SALAH = 5;
 const MAKS_BODY_BYTE = 8192;
 const TTL_JAM_BAWAAN = 48;
 
@@ -377,15 +386,51 @@ async function kirimLaporan(request, env, cors) {
   );
 }
 
-async function moderasiLaporan(request, env, cors, id) {
-  if (!env.DB) return jawab({ ok: false, error: 'Database belum dikonfigurasi.' }, 503, cors);
+// Catatan token salah, hanya di memori proses Worker (kunci: hash IP, bukan IP).
+// Cloudflare menjalankan banyak proses, jadi ADMIN_LIMITER menjadi lapis kedua.
+const gagalMasuk = new Map();
 
+async function kunciPengunjung(request, env) {
+  const ip = (request.headers.get('CF-Connecting-IP') || '0.0.0.0').trim() || '0.0.0.0';
+  // Satu pelanggan IPv6 memegang satu blok /64; hitung sebagai satu pengunjung.
+  let alamat = ip;
+  if (ip.includes(':')) {
+    const [awal, akhir] = ip.split('::');
+    const kiri = awal ? awal.split(':') : [];
+    const kanan = akhir ? akhir.split(':') : [];
+    const nol = akhir === undefined ? 0 : Math.max(0, 8 - kiri.length - kanan.length);
+    alamat = kiri.concat(Array(nol).fill('0'), kanan).slice(0, 4).join(':');
+  }
+  return sha256Hex('admin|' + alamat + '|' + String(env.IP_HASH_SALT || 'peta-kebondalem-dev'));
+}
+
+async function jatahAdmin(env, kunci, delta) {
+  if (!env.ADMIN_LIMITER) return true;
+  try {
+    const { success } = await env.ADMIN_LIMITER.limit(delta ? { key: kunci, delta } : { key: kunci });
+    return success;
+  } catch (err) {
+    console.warn('[admin] pembatas tidak tersedia');
+    return true; // token tetap diperiksa, dan catatan di memori tetap berlaku
+  }
+}
+
+function tolakTerlaluSering(cors, detik) {
+  return jawab(
+    { ok: false, kode: 'batas', tunggu_detik: detik, error: 'Terlalu banyak percobaan. Coba lagi nanti.' },
+    429,
+    Object.assign({}, cors, { 'Retry-After': String(detik) })
+  );
+}
+
+// null = token benar; selain itu Response penolakan. Token tidak pernah dicatat.
+async function periksaAdmin(request, env, cors) {
+  if (!env.DB) return jawab({ ok: false, error: 'Database belum dikonfigurasi.' }, 503, cors);
   const adminToken = String(env.ADMIN_TOKEN || '');
   if (!adminToken) {
     return jawab({ ok: false, kode: 'konfigurasi', error: 'Moderasi belum dikonfigurasi.' }, 503, cors);
   }
-  const auth = request.headers.get('Authorization') || '';
-  const m = /^Bearer\s+(.+)$/i.exec(auth);
+  const m = /^Bearer\s+(.+)$/i.exec(request.headers.get('Authorization') || '');
   if (!m) {
     return jawab(
       { ok: false, error: 'Butuh token admin (Authorization: Bearer ...).' },
@@ -393,9 +438,86 @@ async function moderasiLaporan(request, env, cors, id) {
       Object.assign({}, cors, { 'WWW-Authenticate': 'Bearer' })
     );
   }
-  if (!(await samaAman(m[1].trim(), adminToken))) {
-    return jawab({ ok: false, error: 'Token admin salah.' }, 403, cors);
+
+  const kunci = await kunciPengunjung(request, env);
+  const kini = Date.now();
+  let catatan = gagalMasuk.get(kunci);
+  if (catatan && catatan.sampai <= kini) {
+    gagalMasuk.delete(kunci);
+    catatan = null;
   }
+  if (catatan && catatan.kali >= GAGAL_MAKS) {
+    return tolakTerlaluSering(cors, Math.ceil((catatan.sampai - kini) / 1000));
+  }
+  if (!(await jatahAdmin(env, kunci))) return tolakTerlaluSering(cors, 60);
+
+  if (await samaAman(m[1].trim(), adminToken)) {
+    gagalMasuk.delete(kunci);
+    return null;
+  }
+
+  // Dibaca ulang: permintaan lain bisa selesai selagi menunggu di atas.
+  const kali = ((gagalMasuk.get(kunci) || {}).kali || 0) + 1;
+  gagalMasuk.delete(kunci); // pindah ke urutan terbaru
+  gagalMasuk.set(kunci, { kali, sampai: kini + KUNCI_MS });
+  if (gagalMasuk.size > 1000) gagalMasuk.delete(gagalMasuk.keys().next().value);
+  await jatahAdmin(env, kunci, BIAYA_SALAH);
+  return jawab({ ok: false, error: 'Token admin salah.' }, 403, cors);
+}
+
+const KOLOM_ADMIN =
+  'id, jenis, judul, kategori, deskripsi, perubahan, lat, lon, location_text, location_method, accuracy_m, wilayah, status, created_at, updated_at, expires_at';
+
+// Halaman berikutnya memakai penanda "created_at|id" dari baris terakhir, jadi
+// laporan yang baru dipindahkan statusnya tidak membuat baris lain terlewat.
+async function daftarAdmin(request, env, url, cors) {
+  const ditolak = await periksaAdmin(request, env, cors);
+  if (ditolak) return ditolak;
+
+  const status = url.searchParams.get('status') || 'baru';
+  if (!STATUS_DAFTAR_ADMIN.includes(status)) {
+    return jawab({ ok: false, error: 'Status tidak dikenal.' }, 400, cors);
+  }
+  const limit = intVar(url.searchParams.get('limit'), 50, 1, 100);
+  const penanda = url.searchParams.get('sesudah') || '';
+  const potong = /^(\d{4}-\d{2}-\d{2}T[\d:.]{8,12}Z)\|([A-Za-z0-9-]{8,64})$/.exec(penanda);
+  if (penanda && !potong) return jawab({ ok: false, error: 'Penanda halaman tidak valid.' }, 400, cors);
+
+  const hitung = await env.DB.prepare('SELECT status, COUNT(*) AS n FROM laporan GROUP BY status').all();
+  const jumlah = { baru: 0, terverifikasi: 0, ditolak: 0 };
+  for (const r of (hitung && hitung.results) || []) {
+    if (r.status in jumlah) jumlah[r.status] = Number(r.n);
+  }
+
+  const syarat = potong ? ' AND (created_at < ? OR (created_at = ? AND id < ?))' : '';
+  const nilai = potong ? [status, potong[1], potong[1], potong[2], limit + 1] : [status, limit + 1];
+  const hasil = await env.DB.prepare(
+    'SELECT ' + KOLOM_ADMIN + ' FROM laporan WHERE status = ?' + syarat + ' ORDER BY created_at DESC, id DESC LIMIT ?'
+  )
+    .bind(...nilai)
+    .all();
+  const baris = (hasil && hasil.results) || [];
+  const items = baris.slice(0, limit).map(function (row) {
+    return Object.assign(barisPublik(row), { updated_at: String(row.updated_at || '') });
+  });
+  const akhir = items[items.length - 1];
+  return jawab(
+    {
+      ok: true,
+      server_time: new Date().toISOString(),
+      status,
+      jumlah,
+      items,
+      berikutnya: baris.length > limit ? akhir.created_at + '|' + akhir.id : null,
+    },
+    200,
+    cors
+  );
+}
+
+async function moderasiLaporan(request, env, cors, id) {
+  const ditolak = await periksaAdmin(request, env, cors);
+  if (ditolak) return ditolak;
 
   const ct = (request.headers.get('Content-Type') || '').toLowerCase();
   if (!ct.startsWith('application/json')) {
@@ -484,6 +606,7 @@ export default {
               daftar: 'GET /api/laporan',
               kirim: 'POST /api/laporan',
               moderasi: 'PATCH /api/laporan/:id',
+              admin: 'GET /api/admin/laporan',
             },
           },
           200,
@@ -495,6 +618,11 @@ export default {
         if (request.method === 'GET') return await daftarLaporan(env, url, cors);
         if (request.method === 'POST') return await kirimLaporan(request, env, cors);
         return jawab({ ok: false, error: 'Metode tidak didukung.' }, 405, Object.assign({}, cors, { Allow: 'GET, POST, OPTIONS' }));
+      }
+
+      if (path === '/api/admin/laporan') {
+        if (request.method === 'GET') return await daftarAdmin(request, env, url, cors);
+        return jawab({ ok: false, error: 'Metode tidak didukung.' }, 405, Object.assign({}, cors, { Allow: 'GET, OPTIONS' }));
       }
 
       const cocok = /^\/api\/laporan\/([A-Za-z0-9-]{8,64})$/.exec(path);

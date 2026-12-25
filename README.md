@@ -343,6 +343,28 @@ curl -X PATCH "$API/api/laporan/ID_LAPORAN" \
 
 Status yang sah: `baru`, `terverifikasi`, `ditolak`, `kedaluwarsa`.
 
+### Halaman pengelola (`/admin`)
+
+`admin.html`, `admin.css`, `admin.js`. Tidak ditautkan dari situs dan diberi
+`noindex`; alamatnya bukan rahasia, yang melindungi data adalah token.
+
+- Data lewat `GET /api/admin/laporan?status=baru|terverifikasi|ditolak`
+  (`limit`, `sesudah`) dan `PATCH /api/laporan/:id`. Token diperiksa di Worker;
+  `ip_hash` dan `id_data` tidak pernah dikirim.
+- Token hanya di `sessionStorage` dan header `Authorization`. Teks laporan
+  dipasang dengan `textContent`; CSP membatasi skrip dan tujuan data. Bila
+  `laporanApiUrl` di `config.js` berubah, ubah juga `connect-src` di `admin.html`.
+- 5 token salah mengunci alamat IP itu 10 menit (memori proses Worker), ditambah
+  binding `ADMIN_LIMITER` di `backend/wrangler.toml`. Keduanya perkiraan karena
+  Cloudflare memakai banyak proses, jadi token tetap harus acak dan panjang.
+- `sw.js` tidak menyentuh `/admin`.
+
+Mencoba di komputer/HP sendiri dengan token karangan (bukan token asli):
+
+```bash
+ADMIN_TOKEN=token-uji-lokal node backend/uji/server-lokal.mjs   # buka http://127.0.0.1:8787/admin
+```
+
 ### Deploy backend (gratis)
 
 Prasyarat: akun Cloudflare gratis dan `npx wrangler` (butuh login

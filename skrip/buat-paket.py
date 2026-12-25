@@ -17,6 +17,9 @@ PREFIX = "peta-kebondalem"
 
 ROOT_FILES = [
     "index.html",
+    "admin.html",
+    "admin.css",
+    "admin.js",
     "style.css",
     "app.js",
     "peta2d.js",

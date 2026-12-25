@@ -11,7 +11,7 @@
  * - Tile peta, style, rute, dan API lintas-origin (laporan warga) tidak di-cache.
  */
 const CACHE_PREFIX = 'peta-kebondalem-';
-const CACHE_VERSION = CACHE_PREFIX + 'v38';
+const CACHE_VERSION = CACHE_PREFIX + 'v39';
 const ASSETS = [
   './index.html',
   './style.css',
@@ -227,6 +227,9 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return; // biarkan internet untuk tile/style/OSRM/API laporan
+
+  // Halaman pengelola tidak boleh masuk cache, apalagi tersimpan sebagai halaman utama.
+  if (/\/admin(?:\.html|\.js|\.css)?\/?$/.test(url.pathname)) return;
 
   // Jangan pernah cache endpoint API laporan warga (mis. bila dipasang reverse proxy same-origin).
   if (/\/api\/laporan(?:\/|$)/.test(url.pathname)) return;

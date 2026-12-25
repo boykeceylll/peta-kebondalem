@@ -30,6 +30,16 @@ database_name = "peta-kebondalem-laporan"
 # Ganti dengan database_id hasil `npx wrangler d1 create peta-kebondalem-laporan`.
 database_id = "d8701b3b-5f91-4407-85da-31c9fc7f1d2a"
 
+# Batas permintaan admin per alamat IP (lapis kedua; lihat periksaAdmin).
+# Berlaku per lokasi Cloudflare dan bersifat perkiraan. Tidak memakai database.
+[[ratelimits]]
+name = "ADMIN_LIMITER"
+namespace_id = "3324"
+
+  [ratelimits.simple]
+  limit = 30
+  period = 60
+
 [triggers]
 # Pembersihan harian baris kedaluwarsa/lama (02.00 WIB = 19.00 UTC).
 crons = ["0 19 * * *"]

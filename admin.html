@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow, noarchive">
+  <meta name="referrer" content="no-referrer">
+  <!-- Hanya skrip dan gaya dari situs ini; data hanya boleh pergi ke API laporan. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://peta-kebondalem-laporan.jastippenid.workers.dev; base-uri 'none'; form-action 'none'">
+  <meta name="theme-color" content="#0B5E7A">
+  <title>Kelola laporan warga</title>
+  <link rel="icon" type="image/png" href="/icons/icon-192.png">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/admin.css">
+</head>
+<body class="admin">
+  <noscript><p>Aktifkan JavaScript untuk membuka halaman ini.</p></noscript>
+
+  <main id="masuk" class="admin-masuk" hidden>
+    <h1>Kelola laporan warga</h1>
+    <p>Halaman ini khusus pengelola peta.</p>
+    <!-- Kolom sengaja tanpa name: token tidak bisa ikut terkirim lewat URL. -->
+    <form id="formMasuk" novalidate>
+      <label for="token">Token admin</label>
+      <div class="admin-token">
+        <input id="token" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-describedby="tokenBantu galatMasuk">
+        <button type="button" id="lihatToken" aria-pressed="false" aria-controls="token">Tampilkan</button>
+      </div>
+      <p class="hint" id="tokenBantu">Token hanya disimpan di tab ini dan hilang saat tab ditutup.</p>
+      <p class="pesan-galat" id="galatMasuk" role="alert" hidden></p>
+      <button type="submit" class="primary" id="tombolMasuk">Masuk</button>
+    </form>
+  </main>
+
+  <div id="kelola" hidden>
+    <header class="admin-kepala">
+      <h1>Laporan warga</h1>
+      <div class="admin-kepala-aksi">
+        <button type="button" id="muatUlang">Muat ulang</button>
+        <button type="button" id="keluar">Keluar</button>
+      </div>
+    </header>
+    <main class="admin-isi">
+      <div class="admin-filter" role="group" aria-label="Filter status">
+        <button type="button" data-status="baru" aria-pressed="true"><span class="admin-jumlah">–</span> <span>Baru</span></button>
+        <button type="button" data-status="terverifikasi" aria-pressed="false"><span class="admin-jumlah">–</span> <span>Terverifikasi</span></button>
+        <button type="button" data-status="ditolak" aria-pressed="false"><span class="admin-jumlah">–</span> <span>Ditolak</span></button>
+      </div>
+      <p id="kabar" class="admin-kabar" role="status"></p>
+      <div id="galatDaftar" class="pesan-galat admin-galat" role="alert" hidden>
+        <p id="galatDaftarTeks"></p>
+        <button type="button" id="cobaLagi">Coba lagi</button>
+      </div>
+      <h2 id="judulDaftar" tabindex="-1">Baru</h2>
+      <ul id="daftarLaporan" class="admin-daftar" aria-labelledby="judulDaftar"></ul>
+      <p id="kosong" class="empty" hidden></p>
+      <button type="button" id="lebih" hidden>Tampilkan lagi</button>
+    </main>
+  </div>
+
+  <dialog id="dialogTolak" class="dialog" aria-labelledby="judulTolak" aria-describedby="isiTolak">
+    <h2 id="judulTolak">Tolak laporan ini?</h2>
+    <p id="namaTolak" class="admin-nama-tolak" dir="auto"></p>
+    <p id="isiTolak">Laporan langsung hilang dari situs, lalu dihapus permanen paling lama sekitar 30 hari lagi. Sebelum itu Anda masih bisa mengembalikannya.</p>
+    <div class="dialog-actions">
+      <button type="button" id="batalTolak">Batal</button>
+      <button type="button" id="yaTolak" class="admin-bahaya">Tolak laporan</button>
+    </div>
+  </dialog>
+
+  <script src="/config.js"></script>
+  <script src="/admin.js"></script>
+</body>
+</html>

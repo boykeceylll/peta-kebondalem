@@ -1,0 +1,65 @@
+/* Halaman pengelola laporan. Warna, huruf, dan tombol dari style.css. */
+body.admin { padding: 0; }
+.admin h1 { margin: 0; font-size: var(--text-title); }
+
+/* Masuk */
+.admin-masuk { max-width: 26rem; margin: 0 auto; padding: clamp(24px, 10vh, 96px) var(--space-4) var(--space-5); }
+.admin-masuk > p { margin: var(--space-2) 0 var(--space-5); color: var(--color-text-muted); }
+.admin-masuk form { padding: var(--space-5) var(--space-4); border-radius: var(--radius-md); background: var(--color-surface); }
+.admin-masuk label { display: block; margin-bottom: 4px; font-weight: 600; }
+.admin-token { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.admin-token input { flex: 1 1 10rem; min-width: 0; font-size: var(--text-body); }
+.admin-token button { flex: 0 0 auto; }
+#tombolMasuk { width: 100%; min-height: 48px; margin-top: var(--space-4); font-weight: 700; }
+
+/* Kepala menempel supaya Muat ulang dan Keluar selalu terjangkau */
+.admin-kepala { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); padding: var(--space-2) max(var(--space-4), calc((100% - 60rem) / 2)); border-bottom: 1px solid var(--color-border); background: var(--color-surface); }
+.admin-kepala-aksi { display: flex; gap: var(--space-2); }
+.admin-isi { max-width: 60rem; margin: 0 auto; padding: var(--space-4) var(--space-4) calc(var(--space-5) + env(safe-area-inset-bottom, 0px)); }
+.admin-isi h2 { margin: var(--space-4) 0 var(--space-3); font-size: var(--text-card); }
+.admin-isi h2:focus { outline: none; }
+
+/* Filter: jumlah di atas nama status */
+.admin-filter { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 6.25rem), 1fr)); gap: var(--space-2); }
+.admin-filter button { min-height: 60px; padding: 6px 4px; border-color: var(--color-border-control); border-radius: var(--radius-md); font-size: var(--text-caption); font-weight: 600; line-height: 1.3; text-align: center; }
+.admin-jumlah { display: block; font-size: var(--text-title); font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.admin-filter button[aria-pressed="true"] { border-color: var(--color-brand); background: var(--color-info-bg); color: var(--color-brand); box-shadow: inset 0 0 0 1px var(--color-brand); }
+
+.admin-kabar:not(:empty) { max-width: none; margin: var(--space-3) 0 0; padding: 8px 12px; border-radius: var(--radius-sm); background: var(--color-info-bg); overflow-wrap: anywhere; }
+.admin-galat { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); margin-top: var(--space-3); }
+.admin-galat p { flex: 1 1 12rem; margin: 0; }
+
+/* Kartu laporan */
+.admin-daftar { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr)); align-items: start; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
+.admin-daftar:empty { display: none; }
+.admin-kartu { max-width: none; min-width: 0; padding: var(--space-4); border-radius: var(--radius-md); background: var(--color-surface); overflow-wrap: anywhere; scroll-margin-top: 5rem; }
+.admin-kartu h3 { margin: 0 0 var(--space-2); font-size: var(--text-card); }
+.admin-kartu h3:focus { outline: none; }
+.admin-kartu p { margin: 0 0 var(--space-2); }
+.admin-label { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-bottom: var(--space-2); }
+.admin-label .laporan-badge { margin: 0; }
+.laporan-badge-tolak { background: var(--color-danger-bg); border: 1px solid var(--color-danger-border); color: var(--color-danger); }
+.laporan-badge-lewat { background: var(--color-bg); border: 1px solid var(--color-border); color: var(--color-text-muted); }
+.admin-deskripsi { white-space: pre-line; }
+.admin-kosong { color: var(--color-text-muted); }
+.admin-rincian { display: grid; gap: 4px; margin: 0 0 var(--space-3); color: var(--color-text-muted); }
+.admin-rincian div { display: grid; grid-template-columns: minmax(0, 5.5rem) minmax(0, 1fr); gap: var(--space-2); align-items: baseline; }
+.admin-rincian dt { font-size: var(--text-caption); }
+.admin-rincian dd { margin: 0; color: var(--color-text); }
+.admin-rincian a { display: inline-block; padding: 11px 0; margin: -11px 0; color: var(--color-brand); }
+.admin-aksi { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.admin-aksi button { flex: 1 1 8.5rem; min-height: 48px; font-weight: 600; }
+.admin-tolak { border-color: var(--color-danger-border); color: var(--color-danger); }
+.admin-kartu .pesan-galat { margin: 0 0 var(--space-3); }
+#lebih { display: block; width: 100%; max-width: 24rem; margin: var(--space-4) auto 0; font-weight: 600; }
+
+/* Konfirmasi tolak */
+.admin-nama-tolak { font-weight: 600; overflow-wrap: anywhere; }
+.admin .dialog-actions button { flex: 1 1 8.5rem; min-height: 48px; font-weight: 600; }
+button.admin-bahaya, button.admin-bahaya:hover:not(:disabled) { border-color: var(--color-danger); background-color: var(--color-danger); color: #fff; }
+button.admin-bahaya:focus-visible { outline-color: var(--color-text); }
+
+@media (max-width: 300px) {
+  .admin-kepala { position: static; }
+  .admin-rincian div { grid-template-columns: minmax(0, 1fr); gap: 0; }
+}

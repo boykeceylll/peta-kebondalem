@@ -2,6 +2,8 @@
 // Data hanya di memori dan hilang saat dihentikan. Tidak menyentuh produksi.
 //
 //   node backend/uji/server-lokal.mjs          -> http://127.0.0.1:8787
+//   ADMIN_TOKEN=token-uji-lokal node backend/uji/server-lokal.mjs   -> /admin bisa dicoba
+//   (pakai token karangan, jangan token asli)
 //   PORT=9000 BATAS=3 node backend/uji/server-lokal.mjs
 //
 // BATAS = laporan per 10 menit (bawaan lokal 100 agar mudah mencoba; produksi 3).
@@ -17,7 +19,7 @@ const SITUS = path.resolve(SINI, '..', '..');
 const PORT = Number(process.env.PORT || 8787);
 const BATAS = String(process.env.BATAS || 100);
 // Hanya berkas situs yang dilayani (bukan .git, backend, skrip, dll.).
-const BOLEH = /^\/(?:(?:index\.html|style\.css|app\.js|peta2d\.js|motion\.js|config\.js|sw\.js|manifest\.webmanifest)|(?:bahasa|data|fonts|icons|vendor)\/[\w./-]+)$/;
+const BOLEH = /^\/(?:(?:index\.html|admin\.html|admin\.css|admin\.js|style\.css|app\.js|peta2d\.js|motion\.js|config\.js|sw\.js|manifest\.webmanifest)|(?:bahasa|data|fonts|icons|vendor)\/[\w./-]+)$/;
 const MIME = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
@@ -53,6 +55,7 @@ async function layaniApi(req, res) {
 function layaniBerkas(req, res) {
   let rel = decodeURIComponent(new URL(req.url, 'http://x').pathname);
   if (rel === '/') rel = '/index.html';
+  if (rel === '/admin') rel = '/admin.html'; // seperti Cloudflare Pages
   const berkas = path.join(SITUS, rel);
   if (!BOLEH.test(rel) || !berkas.startsWith(SITUS + path.sep) || !fs.existsSync(berkas) || !fs.statSync(berkas).isFile()) {
     res.writeHead(404).end('Tidak ditemukan');

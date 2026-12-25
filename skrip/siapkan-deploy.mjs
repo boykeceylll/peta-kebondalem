@@ -16,6 +16,9 @@ const DIST = path.join(ROOT, 'dist');
 
 const FILES = [
   'index.html',
+  'admin.html',
+  'admin.css',
+  'admin.js',
   'style.css',
   'app.js',
   'peta2d.js',
