@@ -48,10 +48,10 @@
       </div>
       <div class="map-wrap">
         <div id="map" role="region" aria-label="Peta Kecamatan Kendal"></div>
-        <ul id="legenda" class="legenda" aria-label="Arti huruf di peta" hidden>
-          <li><span class="legend-dot legend-dot-banjir" aria-hidden="true">B</span> Rawan genangan</li>
-          <li><span class="legend-dot legend-dot-simpang" aria-hidden="true">S</span> Simpang lampu merah</li>
-        </ul>
+        <details id="legenda" class="legenda">
+          <summary>Legenda</summary>
+          <ul id="legendaIsi"></ul>
+        </details>
         <!-- Ujung bawah pin tepat di tengah peta; koordinat dibaca dari titik itu. -->
         <svg id="pickPin" class="pick-pin" viewBox="0 0 36 48" aria-hidden="true" hidden><path d="M18 47C10 34 3 27 3 17a15 15 0 0 1 30 0c0 10-7 17-15 30z"/><circle cx="18" cy="17" r="5.5"/></svg>
       </div>
@@ -310,7 +310,7 @@
         <label><input type="checkbox" id="layerJalan" checked> Jalan utama</label>
         <label><input type="checkbox" id="layerAdmin"> Batas kelurahan</label>
         <label><input type="checkbox" id="layerKamera" checked> Kamera publik</label>
-        <label><input type="checkbox" id="layerRisiko" checked> Titik pantau (B dan S)</label>
+        <label><input type="checkbox" id="layerRisiko" checked> Titik pantau</label>
         <label><input type="checkbox" id="layerDarurat" checked> Fasilitas darurat</label>
         <label><input type="checkbox" id="layerLaporan" checked> Laporan warga</label>
         <label><input type="checkbox" id="layerZona"> Zona genangan 150 m</label>

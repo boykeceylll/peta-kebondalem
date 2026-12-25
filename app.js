@@ -25,7 +25,7 @@
           tileSize: 256,
           maxzoom: 19,
           attribution:
-            'Tiles &copy; Esri &mdash; Source: Esri, Maxar, Earthstar Geographics, and the GIS User Community',
+            'Tiles &copy; Esri &mdash; Source: Esri, Maxar, Earthstar Geographics, and the GIS User Community | &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>',
         },
       },
       layers: [{ id: 'satelit', type: 'raster', source: 'satelit' }],
@@ -137,7 +137,7 @@
   var cameraOverlay = null;
   var cameraPreviewCards = [];
   var cameraPreviewRefreshTimer = null;
-  var CAMERA_PREVIEW_ZOOM_MIN = 13;
+  var CAMERA_PREVIEW_ZOOM_MIN = 15;
 
   var $ = function (id) {
     return document.getElementById(id);
@@ -475,6 +475,7 @@
     });
     if (!visible) hideCameraPreviewCards();
     else scheduleCameraPreviewRefresh();
+    jadwalkanKluster();
   }
 
   function applyOverlayVisibility() {
@@ -496,7 +497,7 @@
       entry.el.style.display = tampil ? '' : 'none';
       if (!tampil && entry.popup && entry.popup.isOpen()) entry.marker.togglePopup();
     });
-    $('legenda').hidden = !(state.risiko && showPantau);
+    jadwalkanKluster();
   }
 
   function ensureRiskLayers() {
@@ -1049,7 +1050,7 @@
     var cat = categoryById(item.kategori);
     var el = document.createElement('div');
     el.className = 'marker-dot';
-    el.style.background = cat ? cat.warna : '#666666';
+    el.style.backgroundColor = cat ? cat.warna : '#666666';
     el.dataset.kategori = item.kategori;
     el.setAttribute('role', 'button');
     el.setAttribute('aria-label', item.nama + ', ' + (cat ? cat.label : item.kategori));
@@ -1059,9 +1060,12 @@
       el.classList.remove('is-selected');
       if (state.selectedId === item.id) selectCard(null);
     });
-    return new GL.Marker({ element: el, anchor: 'center' })
+    pantauPopup(popup);
+    var marker = new GL.Marker({ element: el, anchor: 'center' })
       .setLngLat([item.lon, item.lat])
       .setPopup(popup);
+    marker._el = el;
+    return marker;
   }
 
   function allCategoryIds() {
@@ -1121,6 +1125,147 @@
         marker._labOnMap = false;
       }
     });
+    jadwalkanKluster();
+  }
+
+  // ---------- Kelompok penanda berdekatan (cluster) ----------
+  // Dihitung sendiri agar sama di peta 3D dan 2D. Laporan warga dikelompokkan
+  // terpisah supaya kejadian tidak tersembunyi di antara fasilitas. Penanda yang
+  // keterangannya sedang terbuka tidak pernah digabung.
+
+  var JARAK_KLUSTER_PX = 44;
+  var ZOOM_TANPA_KLUSTER = 17;
+  var kluster = new Map();
+  var timerKluster = null;
+
+  function jadwalkanKluster() {
+    clearTimeout(timerKluster);
+    timerKluster = setTimeout(perbaruiKluster, 0);
+  }
+
+  function pantauPopup(popup) {
+    popup.on('open', function () {
+      if (window.innerWidth < 900) $('legenda').open = false; // legenda tidak menutupi keterangan
+      jadwalkanKluster();
+    });
+    popup.on('close', jadwalkanKluster);
+  }
+
+  // Posisi piksel dunia (ubin 512 px); jaraknya tidak berubah saat peta digeser.
+  function pikselDunia(lon, lat, zoom) {
+    var skala = 512 * Math.pow(2, zoom);
+    var s = Math.sin((lat * Math.PI) / 180);
+    return [((lon + 180) / 360) * skala, (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * skala];
+  }
+
+  function kelompokkan(anggota, zoom) {
+    var hasil = [];
+    if (zoom >= ZOOM_TANPA_KLUSTER) return anggota.map(function (a) { return [a]; });
+    var titik = anggota.map(function (a) { return pikselDunia(a.lon, a.lat, zoom); });
+    var dipakai = {};
+    anggota.forEach(function (a, i) {
+      if (dipakai[i]) return;
+      var grup = [a];
+      for (var j = i + 1; j < anggota.length; j++) {
+        if (dipakai[j]) continue;
+        if (Math.hypot(titik[i][0] - titik[j][0], titik[i][1] - titik[j][1]) < JARAK_KLUSTER_PX) {
+          dipakai[j] = true;
+          grup.push(anggota[j]);
+        }
+      }
+      hasil.push(grup);
+    });
+    return hasil;
+  }
+
+  function anggotaKluster() {
+    var umum = [];
+    state.markers.forEach(function (marker, id) {
+      var item = state.byId.get(id);
+      if (item && marker._labOnMap) umum.push({ id: id, el: marker._el, popup: marker.getPopup(), lon: item.lon, lat: item.lat });
+    });
+    state.riskEntries.forEach(function (e, i) {
+      umum.push({ id: 'r' + i, el: e.el, popup: e.popup, lon: e.data.lon, lat: e.data.lat });
+    });
+    state.cameraMarkerByPos.forEach(function (k, key) {
+      umum.push({ id: 'k' + key, el: k.el, popup: k.popup, lon: k.lon, lat: k.lat });
+    });
+    var laporan = state.laporanEntries.map(function (e) {
+      return { id: e.id, el: e.el, popup: e.popup, lon: e.data.lon, lat: e.data.lat };
+    });
+    var tampil = function (a) { return a.el.style.display !== 'none'; };
+    return { umum: umum.filter(tampil), laporan: laporan.filter(tampil) };
+  }
+
+  function perbaruiKluster() {
+    var zoom = map.getZoom();
+    var semua = anggotaKluster();
+    var baru = new Map();
+    Object.keys(semua).forEach(function (jenis) {
+      var bebas = [];
+      semua[jenis].forEach(function (a) {
+        a.el.classList.remove('di-kluster');
+        if (!a.popup.isOpen()) bebas.push(a);
+      });
+      kelompokkan(bebas, zoom).forEach(function (grup) {
+        if (grup.length < 2) return;
+        grup.forEach(function (a) { a.el.classList.add('di-kluster'); });
+        var kunci = jenis + ':' + grup.map(function (a) { return a.id; }).join('|');
+        baru.set(kunci, kluster.get(kunci) || buatKluster(jenis, grup));
+      });
+    });
+    kluster.forEach(function (marker, kunci) {
+      if (!baru.has(kunci)) marker.remove();
+    });
+    kluster = baru;
+  }
+
+  function buatKluster(jenis, grup) {
+    var el = document.createElement('div');
+    el.className = 'marker-kluster marker-kluster-' + jenis;
+    el.textContent = grup.length;
+    el.setAttribute('role', 'button');
+    el.setAttribute('tabindex', '0');
+    el.setAttribute('aria-label', grup.length + (jenis === 'laporan' ? ' laporan warga' : ' tempat') + ' berdekatan. Perbesar peta.');
+    var tengah = [0, 0];
+    grup.forEach(function (a) {
+      tengah[0] += a.lon / grup.length;
+      tengah[1] += a.lat / grup.length;
+    });
+    var buka = function (dariKeyboard) {
+      // Perbesar sampai kelompok ini terpecah.
+      var z = Math.floor(map.getZoom()) + 1;
+      while (z < ZOOM_TANPA_KLUSTER && kelompokkan(grup, z).length < 2) z++;
+      if (dariKeyboard) {
+        map.once('moveend', function () {
+          setTimeout(function () {
+            var a = grup.find(function (x) { return !x.el.classList.contains('di-kluster'); });
+            if (a) a.el.focus({ preventScroll: true });
+          }, 50);
+        });
+      }
+      map.easeTo({ center: tengah, zoom: z, duration: reducedMotion ? 0 : 500 });
+    };
+    el.addEventListener('click', function (ev) {
+      ev.stopPropagation();
+      buka(false);
+    });
+    el.addEventListener('keydown', function (ev) {
+      if (ev.key !== 'Enter' && ev.key !== ' ') return;
+      ev.preventDefault();
+      buka(true);
+    });
+    return new GL.Marker({ element: el, anchor: 'center' }).setLngLat(tengah).addTo(map);
+  }
+
+  map.on('zoomend', jadwalkanKluster);
+
+  function titikKategori(cat) {
+    var dot = risikoEl('span', 'dot');
+    dot.setAttribute('aria-hidden', 'true');
+    dot.style.backgroundColor = cat ? cat.warna : '#666666';
+    if (cat) dot.dataset.kategori = cat.id;
+    return dot;
   }
 
   function renderChips() {
@@ -1156,10 +1301,7 @@
       var chip = document.createElement('button');
       chip.type = 'button';
       chip.className = 'chip' + (state.active.has(cat.id) ? ' active' : '');
-      var dot = document.createElement('span');
-      dot.className = 'dot';
-      dot.style.background = cat.warna;
-      chip.appendChild(dot);
+      chip.appendChild(titikKategori(cat));
       chip.appendChild(document.createTextNode(cat.label + ' (' + count + ')'));
       chip.setAttribute('aria-pressed', String(!allActive && state.active.has(cat.id)));
       chip.addEventListener('click', function () {
@@ -1224,10 +1366,7 @@
 
       var badge = document.createElement('span');
       badge.className = 'badge';
-      var titik = document.createElement('span');
-      titik.className = 'dot';
-      titik.style.background = cat ? cat.warna : '#666666';
-      badge.appendChild(titik);
+      badge.appendChild(titikKategori(cat));
       badge.appendChild(document.createTextNode(cat ? cat.label : item.kategori));
       head.appendChild(badge);
 
@@ -1772,13 +1911,17 @@
   var lapor = { langkah: 1, kategori: '', lokasi: null, patokan: '', mengirim: false, idTerakhir: '' };
 
   function ikonKejadian(kategori) {
+    return ikonSvg((KEJADIAN[kategori] || KEJADIAN.lainnya).ikon);
+  }
+
+  function ikonSvg(bentuk) {
     var NS = 'http://www.w3.org/2000/svg';
     var svg = document.createElementNS(NS, 'svg');
     svg.setAttribute('viewBox', '0 0 24 24');
     svg.setAttribute('class', 'ikon-kejadian');
     svg.setAttribute('aria-hidden', 'true');
     var path = document.createElementNS(NS, 'path');
-    path.setAttribute('d', (KEJADIAN[kategori] || KEJADIAN.lainnya).ikon);
+    path.setAttribute('d', bentuk);
     svg.appendChild(path);
     return svg;
   }
@@ -2245,8 +2388,10 @@
       .setLngLat([item.lon, item.lat])
       .setPopup(popup)
       .addTo(map);
+    pantauPopup(popup);
     var group = {
       marker: marker,
+      el: el,
       popup: popup,
       root: root,
       indices: [idx],
@@ -3456,13 +3601,13 @@
   // profil risiko InaRISK BNPB + titik pantau/fasilitas darurat OpenStreetMap.
   // Bukan kondisi terkini, bukan peringatan dini, bukan pengganti layanan darurat.
   var RISIKO_JENIS = {
-    banjir: { kode: 'B', kelas: 'banjir', label: 'Rawan genangan', peringatan: 'Perkiraan dari data peta. Bukan kondisi saat ini dan bukan peta banjir resmi. Darurat: telepon 112.' },
-    simpang: { kode: 'S', kelas: 'simpang', label: 'Simpang lampu merah', peringatan: 'Bukan data kecelakaan atau kemacetan saat ini. Darurat: telepon 112.' },
-    darurat: { kode: '+', kelas: 'darurat', label: 'Fasilitas darurat', peringatan: 'Daftar ini belum lengkap. Darurat: telepon 112, 110, 113, atau 119.' },
+    banjir: { ikon: 'M12 2c3 3.8 4.5 5.8 4.5 8.2a4.5 4.5 0 0 1-9 0C7.5 7.8 9 5.8 12 2zM3 20c2 0 2-1.5 4.5-1.5S10 20 12 20s2-1.5 4.5-1.5S19 20 21 20', kelas: 'banjir', label: 'Rawan genangan', peringatan: 'Perkiraan dari data peta. Bukan kondisi saat ini dan bukan peta banjir resmi. Darurat: telepon 112.' },
+    simpang: { ikon: 'M8 2h8v20H8zM12 7h.01M12 12h.01M12 17h.01', kelas: 'simpang', label: 'Simpang lampu merah', peringatan: 'Bukan data kecelakaan atau kemacetan saat ini. Darurat: telepon 112.' },
+    darurat: { ikon: 'M6 17v-5a6 6 0 0 1 12 0v5M4 17h16v4H4zM12 2v1M4 5l1 1M20 5l-1 1', kelas: 'darurat', label: 'Fasilitas darurat', peringatan: 'Daftar ini belum lengkap. Darurat: telepon 112, 110, 113, atau 119.' },
   };
 
   function risikoInfo(t) {
-    return RISIKO_JENIS[t && t.kategori] || { kode: '?', kelas: 'lain', label: 'Titik pantau', peringatan: 'Bukan kondisi saat ini. Darurat: telepon 112.' };
+    return RISIKO_JENIS[t && t.kategori] || { ikon: 'M12 6v7M12 18h.01', kelas: 'lain', label: 'Titik pantau', peringatan: 'Bukan kondisi saat ini. Darurat: telepon 112.' };
   }
 
   function formatAngka(n) {
@@ -3494,6 +3639,33 @@
     return node;
   }
 
+  function ikonRisiko(info) {
+    var ikon = risikoEl('span', 'legend-dot legend-dot-' + info.kelas);
+    ikon.setAttribute('aria-hidden', 'true');
+    ikon.appendChild(ikonSvg(info.ikon));
+    return ikon;
+  }
+
+  // Legenda peta: tertutup di HP, terbuka di layar lebar.
+  function isiLegenda() {
+    var ul = $('legendaIsi');
+    var baris = Object.keys(RISIKO_JENIS).map(function (id) { return [ikonRisiko(RISIKO_JENIS[id]), RISIKO_JENIS[id].label]; });
+    var laporan = risikoEl('span', 'laporan-dot laporan-dot-baru');
+    laporan.appendChild(ikonKejadian('lainnya'));
+    baris.push([laporan, 'Laporan warga']);
+    baris.push([risikoEl('span', 'legend-kamera marker-camera'), 'Kamera publik']);
+    baris.push([risikoEl('span', 'legend-kluster marker-kluster marker-kluster-umum', '3'), 'Beberapa tempat berdekatan']);
+    baris.forEach(function (b) {
+      var li = risikoEl('li', '');
+      b[0].setAttribute('aria-hidden', 'true');
+      li.appendChild(b[0]);
+      li.appendChild(document.createTextNode(b[1]));
+      ul.appendChild(li);
+    });
+    $('legenda').open = window.innerWidth >= 900;
+  }
+  isiLegenda();
+
   function buatPopupRisiko(t, info) {
     var box = document.createElement('div');
     box.appendChild(risikoEl('h3', '', t.nama || info.label));
@@ -3519,7 +3691,7 @@
     var info = risikoInfo(t);
     var el = document.createElement('div');
     el.className = 'marker-risiko marker-risiko-' + info.kelas;
-    el.textContent = info.kode;
+    el.appendChild(ikonSvg(info.ikon));
     el.title = (t.nama || info.label) + ' (data statis)';
     el.setAttribute('role', 'button');
     el.setAttribute('tabindex', '0');
@@ -3550,6 +3722,7 @@
     popup.on('close', function () {
       el.classList.remove('is-open');
     });
+    pantauPopup(popup);
     state.riskEntries.push(entry);
     if (t.id) state.riskById.set(t.id, entry);
   }
@@ -3643,9 +3816,7 @@
     Object.keys(RISIKO_JENIS).forEach(function (id) {
       var info = RISIKO_JENIS[id];
       var li = risikoEl('li', '');
-      var ikon = risikoEl('span', 'legend-dot legend-dot-' + info.kelas, info.kode);
-      ikon.setAttribute('aria-hidden', 'true');
-      li.appendChild(ikon);
+      li.appendChild(ikonRisiko(info));
       li.appendChild(document.createTextNode(info.label));
       legenda.appendChild(li);
     });
@@ -3654,9 +3825,7 @@
     urut.forEach(function (t) {
       var info = risikoInfo(t);
       var li = risikoEl('li', 'siaga-item');
-      var icon = risikoEl('span', 'legend-dot legend-dot-' + info.kelas, info.kode);
-      icon.setAttribute('aria-hidden', 'true');
-      li.appendChild(icon);
+      li.appendChild(ikonRisiko(info));
       var body = risikoEl('div', 'siaga-item-body');
       body.appendChild(risikoEl('strong', '', t.nama || info.label));
       body.appendChild(risikoEl('span', 'siaga-item-meta', distanceText(t)));
@@ -3773,6 +3942,7 @@
       entry.el.style.display = tampil ? '' : 'none';
       if (!tampil && entry.popup && entry.popup.isOpen()) entry.marker.togglePopup();
     });
+    jadwalkanKluster();
   }
 
   // Judul kejadian selalu dari kategori; laporan lama memakai judul pelapor.
@@ -3838,6 +4008,7 @@
     popup.on('close', function () {
       el.classList.remove('is-open');
     });
+    pantauPopup(popup);
     return { id: item.id, marker: marker, el: el, popup: popup, data: item };
   }
 
