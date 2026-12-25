@@ -79,13 +79,16 @@
     markers: new Map(),
     is3D: false,
     basemap: 'jalan',
-    overlays: { sungai: true, jalan: true, batas: true, kamera: true, risiko: true, darurat: true },
+    overlays: { sungai: true, jalan: true, batas: true, kamera: true, risiko: true, darurat: true, admin: false },
     geo: { sungai: null, jalan: null, batas: null },
     route: null,
     terrain: false,
     risiko: null,
     riskEntries: [],
     riskById: new Map(),
+    admin: null,
+    adminEntries: [],
+    adminById: new Map(),
     cameras: null,
     cameraMarkers: new Map(),
     cameraMarkerByPos: new Map(),
@@ -170,7 +173,7 @@
     var lockedControls = [];
     if (button) setButtonBusy(button, true, spec.label);
     if (mapBusy) {
-      ['basemap', 'layerSungai', 'layerJalan', 'layerBatas', 'layerTerrain', 'layerKamera', 'layerRisiko', 'layerDarurat'].forEach(function (id) {
+      ['basemap', 'layerSungai', 'layerJalan', 'layerBatas', 'layerTerrain', 'layerKamera', 'layerRisiko', 'layerDarurat', 'layerAdmin'].forEach(function (id) {
         var control = $(id);
         if (control) {
           lockedControls.push({ element: control, disabled: control.disabled });
@@ -447,6 +450,7 @@
     setVis(['jalan-utama-line'], state.overlays.jalan);
     setVis(['batas-fill', 'batas-line'], state.overlays.batas);
     applyRiskVisibility();
+    applyAdminVisibility();
     applyCameraVisibility();
   }
 
@@ -496,6 +500,49 @@
       });
     }
     applyRiskVisibility();
+  }
+
+  function applyAdminVisibility() {
+    var show = state.overlays.admin === true && !!state.admin;
+    setVis(['admin-kendal-fill', 'admin-kendal-line'], show);
+    var zoomOk = typeof map.getZoom !== 'function' || map.getZoom() >= 11.2;
+    state.adminEntries.forEach(function (entry) {
+      var tampil = show && zoomOk;
+      entry.el.style.display = tampil ? '' : 'none';
+      if (!tampil && entry.popup && entry.popup.isOpen()) entry.marker.togglePopup();
+    });
+  }
+
+  function ensureAdminLayers() {
+    if (!styleReady || !state.admin) return;
+    if (!map.getSource('admin-kendal')) {
+      map.addSource('admin-kendal', { type: 'geojson', data: state.admin });
+    }
+    if (!map.getLayer('admin-kendal-fill')) {
+      map.addLayer({
+        id: 'admin-kendal-fill',
+        type: 'fill',
+        source: 'admin-kendal',
+        paint: {
+          'fill-color': ['get', 'warna'],
+          'fill-opacity': 0.32,
+        },
+      });
+    }
+    if (!map.getLayer('admin-kendal-line')) {
+      map.addLayer({
+        id: 'admin-kendal-line',
+        type: 'line',
+        source: 'admin-kendal',
+        layout: { 'line-join': 'round', 'line-cap': 'round' },
+        paint: {
+          'line-color': '#4a3f35',
+          'line-width': ['interpolate', ['linear'], ['zoom'], 10, 0.8, 14, 1.3, 17, 2.2],
+          'line-opacity': 0.8,
+        },
+      });
+    }
+    applyAdminVisibility();
   }
 
   function ensureRouteLayers() {
@@ -597,6 +644,7 @@
     }
 
     if (state.terrain) applyTerrainLayer();
+    ensureAdminLayers();
     ensureRiskLayers();
     applyOverlayVisibility();
     ensureRouteLayers();
@@ -2397,6 +2445,7 @@
   });
   map.on('zoomend', function () {
     refreshCameraPreviewCards();
+    applyAdminVisibility();
   });
   map.on('idle', function () {
     refreshCameraPreviewCards();
@@ -3046,6 +3095,258 @@
       });
   }
 
+  // ---------- Peta administrasi Kecamatan Kendal (20 desa/kelurahan) ----------
+  // Data: data/administrasi-kendal.geojson (dibangun skrip/digitasi-administrasi.py).
+  // Batas/luas perkiraan hasil digitalisasi gambar peta, bukan batas resmi.
+
+  function formatLuas(n) {
+    if (typeof n !== 'number' || !isFinite(n)) return '-';
+    return n.toFixed(2).replace('.', ',');
+  }
+
+  function buatPopupAdmin(props) {
+    var box = risikoEl('div', 'wilayah-popup');
+    box.appendChild(risikoEl('h3', '', props.nama));
+    box.appendChild(risikoEl('p', 'risk-popup-meta', 'Desa/kelurahan di Kecamatan Kendal, Kabupaten Kendal.'));
+    box.appendChild(
+      risikoEl(
+        'p',
+        '',
+        'Luas perkiraan: ' + formatLuas(props.luas_km2) + ' km² (hasil digitalisasi peta, bukan angka resmi).'
+      )
+    );
+    box.appendChild(risikoEl('p', 'risk-popup-meta', 'Sumber: gambar Peta Administrasi Kecamatan Kendal (WGS 1984).'));
+    box.appendChild(
+      risikoEl(
+        'p',
+        'risk-popup-note',
+        'Batas perkiraan/indikatif, bukan batas administrasi resmi. Rujuk data BIG/pemerintah untuk keperluan resmi.'
+      )
+    );
+    return box;
+  }
+
+  function tambahMarkerAdmin(f) {
+    var props = f && f.properties;
+    if (!props || !props.nama || !Array.isArray(props.titik_label)) return;
+    var lon = props.titik_label[0];
+    var lat = props.titik_label[1];
+    if (typeof lon !== 'number' || typeof lat !== 'number' || !isFinite(lon) || !isFinite(lat)) return;
+    var el = document.createElement('div');
+    el.className = 'marker-admin';
+    el.textContent = props.nama;
+    el.title = props.nama + ' — batas perkiraan';
+    el.setAttribute('role', 'button');
+    el.setAttribute('tabindex', '0');
+    el.setAttribute(
+      'aria-label',
+      props.nama + ', desa/kelurahan Kecamatan Kendal. Luas perkiraan ' +
+        formatLuas(props.luas_km2) + ' kilometer persegi. Buka keterangan.'
+    );
+    if (/^#[0-9a-f]{6}$/i.test(props.warna || '')) el.style.backgroundColor = props.warna;
+    var popup = new maplibregl.Popup({
+      offset: 16,
+      maxWidth: '280px',
+      className: 'risk-popup wilayah-popup',
+    }).setDOMContent(buatPopupAdmin(props));
+    var marker = new maplibregl.Marker({ element: el, anchor: 'center' })
+      .setLngLat([lon, lat])
+      .setPopup(popup)
+      .addTo(map);
+    var entry = { marker: marker, el: el, popup: popup, props: props, geometry: f.geometry || null };
+    popup.on('open', function () {
+      el.classList.add('is-open');
+    });
+    popup.on('close', function () {
+      el.classList.remove('is-open');
+    });
+    state.adminEntries.push(entry);
+    if (props.id) state.adminById.set(props.id, entry);
+  }
+
+  function hitungBoundsGeometri(geom) {
+    if (!geom || !geom.coordinates) return null;
+    var minLon = Infinity;
+    var minLat = Infinity;
+    var maxLon = -Infinity;
+    var maxLat = -Infinity;
+    (function telusur(c) {
+      if (!Array.isArray(c) || !c.length) return;
+      if (typeof c[0] === 'number' && typeof c[1] === 'number') {
+        if (!isFinite(c[0]) || !isFinite(c[1])) return;
+        if (c[0] < minLon) minLon = c[0];
+        if (c[0] > maxLon) maxLon = c[0];
+        if (c[1] < minLat) minLat = c[1];
+        if (c[1] > maxLat) maxLat = c[1];
+        return;
+      }
+      c.forEach(telusur);
+    })(geom.coordinates);
+    if (!isFinite(minLon) || !isFinite(minLat) || !isFinite(maxLon) || !isFinite(maxLat)) return null;
+    return [[minLon, minLat], [maxLon, maxLat]];
+  }
+
+  function fokusWilayah(id) {
+    var entry = state.adminById.get(id);
+    if (!entry) return;
+    if (state.overlays.admin !== true) {
+      state.overlays.admin = true;
+      var kotak = $('layerAdmin');
+      if (kotak) kotak.checked = true;
+      applyOverlayVisibility();
+    }
+    closeSheet($('wilayahSheet'));
+    var sw = hitungBoundsGeometri(entry.geometry);
+    if (sw && typeof map.fitBounds === 'function') {
+      var bounds = new maplibregl.LngLatBounds(sw[0], sw[1]);
+      map.fitBounds(bounds, {
+        padding: 40,
+        maxZoom: 14.5,
+        duration: 800,
+        pitch: state.is3D ? 45 : 0,
+        bearing: state.is3D ? -20 : 0,
+      });
+    }
+    if (entry.popup && !entry.popup.isOpen()) entry.marker.togglePopup();
+    actionStatus(
+      'Wilayah ' + entry.props.nama + ': batas perkiraan hasil digitalisasi, bukan batas resmi.'
+    );
+  }
+
+  function renderWilayah(gagal) {
+    var root = $('wilayahContent');
+    if (!root) return;
+    root.textContent = '';
+    var data = state.admin;
+    var fitur = data && Array.isArray(data.features)
+      ? data.features.filter(function (f) {
+          return f && f.properties && f.properties.nama;
+        })
+      : [];
+    if (!fitur.length) {
+      root.appendChild(
+        risikoEl(
+          'p',
+          'hint',
+          gagal
+            ? 'Gagal memuat data batas desa/kelurahan. Data ini tersimpan di situs; muat ulang halaman saat online.'
+            : 'Memuat batas desa/kelurahan…'
+        )
+      );
+      return;
+    }
+
+    var tags = risikoEl('div', 'siaga-tags');
+    tags.appendChild(risikoEl('span', 'siaga-tag siaga-tag-warn', 'Batas perkiraan'));
+    tags.appendChild(risikoEl('span', 'siaga-tag', fitur.length + ' desa/kelurahan'));
+    tags.appendChild(risikoEl('span', 'siaga-tag', 'Hasil digitalisasi peta'));
+    root.appendChild(tags);
+
+    var info = risikoEl('div', 'siaga-alert wilayah-note');
+    info.setAttribute('role', 'note');
+    info.appendChild(risikoEl('strong', '', 'Bukan batas administrasi resmi.'));
+    info.appendChild(
+      document.createTextNode(
+        ' Poligon dan luas di bawah adalah perkiraan hasil digitalisasi gambar Peta Administrasi ' +
+          'Kecamatan Kendal (WGS 1984). Untuk keperluan hukum/resmi (sertifikat, sengketa, ' +
+          'perencanaan resmi), rujuk data batas wilayah dari pemerintah/BIG.'
+      )
+    );
+    root.appendChild(info);
+
+    var sum = 0;
+    fitur.forEach(function (f) {
+      if (typeof f.properties.luas_km2 === 'number') sum += f.properties.luas_km2;
+    });
+    root.appendChild(
+      risikoEl(
+        'p',
+        'siaga-source',
+        'Sumber: gambar Peta Administrasi Kecamatan Kendal Kabupaten Kendal (sistem koordinat ' +
+          'Geografis, WGS 1984). Total luas perkiraan ' + formatLuas(sum) + ' km². Diperbarui ' +
+          formatTanggalIso(data.diperbarui) + '.'
+      )
+    );
+
+    var labelToggle = risikoEl('label', 'wilayah-toggle');
+    var cb = document.createElement('input');
+    cb.type = 'checkbox';
+    cb.id = 'wilayahLayerToggle';
+    cb.checked = state.overlays.admin === true;
+    cb.addEventListener('change', function () {
+      state.overlays.admin = cb.checked;
+      var lay = $('layerAdmin');
+      if (lay) lay.checked = cb.checked;
+      applyOverlayVisibility();
+    });
+    labelToggle.appendChild(cb);
+    labelToggle.appendChild(document.createTextNode('Tampilkan batas desa/kelurahan di peta'));
+    root.appendChild(labelToggle);
+
+    var list = risikoEl('ul', 'siaga-list wilayah-list');
+    fitur.forEach(function (f) {
+      var props = f.properties;
+      var li = risikoEl('li', 'siaga-item');
+      var swatch = risikoEl('span', 'wilayah-swatch', '');
+      swatch.setAttribute('aria-hidden', 'true');
+      if (/^#[0-9a-f]{6}$/i.test(props.warna || '')) swatch.style.backgroundColor = props.warna;
+      li.appendChild(swatch);
+      var body = risikoEl('div', 'siaga-item-body');
+      body.appendChild(risikoEl('strong', '', props.nama));
+      body.appendChild(
+        risikoEl('span', 'siaga-item-meta', 'Luas perkiraan ± ' + formatLuas(props.luas_km2) + ' km²')
+      );
+      li.appendChild(body);
+      var btn = risikoEl('button', 'siaga-focus wilayah-focus', 'Lihat');
+      btn.type = 'button';
+      btn.setAttribute('aria-label', 'Lihat wilayah ' + props.nama + ' di peta');
+      btn.addEventListener('click', function () {
+        fokusWilayah(props.id);
+      });
+      li.appendChild(btn);
+      list.appendChild(li);
+    });
+    root.appendChild(list);
+
+    root.appendChild(
+      risikoEl(
+        'p',
+        'siaga-note',
+        'Warna mengikuti legenda peta sumber. Label nama di peta tampil saat lapisan aktif ' +
+          '(zoom ≥ 11,2); klik label atau tombol "Lihat" untuk keterangan. Metode: ' +
+          (data.metode || '-') + ' ' + (data.catatan || '')
+      )
+    );
+  }
+
+  function loadAdministrasi() {
+    fetch('data/administrasi-kendal.geojson')
+      .then(function (res) {
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return res.json();
+      })
+      .then(function (data) {
+        if (
+          !data ||
+          data.type !== 'FeatureCollection' ||
+          !Array.isArray(data.features) ||
+          !data.features.length
+        ) {
+          throw new Error('format data administrasi tidak dikenal');
+        }
+        state.admin = data;
+        data.features.forEach(tambahMarkerAdmin);
+        ensureAdminLayers();
+        applyOverlayVisibility();
+        renderWilayah();
+      })
+      .catch(function (err) {
+        console.warn('[administrasi] ' + (err.message || err));
+        state.admin = null;
+        renderWilayah(true);
+      });
+  }
+
   // ---------- Event ----------
 
   $('btnMore').addEventListener('click', function () {
@@ -3170,6 +3471,16 @@
     renderSiaga();
     openSheet($('siagaSheet'));
   });
+  $('btnWilayah').addEventListener('click', function () {
+    renderWilayah();
+    openSheet($('wilayahSheet'));
+  });
+  $('wilayahClose').addEventListener('click', function () {
+    closeSheet($('wilayahSheet'));
+  });
+  $('wilayahSheet').addEventListener('click', function (event) {
+    if (event.target === event.currentTarget) closeSheet(event.currentTarget);
+  });
   [['btnLayers', 'layerSheet', 'layerClose'], ['btnInfo', 'infoDialog', 'infoClose']].forEach(
     function (ids) {
       $(ids[0]).addEventListener('click', function () {
@@ -3210,6 +3521,12 @@
   $('layerDarurat').addEventListener('change', function (event) {
     state.overlays.darurat = event.target.checked;
     applyOverlayVisibility();
+  });
+  $('layerAdmin').addEventListener('change', function (event) {
+    state.overlays.admin = event.target.checked;
+    applyOverlayVisibility();
+    var wt = $('wilayahLayerToggle');
+    if (wt) wt.checked = state.overlays.admin;
   });
 
   $('resetFilter').addEventListener('click', function () {
@@ -3294,6 +3611,7 @@
 
   loadCameras();
   loadRisiko();
+  loadAdministrasi();
 
   // File opsional: kegagalannya tidak boleh menggagalkan data utama.
   function optionalJson(url) {

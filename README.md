@@ -73,6 +73,17 @@ mode lapangan.
     bukan kondisi terkini, bukan delineasi resmi, dan bukan pengganti layanan
     darurat. Laporan warga terkini (Fase 2), mode lapangan offline lanjutan
     (Fase 3), dan rute aman (Fase 4) belum termasuk.
+11. **Peta administrasi Kecamatan Kendal — 20 desa/kelurahan**: tombol
+    **Wilayah** di atas peta membuka bottom sheet berisi catatan batas
+    perkiraan, total luas perkiraan, tombol untuk menampilkan/menyembunyikan
+    lapisan, dan daftar 20 desa/kelurahan (warna sesuai legenda peta sumber,
+    luas perkiraan, tombol **Lihat** untuk menyorot wilayah di peta). Di peta,
+    wilayah diberi poligon berwarna dan label nama yang bisa diklik untuk
+    popup. Lapisan bisa juga diaktifkan lewat menu **Lapisan** → "Batas
+    desa/kelurahan Kec. Kendal" (`layerAdmin`, default mati). Sumber: gambar
+    Peta Administrasi Kecamatan Kendal Kabupaten Kendal (WGS 1984) yang
+    didigitalisasi menjadi `data/administrasi-kendal.geojson`. Batas dan luas
+    bersifat perkiraan/indikatif, **bukan batas administrasi resmi**.
 
 ## Menjalankan lokal
 
@@ -207,12 +218,44 @@ terkini.
   diverifikasi, jadi tidak dicantumkan (tidak dikarang). Jangan menampilkan
   data ini sebagai peringatan dini resmi. Untuk darurat hubungi 112/110/113/119.
 
+## Peta administrasi Kecamatan Kendal (`data/administrasi-kendal.geojson`)
+
+Peta administrasi 20 desa/kelurahan Kecamatan Kendal (Balok, Bandengan,
+Banyutuwo, Bugangin, Candiroto, Jatis, Jotang, Kalibuntu Wetan, Karangsari,
+Kebondalem, Ketapang, Langenharjo, Ngilir, Pakauman, Patukangan, Pegulon,
+Sijeruk, Sukodono, Trompo, Tunggulrejo) dibangun dari gambar
+`skrip/batas-administrasi-kecamatan-kendal.jpg` — Peta Administrasi Kecamatan
+Kendal Kabupaten Kendal, sistem koordinat Geografis WGS 1984.
+
+- File `data/administrasi-kendal.geojson` berisi `FeatureCollection` 20
+  poligon dengan properti `id`, `nama`, `warna` (hex dari legenda gambar),
+  `luas_km2` (perkiraan dari poligon hasil digitalisasi), dan `titik_label`
+  `[lon, lat]` untuk label/popup. Metadata gambar sumber ditulis sebagai
+  foreign members (`judul`, `sumber`, `metode`, `catatan`, `diperbarui`).
+- Cara membangun ulang (butuh Python + Pillow, tanpa jaringan):
+  `python skrip/digitasi-administrasi.py`. Skrip mengklasifikasi warna tiap
+  wilayah dari legenda gambar, mengisi bagian yang tertutup jalan/teks/batas,
+  menelusuri batas piksel, lalu menyederhanakan batas bersama antarwilayah
+  (toleransi 0,85 px ≈ 13 m) dan mengonversi ke lon/lat memakai kalibrasi
+  garis graticule (110°10'30"E–110°15'0"E; 6°54'0"S–6°57'0"S).
+- Luas total perkiraan ± 29,3 km²; luas tiap wilayah adalah hasil hitung
+  poligon, bukan angka resmi. Batas hasil digitalisasi bersifat **perkiraan /
+  indikatif**, bukan batas administrasi resmi; untuk keperluan hukum/resmi
+  rujuk data batas wilayah dari pemerintah/BIG.
+- Di UI: tombol **Wilayah**, checkbox `layerAdmin` di menu **Lapisan**, layer
+  `admin-kendal-fill` (warna dari properti `warna`) dan `admin-kendal-line`,
+  serta label penanda `.marker-admin` (tampil saat lapisan aktif dan zoom ≥
+  11,2). Tombol "Lihat" memanggil `fitBounds` ke poligon wilayah dan membuka
+  popup. Jika mengganti gambar sumber, ganti berkas
+  `skrip/batas-administrasi-kecamatan-kendal.jpg` berukuran 950×644 atau
+  sesuaikan konstanta kalibrasi/legenda di skrip.
+
 ## PWA & offline
 
 - `manifest.webmanifest` + `icons/icon-{180,192,512}.png` (dibuat dengan
   `python skrip/buat-ikon.py`).
 - `sw.js` menyimpan app shell & semua data ke cache `peta-kebondalem-v<N>`
-  (saat ini `peta-kebondalem-v24`).
+  (saat ini `peta-kebondalem-v25`).
 - `data/*.json` (fasilitas, kamera) dilayani **network-first**: coba jaringan
   dulu agar data terbaru dipakai, lalu simpan ke cache; bila offline/gagal,
   pakai salinan cache. Aset app shell lainnya tetap cache-first.
@@ -315,6 +358,7 @@ Isi: kode situs, data, ikon, vendor MapLibre, skrip, konfigurasi deploy, dan
 node skrip/segarkan-data.mjs      # fasilitas -> data/fasilitas.json
 node skrip/segarkan-lapisan.mjs   # sungai, jalan utama, batas perkiraan
 node skrip/buat-risiko.mjs        # profil risiko + titik pantau -> data/risiko.json
+python skrip/digitasi-administrasi.py  # 20 desa/kelurahan -> data/administrasi-kendal.geojson
 python skrip/buat-ikon.py         # buat ulang ikon PWA
 ```
 
@@ -344,7 +388,8 @@ peta-kebondalem/
 │   ├── jalan-utama.geojson
 │   ├── batas-perkiraan.geojson
 │   ├── kamera.json
-│   └── risiko.json
+│   ├── risiko.json
+│   └── administrasi-kendal.geojson
 ├── icons/ (icon-180/192/512.png)
 ├── vendor/maplibre/
 ├── vendor/hls/ (pemutar HLS lokal, hls.light.min.js + LICENSE)
@@ -354,6 +399,8 @@ peta-kebondalem/
 │   ├── segarkan-lapisan.mjs
 │   ├── segarkan-kamera.mjs
 │   ├── buat-risiko.mjs
+│   ├── digitasi-administrasi.py (butuh Pillow)
+│   ├── batas-administrasi-kecamatan-kendal.jpg (gambar sumber, 950×644)
 │   ├── buat-ikon.py
 │   ├── siapkan-deploy.mjs
 │   └── buat-paket.py

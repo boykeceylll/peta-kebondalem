@@ -36,6 +36,7 @@
       <div class="map-toolbar" role="toolbar" aria-label="Kontrol peta">
         <button type="button" id="btnLayers" class="map-tool" aria-haspopup="dialog" aria-controls="layerSheet">Lapisan</button>
         <button type="button" id="btnSiaga" class="map-tool" aria-haspopup="dialog" aria-controls="siagaSheet">Siaga</button>
+        <button type="button" id="btnWilayah" class="map-tool" aria-haspopup="dialog" aria-controls="wilayahSheet">Wilayah</button>
         <button type="button" id="btnInfo" class="map-tool" aria-haspopup="dialog" aria-controls="infoDialog">Info</button>
       </div>
       <button type="button" id="riskStrip" class="risk-strip" hidden>Risiko statis · perkiraan · bukan kondisi terkini — Info Siaga</button>
@@ -157,11 +158,13 @@
         <label><input type="checkbox" id="layerKamera" checked> Kamera publik resmi</label>
         <label><input type="checkbox" id="layerRisiko" checked> Pantau risiko (statis)</label>
         <label><input type="checkbox" id="layerDarurat" checked> Fasilitas darurat</label>
+        <label><input type="checkbox" id="layerAdmin"> Batas desa/kelurahan Kec. Kendal</label>
         <label><input type="checkbox" id="layerTerrain"> Terrain bukit (3D)</label>
       </div>
     </div>
     <p class="hint">Lapisan sungai &amp; jalan utama dari OpenStreetMap. Garis putus-putus = lingkaran perkiraan radius 1 km, bukan batas administratif. Data fasilitas mencakup radius 3 km. Titik kamera publik (ungu) berukuran tetap dalam piksel; saat peta diperbesar (zoom ≥ 13), muncul kartu pratinjau CCTV berukuran tetap di tiap titik yang bisa diklik untuk membuka pemutar. Terrain memakai data elevasi gratis AWS Terrain Tiles.</p>
     <p class="hint">Lapisan risiko dasar adalah data statis dan indikatif, bukan kondisi terkini: titik pantau genangan, simpang lampu merah, dan fasilitas darurat dari OpenStreetMap, dengan profil risiko Kabupaten Kendal dari InaRISK BNPB (lihat tombol <b>Siaga</b>). Lapisan ini bukan pengganti layanan darurat: hubungi 112/110/113/119.</p>
+    <p class="hint">Lapisan batas desa/kelurahan Kecamatan Kendal berisi 20 wilayah hasil digitalisasi gambar Peta Administrasi Kecamatan Kendal (WGS 1984). Batas dan luasnya perkiraan/indikatif, bukan batas administrasi resmi; lihat tombol <b>Wilayah</b>.</p>
   </dialog>
 
   <!-- Dialog info & bantuan -->
@@ -176,6 +179,7 @@
     <p class="hint">Tekan <b>Terdekat</b> di bilah bawah untuk mengambil lokasi Anda dan mengurutkan fasilitas terdekat. Tekan <b>Rute</b> pada kartu fasilitas untuk menghitung jarak dan perkiraan waktu tempuh kendaraan (butuh internet). Jika lokasi gagal diambil, pastikan situs dibuka lewat HTTPS, izin Lokasi browser diizinkan, dan GPS/Lokasi HP aktif; pertamakali GPS presisi tinggi bisa gagal lalu otomatis dicoba lewat lokasi jaringan.</p>
     <p class="hint">Nomor darurat nasional 112/110/113/119 ada di tombol <b>Darurat</b>. Saat menelepon, sebutkan lokasi Anda dengan jelas.</p>
     <p class="hint">Tombol <b>Siaga</b> menjelaskan lapisan risiko dasar statis (titik pantau genangan, simpang lampu merah, fasilitas darurat dari OpenStreetMap) dan profil risiko Kabupaten Kendal dari InaRISK BNPB. Data tersebut perkiraan/indikatif, bukan kondisi terkini dan bukan pengganti layanan darurat.</p>
+    <p class="hint">Tombol <b>Wilayah</b> membuka peta administrasi Kecamatan Kendal: 20 desa/kelurahan dengan warna sesuai gambar peta sumber. Batas dan luas hasil digitalisasi bersifat perkiraan, bukan batas administrasi resmi. Aktifkan lapisan lewat tombol <b>Lapisan</b> → "Batas desa/kelurahan Kec. Kendal".</p>
   </dialog>
 
   <!-- Bottom sheet Kebondalem Siaga: profil risiko statis & legenda -->
@@ -186,6 +190,17 @@
     </div>
     <div id="siagaContent" class="siaga-content">
       <p class="hint">Memuat data risiko dasar…</p>
+    </div>
+  </dialog>
+
+  <!-- Bottom sheet peta administrasi Kecamatan Kendal -->
+  <dialog id="wilayahSheet" class="bottom-sheet" aria-labelledby="wilayahTitle">
+    <div class="sheet-head">
+      <h2 id="wilayahTitle">Peta administrasi Kec. Kendal</h2>
+      <button type="button" id="wilayahClose" class="sheet-close">Tutup</button>
+    </div>
+    <div id="wilayahContent" class="siaga-content">
+      <p class="hint">Memuat batas desa/kelurahan…</p>
     </div>
   </dialog>
 

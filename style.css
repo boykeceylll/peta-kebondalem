@@ -1294,3 +1294,49 @@ html { scroll-padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px)); }
 @media (max-width: 420px) {
   .siaga-stats { grid-template-columns: 1fr; }
 }
+
+/* ---------- Peta administrasi Kecamatan Kendal ---------- */
+.marker-admin {
+  display: inline-block;
+  padding: 2px 6px;
+  border: 1px solid rgba(55, 65, 81, 0.6);
+  border-radius: 6px;
+  background: #fff;
+  color: #1f2937;
+  font: 700 10.5px/1.25 var(--font-sans);
+  letter-spacing: 0;
+  white-space: nowrap;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  text-align: center;
+}
+.marker-admin::after { content: ""; position: absolute; inset: -9px -4px; }
+.marker-admin:hover { filter: brightness(0.95); }
+.marker-admin:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+.marker-admin.is-open { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--color-text); z-index: 5; }
+.wilayah-popup .maplibregl-popup-content { max-height: 290px; }
+.wilayah-popup h3 { margin: 0 0 4px; font-size: 15px; }
+.wilayah-note { background: #f3f8ff; border-color: #c3d9f5; color: #1f3b5c; }
+.wilayah-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--control-height);
+  margin-top: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.wilayah-toggle input { width: 20px; height: 20px; accent-color: var(--color-brand); }
+.wilayah-swatch {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  border: 1px solid rgba(31, 41, 55, 0.35);
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.45);
+}
+.wilayah-list .siaga-item-body strong { font-size: 13px; }
