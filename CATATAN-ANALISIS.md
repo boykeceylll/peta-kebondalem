@@ -25,7 +25,11 @@ relatif, sehingga bisa di-deploy di subpath (mis. GitHub Pages
 - Terrain 3D: **AWS Terrain Tiles** (`encoding: terrarium`) + `hillshade` +
   `map.setTerrain({ exaggeration: 1.5 })`.
 - PWA: `manifest.webmanifest`, ikon 180/192/512, service worker manual `sw.js`
-  (`CACHE_VERSION = peta-kebondalem-v26`). API laporan tidak di-cache.
+  (`CACHE_VERSION = peta-kebondalem-v27`). API laporan tidak di-cache. Request
+  navigasi memakai network-first (fallback cache saat offline) dan response
+  redirected (mis. `/index.html` → `/` di Cloudflare Pages) tidak pernah
+  disimpan/dikembalikan; hanya response ok yang di-cache, setiap `respondWith`
+  selalu menghasilkan `Response`.
 - Laporan warga near-realtime (Fase 2): daftar laporan dengan batas koordinat
   Kecamatan Kendal, rate limit per hash IP, CORS origin terdaftar, Turnstile
   (opsional), auto-expire default 48 jam, moderasi admin Bearer token, dan cron
@@ -97,10 +101,12 @@ dalam paket/deploy. `*.bak-*` adalah backup lokal dan tidak disertakan.
   atau layanan lain lewat `config.js` (`osrmUrl`).
 - **Atribusi & lisensi**: data OSM wajib © OpenStreetMap contributors (ODbL);
   tile Esri punya atribusi sendiri; cek kelengkapan atribusi di semua basemap.
-- **Service worker**: strategi cache-first untuk same-origin; setiap file
-  runtime berubah harus menaikkan `CACHE_VERSION` di `sw.js`. Pengecualian:
-  `data/*.json` dilayani network-first (simpan ke cache saat sukses, fallback
-  cache bila offline/gagal).
+- **Service worker**: navigasi halaman network-first dengan fallback cache
+  (lalu 503) saat offline; aset statis lain cache-first; `data/*.json`
+  network-first. Hanya response ok yang di-cache; response redirected tidak
+  pernah disimpan/dikembalikan. Setiap file runtime berubah harus menaikkan
+  `CACHE_VERSION` di `sw.js`; cache versi lama dihapus saat `activate` dengan
+  `skipWaiting()` + `clients.claim()`.
 - **Geolocation & PWA** hanya aktif di secure context: `localhost`/`127.0.0.1`
   atau HTTPS (Netlify/Cloudflare/GitHub Pages sudah HTTPS).
 - **Laporan warga**: frontend memakai polling 25 detik hanya saat tab terlihat

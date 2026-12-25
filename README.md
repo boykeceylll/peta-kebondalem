@@ -426,7 +426,18 @@ alur salin/GitHub/Google Form/email.
 - `manifest.webmanifest` + `icons/icon-{180,192,512}.png` (dibuat dengan
   `python skrip/buat-ikon.py`).
 - `sw.js` menyimpan app shell & semua data ke cache `peta-kebondalem-v<N>`
-  (saat ini `peta-kebondalem-v26`).
+  (saat ini `peta-kebondalem-v27`). Saat aktivasi, cache versi lama milik situs
+  ini dihapus, lalu `skipWaiting()` dan `clients.claim()` membuat versi baru
+  langsung menggantikan yang lama.
+- **Navigasi halaman** (request `mode: navigate`) dilayani **network-first**:
+  jaringan dicoba lebih dulu; bila offline/gagal, pakai salinan cache halaman
+  utama; bila cache juga tidak ada, service worker mengembalikan `Response`
+  503 (tidak pernah `undefined`/promise gagal).
+- **Response redirected tidak pernah disimpan atau dikembalikan.** Cloudflare
+  Pages mengalihkan `/index.html` ke `/` (HTTP 308); precache halaman utama
+  mengambil `/` langsung, dan response jaringan yang tetap bertanda
+  `redirected` dibangun ulang menjadi `Response` biasa sebelum dikembalikan ke
+  browser. Hanya response berstatus **ok (2xx)** yang masuk cache.
 - `data/*.json` (fasilitas, kamera) dilayani **network-first**: coba jaringan
   dulu agar data terbaru dipakai, lalu simpan ke cache; bila offline/gagal,
   pakai salinan cache. Aset app shell lainnya tetap cache-first.
@@ -434,7 +445,7 @@ alur salin/GitHub/Google Form/email.
   worker (baik lintas-origin ke Worker maupun `/api/laporan` same-origin bila
   dipasang reverse proxy); permintaan API selalu langsung ke jaringan.
 - **Setiap kali mengubah file situs**, naikkan `CACHE_VERSION` di `sw.js`
-  (mis. jadi `peta-kebondalem-v27`) agar cache lama diganti. Perubahan file
+  (mis. jadi `peta-kebondalem-v28`) agar cache lama diganti. Perubahan file
   di `backend/` (Worker) tidak membutuhkan kenaikan versi cache frontend.
 - Tile peta, style OpenFreeMap, OSRM, dan API laporan tidak di-cache (butuh
   internet).
