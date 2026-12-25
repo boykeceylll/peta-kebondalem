@@ -1465,7 +1465,7 @@
   // ---------- Mode lapangan ----------
 
   function applyFieldMode(on) {
-    document.body.classList.toggle('field-mode', on);
+    document.documentElement.classList.toggle('field-mode', on);
     $('btnField').textContent = on ? 'Keluar mode lapangan' : 'Mode lapangan';
     try {
       localStorage.setItem(FIELD_KEY, on ? '1' : '0');
@@ -4465,7 +4465,7 @@
     set3D(!state.is3D);
   });
   $('btnField').addEventListener('click', function () {
-    applyFieldMode(!document.body.classList.contains('field-mode'));
+    applyFieldMode(!document.documentElement.classList.contains('field-mode'));
   });
   $('btnContrib').addEventListener('click', function () {
     runAction('dialog', { button: $('btnContrib') }, function () { bukaKoreksi(); });
