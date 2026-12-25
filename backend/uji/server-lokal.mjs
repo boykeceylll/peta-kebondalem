@@ -17,7 +17,7 @@ const SITUS = path.resolve(SINI, '..', '..');
 const PORT = Number(process.env.PORT || 8787);
 const BATAS = String(process.env.BATAS || 100);
 // Hanya berkas situs yang dilayani (bukan .git, backend, skrip, dll.).
-const BOLEH = /^\/(?:(?:index\.html|style\.css|app\.js|peta2d\.js|motion\.js|config\.js|sw\.js|manifest\.webmanifest)|(?:data|fonts|icons|vendor)\/[\w./-]+)$/;
+const BOLEH = /^\/(?:(?:index\.html|style\.css|app\.js|peta2d\.js|motion\.js|config\.js|sw\.js|manifest\.webmanifest)|(?:bahasa|data|fonts|icons|vendor)\/[\w./-]+)$/;
 const MIME = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
