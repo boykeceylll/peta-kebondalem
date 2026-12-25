@@ -1073,7 +1073,7 @@
       el.classList.remove('is-selected');
       if (state.selectedId === item.id) selectCard(null);
     });
-    pantauPopup(popup);
+    pantauPopup(popup, el);
     var marker = new GL.Marker({ element: el, anchor: 'center' })
       .setLngLat([item.lon, item.lat])
       .setPopup(popup);
@@ -1194,12 +1194,17 @@
     timerKluster = setTimeout(perbaruiKluster, 0);
   }
 
-  function pantauPopup(popup) {
+  function pantauPopup(popup, el) {
     popup.on('open', function () {
       if (window.innerWidth < 900) $('legenda').open = false; // legenda tidak menutupi keterangan
       jadwalkanKluster();
     });
-    popup.on('close', jadwalkanKluster);
+    popup.on('close', function () {
+      jadwalkanKluster();
+      setTimeout(function () {
+        if (document.activeElement === document.body && !document.querySelector('dialog[open]')) cobaFokus(el);
+      }, 20);
+    });
   }
 
   // Posisi piksel dunia (ubin 512 px); jaraknya tidak berubah saat peta digeser.
@@ -1543,15 +1548,108 @@
     note.hidden = !text;
   }
 
-  function openSheet(dlg) {
-    if (typeof dlg.showModal === 'function') dlg.showModal();
-    else dlg.setAttribute('open', '');
+  // ---------- Dialog dan fokus ----------
+  // showModal menahan fokus di dalam dialog. Di sini: fokus masuk ke judul, lalu
+  // kembali ke tombol asal. Tombol asal dicatat dari ketukan terakhir karena
+  // sebagian browser tidak memberi fokus ke tombol yang diketuk.
+
+  var pemicu = null;
+  document.addEventListener('click', function (ev) {
+    pemicu = ev.target.closest('button, a, summary') || pemicu;
+  }, true);
+
+  // Tombol di dalam dialog lain (mis. menu Lainnya) diganti tombol pembuka dialog itu.
+  function tombolAsal(el) {
+    var dlg = el && el.closest('dialog');
+    return dlg ? dlg._asal || null : el;
   }
 
-  function closeSheet(dlg) {
+  function openSheet(dlg, asal) {
+    dlg._kePeta = false;
+    dlg._asal = asal || tombolAsal(pemicu);
+    if (typeof dlg.showModal === 'function') dlg.showModal();
+    else dlg.setAttribute('open', '');
+    var judul = dlg.querySelector('h2');
+    judul.tabIndex = -1;
+    judul.focus({ preventScroll: true });
+    pasangPenjaga();
+  }
+
+  // kePeta: dialog ditutup untuk menampilkan sesuatu di peta, jadi fokus ikut ke sana.
+  function closeSheet(dlg, kePeta) {
+    dlg._kePeta = !!kePeta;
     if (typeof dlg.close === 'function') dlg.close();
     else dlg.removeAttribute('open');
   }
+
+  function cobaFokus(el) {
+    if (!el || !el.isConnected) return false;
+    el.focus({ preventScroll: true });
+    return document.activeElement === el;
+  }
+
+  document.addEventListener('close', function (ev) {
+    var dlg = ev.target;
+    if (dlg.tagName !== 'DIALOG' || dlg.open) return;
+    var asal = dlg._asal;
+    dlg._asal = null;
+    lepasPenjaga();
+    if (document.querySelector('dialog[open]') || pemilih) return;
+    if (dlg._kePeta && cobaFokus(document.querySelector('.maplibregl-popup-close-button, .leaflet-popup-close-button'))) return;
+    var menu = asal && asal.closest('details');
+    if (!cobaFokus(asal) && !cobaFokus(menu && menu.querySelector('summary'))) cobaFokus($('daftar'));
+  }, true);
+
+  // Tombol Kembali di HP: Chrome baru menutup dialog sendiri (CloseWatcher).
+  // Browser lain dibantu satu entri riwayat selama ada dialog atau pemilih titik.
+  var penjagaAktif = false;
+  var lewatiPopstate = false;
+
+  function pasangPenjaga() {
+    if (window.CloseWatcher || penjagaAktif) return;
+    history.pushState({ dialog: true }, '');
+    penjagaAktif = true;
+  }
+
+  function lepasPenjaga() {
+    if (!penjagaAktif) return;
+    setTimeout(function () {
+      if (!penjagaAktif || pemilih || document.querySelector('dialog[open]')) return;
+      penjagaAktif = false;
+      lewatiPopstate = true;
+      history.back();
+    }, 300);
+  }
+
+  window.addEventListener('popstate', function () {
+    if (lewatiPopstate) {
+      lewatiPopstate = false;
+      return;
+    }
+    if (!penjagaAktif) return;
+    penjagaAktif = false;
+    if (pemilih) {
+      tutupPemilih(false); // membuka lagi form asalnya
+      return;
+    }
+    var terbuka = document.querySelectorAll('dialog[open]');
+    if (terbuka.length) closeSheet(terbuka[terbuka.length - 1]);
+  });
+
+  // Escape menutup menu kartu atau keterangan di peta bila tidak ada dialog.
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key !== 'Escape' || pemilih || document.querySelector('dialog[open]')) return;
+    var menu = document.activeElement && document.activeElement.closest('.kartu-menu[open]');
+    if (menu) {
+      menu.open = false;
+      menu.querySelector('summary').focus();
+      return;
+    }
+    var semua = anggotaKluster();
+    semua.umum.concat(semua.laporan, state.adminEntries).forEach(function (a) {
+      if (a.popup.isOpen()) a.popup.remove();
+    });
+  });
 
   function geoErrorMessage(err) {
     var code = err && err.code;
@@ -1919,12 +2017,13 @@
   // Dipakai kedua form. Tanpa peta, GPS langsung dipakai apa adanya.
   function mintaTitik(dlg, opsi, info) {
     if (modePeta !== 'tanpa') {
+      var asal = dlg._asal;
       closeSheet(dlg);
       bukaPemilih({
         gps: opsi.gps,
         awal: opsi.awal,
-        selesai: function (lokasi) { openSheet(dlg); opsi.selesai(lokasi); },
-        batal: function () { openSheet(dlg); opsi.batal(); },
+        selesai: function (lokasi) { openSheet(dlg, asal); opsi.selesai(lokasi); },
+        batal: function () { openSheet(dlg, asal); opsi.batal(); },
       });
       return;
     }
@@ -2085,7 +2184,7 @@
     langkahLapor(1);
   });
   $('lLihat').addEventListener('click', function () {
-    closeSheet($('laporDialog'));
+    closeSheet($('laporDialog'), state.laporanById.has(lapor.idTerakhir));
     if (state.laporanById.has(lapor.idTerakhir)) fokusLaporan(lapor.idTerakhir);
     else {
       if (state.kelurahan) aturKelurahan('');
@@ -2451,7 +2550,7 @@
       .setLngLat([item.lon, item.lat])
       .setPopup(popup)
       .addTo(map);
-    pantauPopup(popup);
+    pantauPopup(popup, el);
     var group = {
       marker: marker,
       el: el,
@@ -3533,15 +3632,13 @@
   function openCameraDialog() {
     hideCameraPreviewCards();
     renderCameras();
-    var dlg = $('cameraDialog');
-    if (typeof dlg.showModal === 'function') dlg.showModal();
-    else dlg.setAttribute('open', '');
+    openSheet($('cameraDialog'));
   }
 
   function closeCameraDialog() {
     stopAllCameraPlayers();
     $('cameraList').textContent = '';
-    $('cameraDialog').close();
+    closeSheet($('cameraDialog'));
   }
 
   function renderCameras() {
@@ -3627,7 +3724,7 @@
         btnMap2.addEventListener('click', function () {
           stopAllCameraPlayers();
           $('cameraList').textContent = '';
-          $('cameraDialog').close();
+          closeSheet($('cameraDialog'), true);
           gulirKePeta();
           map.flyTo({
             center: [item.lon, item.lat],
@@ -3795,7 +3892,7 @@
     popup.on('close', function () {
       el.classList.remove('is-open');
     });
-    pantauPopup(popup);
+    pantauPopup(popup, el);
     state.riskEntries.push(entry);
     if (t.id) state.riskById.set(t.id, entry);
   }
@@ -4080,7 +4177,7 @@
     popup.on('close', function () {
       el.classList.remove('is-open');
     });
-    pantauPopup(popup);
+    pantauPopup(popup, el);
     return { id: item.id, marker: marker, el: el, popup: popup, data: item };
   }
 
@@ -4524,7 +4621,7 @@
       if (kotak) kotak.checked = true;
       applyOverlayVisibility();
     }
-    closeSheet($('wilayahSheet'));
+    closeSheet($('wilayahSheet'), true);
     gulirKePeta();
     var sw = hitungBoundsGeometri(entry.geometry);
     if (sw && typeof map.fitBounds === 'function') {
@@ -4649,6 +4746,9 @@
 
   $('btnMore').addEventListener('click', function () {
     openSheet($('moreSheet'));
+  });
+  $('moreSheet').addEventListener('click', function (event) {
+    if (event.target === event.currentTarget) closeSheet(event.currentTarget);
   });
   $('moreClose').addEventListener('click', function () {
     closeSheet($('moreSheet'));

@@ -1748,3 +1748,10 @@ footer p { margin: 0 0 var(--space-2); }
 .pilihan-bahasa button { border-color: var(--color-border-control); }
 .pilihan-bahasa button[aria-pressed="true"] { border-color: var(--color-brand); background: var(--color-info-bg); color: var(--color-brand); font-weight: 600; box-shadow: inset 0 0 0 1px var(--color-brand); }
 .field-bar button { padding-inline: 2px; }
+
+/* ---------- Tahap 3C: fokus dan target sentuh ---------- */
+dialog h2:focus { outline: none; }
+/* Elemen berfokus tidak tertutup kepala panel yang menempel; bilah bawah lewat scroll-padding. */
+#daftar :is(button, a, input, select, summary) { scroll-margin-block: 7.5rem 1rem; }
+#daftar .panel-head button { scroll-margin-block: 0; }
+.maplibregl-popup-content a, .leaflet-popup-content a, .camera-popup-link, footer a, .siaga-source a { padding: 12px 0; }
