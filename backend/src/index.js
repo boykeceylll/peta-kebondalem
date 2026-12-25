@@ -8,7 +8,8 @@
  *   PATCH /api/laporan/:id    moderasi admin (Bearer ADMIN_TOKEN)
  *
  * Prinsip keamanan:
- * - Validasi ketat input & batas koordinat Kecamatan Kendal.
+ * - Validasi ketat input & batas koordinat Kecamatan Kendal. Lokasi wajib berupa
+ *   koordinat, patokan (location_text), atau keduanya.
  * - CORS hanya origin yang terdaftar di ALLOWED_ORIGINS (tanpa wildcard).
  * - IP tidak pernah disimpan/dikembalikan; hanya hash SHA-256 bergaram untuk rate limit.
  * - Kontak/IP_hash tidak pernah ikut respons publik maupun admin.
@@ -22,6 +23,9 @@ const BOUNDS_KENDAL = {
   maxLon: 110.243,
 };
 const JENIS_SAH = new Set(['usul', 'koreksi']);
+const METODE_SAH = new Set(['gps', 'peta', 'fasilitas', 'patokan']);
+const MAKS_PATOKAN = 160;
+const MAKS_AKURASI_M = 100000;
 const STATUS_ADMIN_SAH = new Set(['baru', 'terverifikasi', 'ditolak', 'kedaluwarsa']);
 const MAKS_BODY_BYTE = 8192;
 const TTL_JAM_BAWAAN = 48;
@@ -79,8 +83,12 @@ function barisPublik(row) {
     kategori: String(row.kategori || ''),
     deskripsi: String(row.deskripsi || ''),
     perubahan: String(row.perubahan || ''),
-    lat: Number(row.lat),
-    lon: Number(row.lon),
+    // Number(null) = 0, jadi koordinat kosong harus tetap null.
+    lat: row.lat == null ? null : Number(row.lat),
+    lon: row.lon == null ? null : Number(row.lon),
+    location_text: String(row.location_text || ''),
+    location_method: String(row.location_method || ''),
+    accuracy_m: row.accuracy_m == null ? null : Number(row.accuracy_m),
     wilayah: String(row.wilayah || ''),
     status: String(row.status),
     sumber: 'warga',
@@ -126,7 +134,7 @@ async function daftarLaporan(env, url, cors) {
   const limit = intVar(url.searchParams.get('limit'), 100, 1, 100);
   const now = new Date().toISOString();
   const hasil = await env.DB.prepare(
-    "SELECT id, jenis, judul, kategori, deskripsi, perubahan, lat, lon, wilayah, status, created_at, expires_at " +
+    "SELECT id, jenis, judul, kategori, deskripsi, perubahan, lat, lon, location_text, location_method, accuracy_m, wilayah, status, created_at, expires_at " +
       "FROM laporan WHERE status IN ('baru', 'terverifikasi') AND expires_at > ? " +
       'ORDER BY created_at DESC LIMIT ?'
   )
@@ -134,6 +142,41 @@ async function daftarLaporan(env, url, cors) {
     .all();
   const items = ((hasil && hasil.results) || []).map(barisPublik);
   return jawab({ ok: true, server_time: now, jumlah: items.length, items }, 200, cors);
+}
+
+// Lokasi laporan: koordinat lengkap, patokan, atau keduanya.
+function periksaLokasi(body) {
+  const patokan = teksBersih(body.location_text, MAKS_PATOKAN);
+  if (patokan === null) return { error: 'Patokan maksimal ' + MAKS_PATOKAN + ' karakter.' };
+  if (patokan && patokan.length < 3) return { error: 'Patokan minimal 3 karakter.' };
+
+  const metodeInput = body.location_method == null ? '' : body.location_method;
+  if (metodeInput !== '' && !METODE_SAH.has(metodeInput)) return { error: 'Cara pilih lokasi tidak dikenal.' };
+
+  if (body.lat == null && body.lon == null) {
+    if (!patokan) return { error: 'Pilih titik lokasi atau tulis patokan.' };
+    return { lat: null, lon: null, patokan, metode: 'patokan', akurasi: null };
+  }
+
+  const { lat, lon } = body;
+  if (typeof lat !== 'number' || typeof lon !== 'number' || !Number.isFinite(lat) || !Number.isFinite(lon)) {
+    return { error: 'Koordinat tidak valid.' };
+  }
+  if (lat < BOUNDS_KENDAL.minLat || lat > BOUNDS_KENDAL.maxLat || lon < BOUNDS_KENDAL.minLon || lon > BOUNDS_KENDAL.maxLon) {
+    return { error: 'Titik di luar cakupan Kecamatan Kendal.' };
+  }
+
+  // Klien lama tidak mengirim cara pilih; titiknya selalu berasal dari peta.
+  const metode = metodeInput === '' || metodeInput === 'patokan' ? 'peta' : metodeInput;
+  let akurasi = null;
+  if (metode === 'gps' && body.accuracy_m != null) {
+    const a = body.accuracy_m;
+    if (typeof a !== 'number' || !Number.isFinite(a) || a < 0 || a > MAKS_AKURASI_M) {
+      return { error: 'Akurasi lokasi tidak valid.' };
+    }
+    akurasi = Math.round(a);
+  }
+  return { lat, lon, patokan, metode, akurasi };
 }
 
 async function kirimLaporan(request, env, cors) {
@@ -192,26 +235,21 @@ async function kirimLaporan(request, env, cors) {
 
   let idData = '';
   if (body.id_data != null && body.id_data !== '') {
-    if (typeof body.id_data !== 'string' || !/^[A-Za-z0-9_.:-]{1,80}$/.test(body.id_data)) {
+    if (typeof body.id_data !== 'string' || !/^[A-Za-z0-9_.:/-]{1,80}$/.test(body.id_data)) {
       return jawab({ ok: false, error: 'ID data tidak valid.' }, 400, cors);
     }
     idData = body.id_data;
   }
 
-  const lat = body.lat;
-  const lon = body.lon;
-  if (typeof lat !== 'number' || typeof lon !== 'number' || !Number.isFinite(lat) || !Number.isFinite(lon)) {
-    return jawab({ ok: false, error: 'Koordinat tidak valid.' }, 400, cors);
-  }
-  if (lat < BOUNDS_KENDAL.minLat || lat > BOUNDS_KENDAL.maxLat || lon < BOUNDS_KENDAL.minLon || lon > BOUNDS_KENDAL.maxLon) {
-    return jawab({ ok: false, error: 'Koordinat di luar cakupan Kecamatan Kendal.' }, 400, cors);
-  }
+  const lokasi = periksaLokasi(body);
+  if (lokasi.error) return jawab({ ok: false, error: lokasi.error }, 400, cors);
+  const { lat, lon, patokan, metode, akurasi } = lokasi;
 
   const wilayahInput = teksBersih(body.wilayah == null ? '' : body.wilayah, 40);
   if (wilayahInput === null) {
     return jawab({ ok: false, error: 'Nama wilayah maksimal 40 karakter.' }, 400, cors);
   }
-  const wilayah = wilayahInput || 'Kecamatan Kendal';
+  const wilayah = wilayahInput || (lat === null ? '' : 'Kecamatan Kendal');
 
   const ip = (request.headers.get('CF-Connecting-IP') || '0.0.0.0').trim() || '0.0.0.0';
 
@@ -279,10 +317,11 @@ async function kirimLaporan(request, env, cors) {
 
   await env.DB.prepare(
     'INSERT INTO laporan ' +
-      '(id, jenis, judul, kategori, deskripsi, perubahan, id_data, lat, lon, wilayah, status, created_at, updated_at, expires_at, ip_hash) ' +
-      "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'baru', ?, ?, ?, ?)"
+      '(id, jenis, judul, kategori, deskripsi, perubahan, id_data, lat, lon, location_text, location_method, accuracy_m, ' +
+      'wilayah, status, created_at, updated_at, expires_at, ip_hash) ' +
+      "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'baru', ?, ?, ?, ?)"
   )
-    .bind(id, jenis, judul, kategori, deskripsi, perubahan, idData, lat, lon, wilayah, created, created, expires, ipHash)
+    .bind(id, jenis, judul, kategori, deskripsi, perubahan, idData, lat, lon, patokan, metode, akurasi, wilayah, created, created, expires, ipHash)
     .run();
 
   return jawab(
@@ -298,6 +337,9 @@ async function kirimLaporan(request, env, cors) {
         perubahan,
         lat,
         lon,
+        location_text: patokan,
+        location_method: metode,
+        accuracy_m: akurasi,
         wilayah,
         status: 'baru',
         created_at: created,
@@ -364,7 +406,7 @@ async function moderasiLaporan(request, env, cors, id) {
     return jawab({ ok: false, error: 'Laporan tidak ditemukan.' }, 404, cors);
   }
   const row = await env.DB.prepare(
-    'SELECT id, jenis, judul, kategori, deskripsi, perubahan, lat, lon, wilayah, status, created_at, expires_at ' +
+    'SELECT id, jenis, judul, kategori, deskripsi, perubahan, lat, lon, location_text, location_method, accuracy_m, wilayah, status, created_at, expires_at ' +
       'FROM laporan WHERE id = ?'
   )
     .bind(id)

@@ -1269,7 +1269,7 @@ html { scroll-padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px)); }
   overflow-wrap: anywhere;
 }
 
-.laporan-section { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); }
+.laporan-section { margin: 12px 0 16px; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
 .laporan-section h3 { margin: 0 0 4px; font-size: 15px; }
 .laporan-disclaimer {
   margin: 6px 0 8px;
@@ -1587,4 +1587,49 @@ body.field-mode input[type="search"], body.field-mode .item .actions button, bod
   body:not(.tanpa-peta) #map { flex: 1 1 0; height: auto; min-height: 0; }
   body:not(.tanpa-peta) .field-bar { right: auto; width: 380px; }
   .tanpa-peta .wrap { max-width: 980px; margin: 0 auto; }
+}
+
+/* ---------- Lokasi laporan fleksibel (Tahap 3) ---------- */
+.lokasi { min-width: 0; margin: var(--space-4) 0 0; padding: var(--space-3); border: 1px solid var(--color-border-control); border-radius: var(--radius-md); }
+.lokasi legend { padding: 0 6px; font-weight: 700; }
+.lokasi-bantu { color: var(--muted); font-size: 14px; font-weight: 400; }
+.lokasi-cara { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); }
+.lokasi-cara button { padding: 8px; font-size: 15px; font-weight: 600; line-height: 1.25; }
+.lokasi-cara button[aria-pressed="true"] { border-color: var(--color-brand); background: var(--color-info-bg); color: var(--color-brand); box-shadow: inset 0 0 0 1px var(--color-brand); }
+.lokasi-info { margin: var(--space-3) 0 0; padding: 8px 10px; border-radius: var(--radius-sm); background: var(--color-info-bg); overflow-wrap: anywhere; }
+.lokasi-aksi { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-2); }
+.lokasi-hasil { display: grid; gap: 6px; margin-top: var(--space-2); }
+.lokasi-hasil button { display: flex; flex-direction: column; align-items: flex-start; text-align: left; line-height: 1.3; overflow-wrap: anywhere; }
+.lokasi-hasil button span { color: var(--muted); font-size: 14px; }
+#cError { padding: 8px 10px; border: 1px solid var(--color-danger-border); border-radius: var(--radius-sm); background: var(--color-danger-bg); color: var(--color-danger); font-weight: 600; }
+.laporan-patokan { font-size: 15px; overflow-wrap: anywhere; }
+
+.pin-lapor { width: 44px; height: 44px; cursor: grab; touch-action: none; }
+.pin-lapor::before { content: ""; position: absolute; inset: 7px; border: 4px solid #fff; border-radius: 50%; background: var(--color-danger); box-shadow: 0 0 0 2px var(--color-text), 0 2px 8px rgba(0, 0, 0, 0.5); }
+.pin-lapor::after { content: ""; position: absolute; inset: 18px; border-radius: 50%; background: #fff; }
+.pick-bar {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 2001;
+  padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--color-border);
+  background: var(--color-surface);
+  box-shadow: 0 -4px 16px rgba(16, 42, 51, 0.12);
+}
+.pick-bar p { margin: 0 0 var(--space-2); font-weight: 600; text-align: center; }
+.pick-aksi { display: flex; justify-content: center; gap: var(--space-2); }
+.pick-aksi button { flex: 1 1 0; max-width: 240px; min-height: 48px; font-weight: 600; }
+button.primary:disabled { cursor: not-allowed; }
+/* Selama memilih titik, hanya pin yang bisa disentuh di peta. */
+.memilih-titik .field-bar { visibility: hidden; }
+.memilih-titik #map .maplibregl-marker:not(.pin-lapor),
+.memilih-titik #map .peta2d-ikon:not(.peta2d-geser),
+.memilih-titik #map .maplibregl-popup,
+.memilih-titik #map .leaflet-popup,
+.memilih-titik #map .camera-overlay { visibility: hidden; pointer-events: none; }
+@media (min-width: 1024px) {
+  .pick-bar { left: 380px; }
+  .memilih-titik .map-card { padding-bottom: 118px !important; }
 }

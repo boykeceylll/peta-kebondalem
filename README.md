@@ -311,6 +311,7 @@ perintah wrangler dari folder `backend/`.
 
 Tabel `laporan` (`backend/schema.sql`): `id`, `jenis` (`usul`/`koreksi`),
 `judul`, `kategori`, `deskripsi`, `perubahan`, `id_data`, `lat`, `lon`,
+`location_text`, `location_method`, `accuracy_m`,
 `wilayah`, `status`, `created_at`, `updated_at`, `expires_at`, `ip_hash`.
 
 - Status awal selalu **`baru`**; label publik **"Laporan warga · belum
@@ -346,6 +347,9 @@ Contoh payload `POST` (dibuat otomatis oleh formulir):
   "id_data": "",
   "lat": -6.9327,
   "lon": 110.2056,
+  "location_text": "depan gang sebelah mushola",
+  "location_method": "peta",
+  "accuracy_m": null,
   "wilayah": "Kebondalem",
   "turnstileToken": ""
 }
@@ -353,7 +357,10 @@ Contoh payload `POST` (dibuat otomatis oleh formulir):
 
 Validasi server: `jenis` hanya `usul`/`koreksi`; `judul` 3–120 karakter;
 `kategori` ≤60; `deskripsi` ≤600; `perubahan` ≤80; `id_data` pola
-`[A-Za-z0-9_.:-]{1,80}`; koordinat numerik dan berada di sekitar Kecamatan
+`[A-Za-z0-9_.:/-]{1,80}`; lokasi wajib berupa koordinat, patokan
+(`location_text` 3–160 karakter), atau keduanya; `lat`/`lon` boleh `null` bila
+patokan diisi; `location_method` salah satu `gps`/`peta`/`fasilitas`/`patokan`;
+`accuracy_m` hanya disimpan untuk `gps`; koordinat numerik dan berada di sekitar Kecamatan
 Kendal (`lat` -6,961…-6,878; `lon` 110,180…110,243); body ≤8 KB; rate limit
 default 3 laporan/10 menit dan 15 laporan/24 jam per hash IP (429 + `Retry-After`).
 CORS hanya origin persis yang terdaftar di `ALLOWED_ORIGINS` (tanpa wildcard).
@@ -415,7 +422,22 @@ ditulis/hari, 5 GB penyimpanan, 10 database. Polling 25 detik hanya saat tab
 terlihat (sekitar 1.152 request per 8 jam per tab aktif) dan laporan lama
 dibersihkan cron agar kuota aman untuk situs lingkungan.
 
+### Lokasi laporan
+
+Pengguna memilih salah satu cara: **Lokasi saya** (GPS + akurasi), **Pilih di
+peta** (ketuk atau geser pin), **Fasilitas yang ada**, atau **Tulis patokan**
+tanpa koordinat. Laporan tanpa koordinat hanya tampil di daftar (tombol
+**Siaga**), bukan di peta. Database yang sudah ada perlu migrasi: lihat
+`backend/MIGRASI.md`.
+
 ### Uji & pengembangan lokal
+
+Coba situs lengkap dengan form laporan di komputer/HP sendiri. Data hanya di
+memori dan tidak menyentuh produksi:
+
+```bash
+node backend/uji/server-lokal.mjs   # buka http://127.0.0.1:8787
+```
 
 ```bash
 node backend/uji/uji-worker.mjs   # uji Worker + skema D1 (Node 22+, node:sqlite)
@@ -440,7 +462,7 @@ alur salin/GitHub/Google Form/email.
 - `manifest.webmanifest` + `icons/icon-{180,192,512}.png` (dibuat dengan
   `python skrip/buat-ikon.py`).
 - `sw.js` menyimpan app shell & semua data ke cache `peta-kebondalem-v<N>`
-  (saat ini `peta-kebondalem-v29`). Saat aktivasi, cache versi lama milik situs
+  (saat ini `peta-kebondalem-v30`). Saat aktivasi, cache versi lama milik situs
   ini dihapus, lalu `skipWaiting()` dan `clients.claim()` membuat versi baru
   langsung menggantikan yang lama.
 - **Navigasi halaman** (request `mode: navigate`) dilayani **network-first**:
@@ -459,7 +481,7 @@ alur salin/GitHub/Google Form/email.
   worker (baik lintas-origin ke Worker maupun `/api/laporan` same-origin bila
   dipasang reverse proxy); permintaan API selalu langsung ke jaringan.
 - **Setiap kali mengubah file situs**, naikkan `CACHE_VERSION` di `sw.js`
-  (mis. jadi `peta-kebondalem-v30`) agar cache lama diganti. Perubahan file
+  (mis. jadi `peta-kebondalem-v31`) agar cache lama diganti. Perubahan file
   di `backend/` (Worker) tidak membutuhkan kenaikan versi cache frontend.
 - Tile peta, style OpenFreeMap, OSRM, dan API laporan tidak di-cache (butuh
   internet).

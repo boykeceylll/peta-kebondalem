@@ -100,13 +100,28 @@
       <label>Kategori
         <select id="cKategori"></select>
       </label>
-      <label>Koordinat (lat, lon)
-        <div class="row2">
-          <input id="cLat" inputmode="decimal" placeholder="-6.9327">
-          <input id="cLon" inputmode="decimal" placeholder="110.2056">
-          <button type="button" id="cAmbil">Ambil dari pusat peta</button>
+      <fieldset class="lokasi">
+        <legend>Lokasi <span class="lokasi-bantu">pilih salah satu cara</span></legend>
+        <div class="lokasi-cara">
+          <button type="button" id="cGps" aria-pressed="false">Lokasi saya</button>
+          <button type="button" id="cPeta" aria-pressed="false">Pilih di peta</button>
+          <button type="button" id="cFas" aria-pressed="false" aria-expanded="false" aria-controls="cFasPanel">Fasilitas yang ada</button>
+          <button type="button" id="cTulis" aria-pressed="false">Tulis patokan</button>
         </div>
-      </label>
+        <div id="cFasPanel" hidden>
+          <label for="cCariFas">Cari nama fasilitas</label>
+          <input id="cCariFas" type="search" autocomplete="off" placeholder="mis. puskesmas">
+          <div id="cHasilFas" class="lokasi-hasil" role="group" aria-label="Hasil pencarian fasilitas"></div>
+        </div>
+        <p id="cLokasiInfo" class="lokasi-info" role="status">Belum ada titik lokasi.</p>
+        <div class="lokasi-aksi">
+          <button type="button" id="cGeser" hidden>Geser pin di peta</button>
+          <button type="button" id="cHapusTitik" hidden>Hapus titik</button>
+        </div>
+        <label for="cPatokan"><span id="cPatokanLabel">Patokan (boleh tanpa titik di peta)</span></label>
+        <input id="cPatokan" type="text" maxlength="160" autocomplete="off" placeholder="mis. depan gang sebelah mushola">
+        <p class="hint">Lokasi dan isi laporan bisa dilihat semua orang. Jangan tulis nama, nomor HP, atau alamat pribadi.</p>
+      </fieldset>
       <label>Keterangan
         <textarea id="cKet" rows="3" maxlength="600" placeholder="Detail singkat (alamat, jam buka, apa yang salah)"></textarea>
       </label>
@@ -114,7 +129,8 @@
       <p class="hint contrib-success" id="cSukses" role="status" hidden></p>
       <div id="cTurnstile" class="turnstile-wrap" hidden></div>
       <div class="dialog-actions">
-        <button type="submit" class="primary" id="cKirim">Buat laporan</button>
+        <button type="submit" class="primary" id="cKirim">Kirim laporan</button>
+        <button type="button" id="cCaraLain" hidden>Salin laporan</button>
         <button type="button" id="cTutup">Tutup</button>
       </div>
     </form>
@@ -175,7 +191,7 @@
     <p class="hint">Lapisan sungai &amp; jalan utama dari OpenStreetMap. Garis putus-putus = lingkaran perkiraan radius 1 km, bukan batas administratif. Data fasilitas mencakup radius 3 km. Titik kamera publik (ungu) berukuran tetap dalam piksel; saat peta diperbesar (zoom ≥ 13), muncul kartu pratinjau CCTV berukuran tetap di tiap titik yang bisa diklik untuk membuka pemutar. Terrain memakai data elevasi gratis AWS Terrain Tiles.</p>
     <p class="hint">Lapisan risiko dasar adalah data statis dan indikatif, bukan kondisi terkini: titik pantau genangan, simpang lampu merah, dan fasilitas darurat dari OpenStreetMap, dengan profil risiko Kabupaten Kendal dari InaRISK BNPB (lihat tombol <b>Siaga</b>). Lapisan ini bukan pengganti layanan darurat: hubungi 112/110/113/119.</p>
     <p class="hint">Lapisan batas desa/kelurahan Kecamatan Kendal berisi 20 wilayah hasil digitalisasi gambar Peta Administrasi Kecamatan Kendal (WGS 1984). Batas dan luasnya perkiraan/indikatif, bukan batas administrasi resmi; lihat tombol <b>Wilayah</b>.</p>
-    <p class="hint">Lapisan <b>Laporan warga</b> menampilkan laporan warga terbaru (± 100 terakhir) berstatus belum diverifikasi atau terverifikasi admin. Laporan warga bersifat sementara, hilang otomatis setelah kedaluwarsa, dan bukan layanan darurat. Pemuatan otomatis (polling 25 detik) hanya berjalan saat tab situs terlihat.</p>
+    <p class="hint">Lapisan <b>Laporan warga</b> menampilkan laporan yang punya titik peta; laporan yang hanya memakai patokan ada di daftar pada tombol <b>Siaga</b>. Isinya laporan warga terbaru (± 100 terakhir) berstatus belum diverifikasi atau terverifikasi admin. Laporan warga bersifat sementara, hilang otomatis setelah kedaluwarsa, dan bukan layanan darurat. Pemuatan otomatis (polling 25 detik) hanya berjalan saat tab situs terlihat.</p>
   </dialog>
 
   <!-- Dialog info & bantuan -->
@@ -200,10 +216,10 @@
       <h2 id="siagaTitle">Kebondalem Siaga</h2>
       <button type="button" id="siagaClose" class="sheet-close">Tutup</button>
     </div>
+    <div id="siagaLaporan" class="siaga-content siaga-laporan"></div>
     <div id="siagaContent" class="siaga-content">
       <p class="hint">Memuat data risiko dasar…</p>
     </div>
-    <div id="siagaLaporan" class="siaga-content siaga-laporan"></div>
   </dialog>
 
   <!-- Bottom sheet peta administrasi Kecamatan Kendal -->
@@ -230,6 +246,15 @@
       <button id="btnCamera" type="button">Kamera publik</button>
     </div>
   </dialog>
+
+  <!-- Bilah saat memilih titik laporan di peta -->
+  <div id="pickBar" class="pick-bar" role="region" aria-label="Pilih titik laporan" hidden>
+    <p id="pickInfo" role="status"></p>
+    <div class="pick-aksi">
+      <button type="button" id="pickOk" class="primary">Pakai titik ini</button>
+      <button type="button" id="pickBatal">Batal</button>
+    </div>
+  </div>
 
   <!-- Bilah bawah: aksi cepat -->
   <div id="fieldBar" class="field-bar" role="navigation" aria-label="Aksi cepat">

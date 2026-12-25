@@ -262,6 +262,9 @@
         ['move', 'moveend'].forEach(function (nama) {
           lmap.on(nama, function () { peta._kirim(nama); });
         });
+        lmap.on('click', function (ev) {
+          peta._kirim('click', { lngLat: { lng: ev.latlng.lng, lat: ev.latlng.lat } });
+        });
         lmap.on('zoomend', function () {
           Object.keys(lapisan).forEach(function (id) {
             var lap = lapisan[id];
@@ -332,13 +335,21 @@
     var popup = null;
     var peta = null;
     var objek = null;
+    pasangEvent(marker);
 
     function pasang(L, lmap) {
       objek = L.marker([posisi[1], posisi[0]], {
-        icon: L.divIcon({ className: 'peta2d-ikon', html: el, iconSize: null }),
+        icon: L.divIcon({ className: 'peta2d-ikon' + (opsi.draggable ? ' peta2d-geser' : ''), html: el, iconSize: null }),
         keyboard: false,
+        draggable: !!opsi.draggable,
+        autoPan: !!opsi.draggable,
       });
       objek.on('click', function () { marker.togglePopup(); });
+      objek.on('dragend', function () {
+        var p = objek.getLatLng();
+        posisi = [p.lng, p.lat];
+        marker._kirim('dragend');
+      });
       objek.addTo(lmap);
     }
 
@@ -353,6 +364,7 @@
       if (objek) objek.setLatLng([posisi[1], posisi[0]]);
       return marker;
     };
+    marker.getLngLat = function () { return { lng: posisi[0], lat: posisi[1] }; };
     marker.setPopup = function (p) {
       popup = p;
       if (!el.hasAttribute('tabindex')) el.setAttribute('tabindex', '0');

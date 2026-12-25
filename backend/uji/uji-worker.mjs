@@ -5,47 +5,36 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
+import { D1Lokal } from './d1-lokal.mjs';
 import worker from '../src/index.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const MIGRASI = fs.readFileSync(path.join(__dirname, '..', 'migrasi', '0001_lokasi_fleksibel.sql'), 'utf8');
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');
 
-class Pernyataan {
-  constructor(db, sql) {
-    this.db = db;
-    this.sql = sql;
-    this.args = [];
-  }
-  bind(...args) {
-    this.args = args.map((v) => (v === undefined ? null : v));
-    return this;
-  }
-  async first() {
-    const row = this.db.prepare(this.sql).get(...this.args);
-    return row === undefined ? null : row;
-  }
-  async all() {
-    const results = this.db.prepare(this.sql).all(...this.args);
-    return { success: true, results };
-  }
-  async run() {
-    const info = this.db.prepare(this.sql).run(...this.args);
-    return { success: true, meta: { changes: Number(info.changes) } };
-  }
-}
-
-class D1Lokal {
-  constructor() {
-    this.db = new DatabaseSync(':memory:');
-    this.db.exec(SCHEMA);
-  }
-  prepare(sql) {
-    return new Pernyataan(this.db, sql);
-  }
-  tutup() {
-    this.db.close();
-  }
-}
+// Skema produksi sebelum migrasi 0001 (untuk uji migrasi).
+const SKEMA_LAMA = `
+CREATE TABLE laporan (
+  id TEXT PRIMARY KEY,
+  jenis TEXT NOT NULL CHECK (jenis IN ('usul', 'koreksi')),
+  judul TEXT NOT NULL,
+  kategori TEXT NOT NULL DEFAULT '',
+  deskripsi TEXT NOT NULL DEFAULT '',
+  perubahan TEXT NOT NULL DEFAULT '',
+  id_data TEXT NOT NULL DEFAULT '',
+  lat REAL NOT NULL,
+  lon REAL NOT NULL,
+  wilayah TEXT NOT NULL DEFAULT '',
+  status TEXT NOT NULL DEFAULT 'baru'
+    CHECK (status IN ('baru', 'terverifikasi', 'ditolak', 'kedaluwarsa')),
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  expires_at TEXT NOT NULL,
+  ip_hash TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX idx_laporan_publik ON laporan (status, expires_at, created_at DESC);
+CREATE INDEX idx_laporan_ip ON laporan (ip_hash, created_at);
+`;
 
 const ORIGIN = 'http://127.0.0.1:8080';
 const API = 'https://laporan.contoh.workers.dev';
@@ -91,7 +80,7 @@ function laporanSah(ubah) {
   );
 }
 
-const db = new D1Lokal();
+const db = new D1Lokal(SCHEMA);
 const env = envDasar(db);
 let lulus = 0;
 function cek(kondisi, pesan) {
@@ -157,7 +146,15 @@ try {
     ['lat di luar Kendal', { lat: -7.5 }],
     ['lon di luar Kendal', { lon: 111.5 }],
     ['lat string', { lat: '-6.93' }],
-    ['lat NaN', { lat: null }],
+    ['lat kosong tapi lon ada', { lat: null }],
+    ['tanpa koordinat dan patokan', { lat: null, lon: null }],
+    ['patokan hanya spasi', { lat: null, lon: null, location_text: '   ' }],
+    ['patokan terlalu pendek', { lat: null, lon: null, location_text: 'ab' }],
+    ['patokan >160', { location_text: 'x'.repeat(161) }],
+    ['patokan bukan teks', { lat: null, lon: null, location_text: { a: 1 } }],
+    ['metode asing', { location_method: 'satelit' }],
+    ['akurasi negatif', { location_method: 'gps', accuracy_m: -1 }],
+    ['akurasi teks', { location_method: 'gps', accuracy_m: '10' }],
     ['deskripsi >600', { deskripsi: 'x'.repeat(601) }],
     ['id_data aneh', { id_data: '<script>' }],
     ['wilayah >40', { wilayah: 'x'.repeat(41) }],
@@ -375,6 +372,80 @@ try {
   } finally {
     globalThis.fetch = fetchAsli;
   }
+
+  // 9b) Empat cara pilih lokasi
+  const cara = [
+    ['gps', { location_method: 'gps', accuracy_m: 12.6 }, { location_method: 'gps', accuracy_m: 13, lat: -6.9327 }],
+    ['peta', { location_method: 'peta', accuracy_m: 5 }, { location_method: 'peta', accuracy_m: null, lat: -6.9327 }],
+    ['fasilitas', { location_method: 'fasilitas', id_data: 'way/1149014674' }, { location_method: 'fasilitas', lat: -6.9327 }],
+    ['patokan', { lat: null, lon: null, wilayah: '', location_method: 'patokan', location_text: 'depan gang <b>mushola</b>' },
+      { location_method: 'patokan', lat: null, lon: null, wilayah: '', location_text: 'depan gang <b>mushola</b>' }],
+    ['klien lama tanpa metode', {}, { location_method: 'peta', location_text: '', lat: -6.9327 }],
+  ];
+  for (const [i, [nama, ubah, harap]] of cara.entries()) {
+    res = await panggil(env, '/api/laporan', {
+      method: 'POST',
+      headers: { Origin: ORIGIN, 'CF-Connecting-IP': '203.0.113.' + (50 + i) },
+      body: laporanSah({ judul: 'Cara ' + nama, ...ubah }),
+    });
+    assert.equal(res.status, 201, nama);
+    const kirim = (await res.json()).item;
+    const daftar = await (await panggil(env, '/api/laporan', { headers: { Origin: ORIGIN } })).json();
+    const baca = daftar.items.find((x) => x.id === kirim.id);
+    for (const [k, v] of Object.entries(harap)) {
+      assert.equal(kirim[k], v, nama + ' kirim ' + k);
+      assert.equal(baca[k], v, nama + ' baca ' + k);
+    }
+    cek(true, 'cara lokasi: ' + nama);
+  }
+
+  // Batas kirim juga berlaku untuk laporan tanpa koordinat.
+  const ipPatokan = { Origin: ORIGIN, 'CF-Connecting-IP': '203.0.113.70' };
+  const status = [];
+  for (let i = 0; i < 4; i++) {
+    res = await panggil(env, '/api/laporan', {
+      method: 'POST',
+      headers: ipPatokan,
+      body: laporanSah({ lat: null, lon: null, location_text: 'depan balai desa' }),
+    });
+    status.push(res.status);
+  }
+  assert.deepEqual(status, [201, 201, 201, 429]);
+  cek(true, 'rate limit berlaku untuk laporan patokan');
+
+  // 9c) Migrasi 0001 dari skema lama
+  const lamaDb = new DatabaseSync(':memory:');
+  lamaDb.exec(SKEMA_LAMA);
+  const isi = lamaDb.prepare(
+    "INSERT INTO laporan (id, jenis, judul, deskripsi, id_data, lat, lon, status, created_at, updated_at, expires_at, ip_hash) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+  );
+  const STATUS = ['baru', 'terverifikasi', 'ditolak', 'kedaluwarsa'];
+  for (let i = 0; i < 25; i++) {
+    isi.run('lama-' + i, i % 2 ? 'usul' : 'koreksi', "Judul 'kutip' " + i, 'baris 1\nbaris 2', '', -6.93 - i / 10000, 110.2 + i / 10000,
+      STATUS[i % 4], '2026-12-2' + (i % 6) + 'T00:00:00.000Z', '2026-12-25T00:00:00.000Z', '2027-01-01T00:00:00.000Z', 'h' + i);
+  }
+  const KOLOM_LAMA = 'id, jenis, judul, kategori, deskripsi, perubahan, id_data, lat, lon, wilayah, status, created_at, updated_at, expires_at, ip_hash';
+  const potret = () => JSON.stringify(lamaDb.prepare('SELECT ' + KOLOM_LAMA + ' FROM laporan ORDER BY id').all());
+  const sebelumMigrasi = potret();
+  lamaDb.exec(MIGRASI);
+  assert.equal(lamaDb.prepare('SELECT COUNT(*) AS n FROM laporan').get().n, 25);
+  assert.equal(potret(), sebelumMigrasi, 'isi baris lama harus sama persis');
+  cek(true, 'migrasi menjaga 25 baris dan isinya');
+  assert.throws(() => lamaDb.exec(MIGRASI), /duplicate column/);
+  assert.equal(potret(), sebelumMigrasi);
+  cek(true, 'migrasi kedua ditolak tanpa mengubah data');
+  // Hasil migrasi setara dengan schema.sql (kolom, tipe, NOT NULL, indeks).
+  const bentuk = (d) => JSON.stringify([
+    d.prepare('PRAGMA table_info(laporan)').all(),
+    d.prepare("SELECT name FROM sqlite_master WHERE type = 'index' AND sql IS NOT NULL ORDER BY name").all(),
+  ]);
+  assert.equal(bentuk(lamaDb), bentuk(db.db));
+  assert.throws(() => lamaDb.exec("UPDATE laporan SET lat = NULL, lon = NULL WHERE id = 'lama-1'"), /CHECK/);
+  cek(true, 'skema hasil migrasi sama dengan schema.sql');
+  // Worker lama (INSERT tanpa kolom baru) tetap bisa menulis setelah migrasi.
+  isi.run('lama-sesudah', 'usul', 'Dari Worker lama', '', '', -6.93, 110.2, 'baru', 'x', 'x', 'x', 'h');
+  cek(true, 'Worker lama tetap bisa menyimpan setelah migrasi');
+  lamaDb.close();
 
   // 10) Cron pembersihan
   const lama = new Date(Date.now() - 10 * 86400000).toISOString();
