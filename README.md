@@ -239,6 +239,21 @@ terkini.
   diverifikasi, jadi tidak dicantumkan (tidak dikarang). Jangan menampilkan
   data ini sebagai peringatan dini resmi. Untuk darurat hubungi 112/110/113/119.
 
+## Jalur API laporan (`functions/api/`)
+
+Browser memanggil `https://peta-kebondalem.pages.dev/api/...`, lalu Pages Function
+meneruskannya ke Worker `peta-kebondalem-laporan` lewat service binding `LAPORAN`
+di `wrangler.toml`. Alasannya: XL Axiata mengalihkan alamat `*.workers.dev`
+milik Worker ke halaman blokir (dicek 26 Desember 2026).
+
+- Worker dan situs harus berada di satu akun Cloudflare. Deploy Worker dulu.
+- Jalankan `wrangler pages deploy` dari folder utama repo; dari folder lain,
+  `functions/` dan `wrangler.toml` tidak ikut.
+- Setiap panggilan API memakai jatah harian Pages Functions paket gratis.
+  Berkas statis tidak memakainya.
+- GitHub Pages dan Netlify tidak menjalankan `functions/`. Situs di sana baru bisa
+  memakai API bila origin-nya ditambahkan ke `ALLOWED_ORIGINS`.
+
 ## Data BMKG (tab Siaga, sub-tab BMKG)
 
 Diambil langsung oleh browser dari data terbuka BMKG, tanpa API key dan tanpa
@@ -493,7 +508,7 @@ alur salin/GitHub/Google Form/email.
 - `manifest.webmanifest` + `icons/icon-{180,192,512}.png` (dibuat dengan
   `python skrip/buat-ikon.py`).
 - `sw.js` menyimpan app shell & semua data ke cache `peta-kebondalem-v<N>`
-  (saat ini `peta-kebondalem-v43`). Saat aktivasi, cache versi lama milik situs
+  (saat ini `peta-kebondalem-v44`). Saat aktivasi, cache versi lama milik situs
   ini dihapus, lalu `skipWaiting()` dan `clients.claim()` membuat versi baru
   langsung menggantikan yang lama.
 - **Navigasi halaman** (request `mode: navigate`) dilayani **network-first**:
@@ -512,7 +527,7 @@ alur salin/GitHub/Google Form/email.
   worker (baik lintas-origin ke Worker maupun `/api/laporan` same-origin bila
   dipasang reverse proxy); permintaan API selalu langsung ke jaringan.
 - **Setiap kali mengubah file situs**, naikkan `CACHE_VERSION` di `sw.js`
-  (mis. jadi `peta-kebondalem-v44`) agar cache lama diganti. Perubahan file
+  (mis. jadi `peta-kebondalem-v45`) agar cache lama diganti. Perubahan file
   di `backend/` (Worker) tidak membutuhkan kenaikan versi cache frontend.
 - Tile peta, style OpenFreeMap, OSRM, dan API laporan tidak di-cache (butuh
   internet).
@@ -646,6 +661,7 @@ peta-kebondalem/
 │   ├── kamera.json
 │   ├── risiko.json
 │   └── administrasi-kendal.geojson
+├── functions/api/ (Cloudflare Pages: meneruskan /api/* ke Worker)
 ├── backend/ (opsional; TIDAK ikut dist/ frontend)
 │   ├── wrangler.toml (Worker + D1 + cron)
 │   ├── schema.sql (tabel laporan)

@@ -11,8 +11,10 @@ window.PETA_CONFIG = {
   kontakEmail: '',
   // Opsional (Fase 2): URL backend Cloudflare Worker laporan warga, mis.
   // 'https://peta-kebondalem-laporan.NAMA.workers.dev' (tanpa garis miring akhir).
+  // Dipakai alamat situs sendiri karena *.workers.dev diblokir sebagian operator;
+  // functions/api/ meneruskannya ke Worker.
   // Kosong = alur lama (salin/GitHub/Google Form/email) tetap dipakai.
-  laporanApiUrl: 'https://peta-kebondalem-laporan.jastippenid.workers.dev',
+  laporanApiUrl: 'https://peta-kebondalem.pages.dev',
   // Opsional: sitekey publik Turnstile Cloudflare (bukan secret!). Isi bila
   // backend mewajibkan Turnstile; widget dimuat dari challenges.cloudflare.com.
   turnstileSiteKey: '0x4AAAAAAHCTcxK983iDeStw',

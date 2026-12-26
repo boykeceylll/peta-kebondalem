@@ -1,3 +1,8 @@
 name = "peta-kebondalem"
 compatibility_date = "2026-12-24"
 pages_build_output_dir = "./dist"
+
+# functions/api/ meneruskan /api/* ke Worker di backend/ (harus satu akun).
+[[services]]
+binding = "LAPORAN"
+service = "peta-kebondalem-laporan"
