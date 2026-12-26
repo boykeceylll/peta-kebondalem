@@ -15,7 +15,7 @@ window.PETA_CONFIG = {
   laporanApiUrl: 'https://peta-kebondalem-laporan.jastippenid.workers.dev',
   // Opsional: sitekey publik Turnstile Cloudflare (bukan secret!). Isi bila
   // backend mewajibkan Turnstile; widget dimuat dari challenges.cloudflare.com.
-  turnstileSiteKey: '',
+  turnstileSiteKey: '0x4AAAAAAHCTcxK983iDeStw',
   // Server OSRM untuk rute. Default memakai server demo publik (batas wajar).
   osrmUrl: 'https://router.project-osrm.org',
 };
