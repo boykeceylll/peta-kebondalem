@@ -106,6 +106,7 @@ window.PETA_BAHASA.id = {
   'daftar.sumber': 'Data © OpenStreetMap contributors (ODbL 1.0), diambil {tanggal}.',
   'daftar.lisensi': 'Lisensi dan atribusi',
   'daftar.tambahan': '{n} sekolah dari data Kemendikdasmen.',
+  'daftar.overture': '{n} tempat dari Overture Maps Foundation (Meta, Foursquare).',
 
   // Kartu dan keterangan fasilitas
   'kartu.telepon': 'Telepon:',
@@ -461,6 +462,6 @@ window.PETA_BAHASA.id = {
   'info.lokasiIsi': 'Nyalakan GPS dan izinkan lokasi untuk situs ini. Di dalam gedung hasilnya sering kurang tepat.',
   'info.tampilan': 'Tampilan peta',
   'info.sumber': 'Sumber data',
-  'info.sumberIsi': 'Fasilitas dan jalan dari OpenStreetMap. Risiko bencana dari InaRISK BNPB.',
+  'info.sumberIsi': 'Fasilitas dan jalan dari OpenStreetMap, sebagian fasilitas dari Overture Maps dan Kemendikdasmen. Risiko bencana dari InaRISK BNPB.',
   'info.batasIsi': 'Sumber: Badan Informasi Geospasial (BIG), 2026. Batas ini hanya perkiraan (indikatif). Jangan dipakai untuk urusan tanah atau hukum.',
 };

@@ -107,6 +107,7 @@ window.PETA_BAHASA.en = {
   'daftar.sumber': 'Data © OpenStreetMap contributors (ODbL 1.0), retrieved {tanggal}.',
   'daftar.lisensi': 'Licence and attribution',
   'daftar.tambahan': '{n} {n?school|schools} from Ministry of Education (Kemendikdasmen) data.',
+  'daftar.overture': '{n} {n?place|places} from Overture Maps Foundation (Meta, Foursquare).',
 
   // Kartu dan keterangan fasilitas
   'kartu.telepon': 'Phone:',
@@ -462,6 +463,6 @@ window.PETA_BAHASA.en = {
   'info.lokasiIsi': 'Turn on GPS and allow location for this site. Results are often less accurate indoors.',
   'info.tampilan': 'Map view',
   'info.sumber': 'Data sources',
-  'info.sumberIsi': 'Places and roads from OpenStreetMap. Disaster risk from InaRISK BNPB.',
+  'info.sumberIsi': 'Places and roads from OpenStreetMap, with some places from Overture Maps and Kemendikdasmen. Disaster risk from InaRISK BNPB.',
   'info.batasIsi': 'Source: Geospatial Information Agency of Indonesia (BIG), 2026. These boundaries are indicative only. Do not use them for land or legal matters.', // PERLU DITINJAU
 };

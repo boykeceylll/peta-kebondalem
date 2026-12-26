@@ -471,7 +471,7 @@ alur salin/GitHub/Google Form/email.
 - `manifest.webmanifest` + `icons/icon-{180,192,512}.png` (dibuat dengan
   `python skrip/buat-ikon.py`).
 - `sw.js` menyimpan app shell & semua data ke cache `peta-kebondalem-v<N>`
-  (saat ini `peta-kebondalem-v40`). Saat aktivasi, cache versi lama milik situs
+  (saat ini `peta-kebondalem-v42`). Saat aktivasi, cache versi lama milik situs
   ini dihapus, lalu `skipWaiting()` dan `clients.claim()` membuat versi baru
   langsung menggantikan yang lama.
 - **Navigasi halaman** (request `mode: navigate`) dilayani **network-first**:
@@ -490,7 +490,7 @@ alur salin/GitHub/Google Form/email.
   worker (baik lintas-origin ke Worker maupun `/api/laporan` same-origin bila
   dipasang reverse proxy); permintaan API selalu langsung ke jaringan.
 - **Setiap kali mengubah file situs**, naikkan `CACHE_VERSION` di `sw.js`
-  (mis. jadi `peta-kebondalem-v41`) agar cache lama diganti. Perubahan file
+  (mis. jadi `peta-kebondalem-v43`) agar cache lama diganti. Perubahan file
   di `backend/` (Worker) tidak membutuhkan kenaikan versi cache frontend.
 - Tile peta, style OpenFreeMap, OSRM, dan API laporan tidak di-cache (butuh
   internet).
@@ -661,7 +661,10 @@ peta-kebondalem/
 ## Data tambahan, status verifikasi, dan laporan (v13)
 
 - `data/fasilitas.json`: hasil OSM, ditulis ulang oleh `skrip/segarkan-data.mjs`. Jangan menambah entri manual di sini.
-- `data/tambahan.json`: entri dari sumber resmi non-OSM (wajib `sumber` dan `sumber_url`).
+- `data/tambahan.json`: entri non-OSM dari sumber resmi atau berlisensi terbuka
+  (wajib `sumber` dan `sumber_url`). ID `overture/...` berasal dari Overture Maps
+  Places; asal dan lisensi tiap titik ada di `skrip/calon-fasilitas.json`
+  dan `skrip/calon-fasilitas-2.json`.
 - `data/verifikasi.json`: `{ "<id>": { "status": "terverifikasi|perlu-diperiksa|belum", "sumber": "", "tanggal": "YYYY-MM-DD", "catatan": "" } }`. Tanpa entri = belum terverifikasi. "terverifikasi" tanpa sumber dan tanggal ditampilkan sebagai "perlu diperiksa".
 - Laporan warga (Fase 2): isi `laporanApiUrl` di `config.js` dengan URL
   Cloudflare Worker (`backend/`) agar laporan terkirim ke server dan tampil

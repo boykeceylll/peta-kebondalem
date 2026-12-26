@@ -1119,6 +1119,7 @@
     pitch: 'lapangan olahraga sports field',
     stadium: 'stadion stadium',
     fire_station: 'pemadam kebakaran damkar fire station',
+    bpbd: 'badan penanggulangan bencana daerah banjir disaster agency',
   };
 
   function kataCari(teks) {
@@ -1536,7 +1537,9 @@
     link.rel = 'noopener';
     sumber.appendChild(link);
     footer.appendChild(sumber);
-    if (state.jumlahTambahan) footer.appendChild(risikoEl('p', '', T('daftar.tambahan', { n: state.jumlahTambahan })));
+    var tambahan = state.jumlahTambahan || {};
+    if (tambahan.sekolah) footer.appendChild(risikoEl('p', '', T('daftar.tambahan', { n: tambahan.sekolah })));
+    if (tambahan.overture) footer.appendChild(risikoEl('p', '', T('daftar.overture', { n: tambahan.overture })));
     footer.appendChild(risikoEl('p', '', T('batas.kaki')));
   }
 
@@ -5088,7 +5091,8 @@
       return ok;
     });
     data.items = data.items.concat(added);
-    return added.length;
+    var overture = added.filter(function (i) { return i.id.indexOf('overture/') === 0; }).length;
+    return { sekolah: added.length - overture, overture: overture };
   }
 
   function muatFasilitas() {
