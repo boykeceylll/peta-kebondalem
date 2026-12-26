@@ -16,6 +16,7 @@
  * - IP tidak pernah disimpan/dikembalikan; hanya hash SHA-256 bergaram untuk rate limit.
  * - Token admin salah dibatasi per alamat IP, dicek sebelum token dibandingkan.
  * - Kontak/IP_hash tidak pernah ikut respons publik maupun admin.
+ * - Pemberitahuan Telegram (opsional) hanya memuat isi laporan yang juga tampil publik.
  * - Secret hanya dari Worker Secret/Variable (jangan ditaruh di kode/config publik).
  */
 
@@ -157,6 +158,47 @@ async function verifikasiTurnstile(secret, token, ip) {
   }
 }
 
+// Teks polos (tanpa parse_mode): isi dari warga tidak bisa menyisipkan format.
+function teksPemberitahuan(item, env) {
+  const baris = ['Laporan baru: ' + item.judul];
+  if (item.jenis !== 'kejadian') baris.push('Jenis: ' + (item.jenis === 'usul' ? 'usul tempat' : 'koreksi data'));
+  if (item.perubahan) baris.push('Perubahan: ' + item.perubahan);
+  if (item.deskripsi) baris.push('Keterangan: ' + item.deskripsi);
+  if (item.wilayah) baris.push('Wilayah: ' + item.wilayah);
+  if (item.location_text) baris.push('Patokan: ' + item.location_text);
+  if (item.lat !== null) {
+    const titik = item.lat.toFixed(6) + '/' + item.lon.toFixed(6);
+    baris.push('Peta: https://www.openstreetmap.org/?mlat=' + item.lat.toFixed(6) + '&mlon=' + item.lon.toFixed(6) + '#map=18/' + titik);
+  }
+  baris.push('', 'Belum diverifikasi, sudah tampil di situs.');
+  const admin = String(env.ADMIN_URL || '').trim();
+  if (admin) baris.push('Tinjau: ' + admin);
+  return baris.join('\n');
+}
+
+// Tidak pernah melempar galat: laporan sudah tersimpan. URL memuat token bot,
+// jadi galat fetch tidak boleh dicatat.
+async function beriTahuTelegram(env, item) {
+  const token = String(env.TELEGRAM_BOT_TOKEN || '').trim();
+  const chat = String(env.TELEGRAM_CHAT_ID || '').trim();
+  if (!token || !chat) return;
+  try {
+    const res = await fetch('https://api.telegram.org/bot' + token + '/sendMessage', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        chat_id: chat,
+        text: teksPemberitahuan(item, env),
+        link_preview_options: { is_disabled: true },
+      }),
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!res.ok) console.warn('[telegram] pemberitahuan ditolak, status ' + res.status);
+  } catch (err) {
+    console.warn('[telegram] pemberitahuan gagal dikirim');
+  }
+}
+
 async function daftarLaporan(env, url, cors) {
   if (!env.DB) return jawab({ ok: false, error: 'Database belum dikonfigurasi.' }, 503, cors);
   const limit = intVar(url.searchParams.get('limit'), 100, 1, 100);
@@ -207,7 +249,7 @@ function periksaLokasi(body) {
   return { lat, lon, patokan, metode, akurasi };
 }
 
-async function kirimLaporan(request, env, cors) {
+async function kirimLaporan(request, env, cors, ctx) {
   if (!env.DB) return jawab({ ok: false, error: 'Database belum dikonfigurasi.' }, 503, cors);
 
   const ct = (request.headers.get('Content-Type') || '').toLowerCase();
@@ -359,28 +401,31 @@ async function kirimLaporan(request, env, cors) {
     .bind(id, jenis, judul, kategori, deskripsi, perubahan, idData, lat, lon, patokan, metode, akurasi, wilayah, created, created, expires, ipHash)
     .run();
 
+  const item = barisPublik({
+    id,
+    jenis,
+    judul,
+    kategori,
+    deskripsi,
+    perubahan,
+    lat,
+    lon,
+    location_text: patokan,
+    location_method: metode,
+    accuracy_m: akurasi,
+    wilayah,
+    status: 'baru',
+    created_at: created,
+    expires_at: expires,
+  });
+
+  // Dikirim setelah respons, agar warga tidak menunggu Telegram.
+  const kabar = beriTahuTelegram(env, item);
+  if (ctx && typeof ctx.waitUntil === 'function') ctx.waitUntil(kabar);
+  else await kabar;
+
   return jawab(
-    {
-      ok: true,
-      pesan: 'Laporan tersimpan dengan status baru (belum diverifikasi).',
-      item: barisPublik({
-        id,
-        jenis,
-        judul,
-        kategori,
-        deskripsi,
-        perubahan,
-        lat,
-        lon,
-        location_text: patokan,
-        location_method: metode,
-        accuracy_m: akurasi,
-        wilayah,
-        status: 'baru',
-        created_at: created,
-        expires_at: expires,
-      }),
-    },
+    { ok: true, pesan: 'Laporan tersimpan dengan status baru (belum diverifikasi).', item },
     201,
     cors
   );
@@ -574,7 +619,7 @@ async function bersihkanLaporan(env) {
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const corsInfo = corsUntuk(request, env);
     if (!corsInfo.ok) {
       return jawab({ ok: false, error: 'Origin tidak diizinkan.' }, 403, corsInfo.headers);
@@ -616,7 +661,7 @@ export default {
 
       if (path === '/api/laporan') {
         if (request.method === 'GET') return await daftarLaporan(env, url, cors);
-        if (request.method === 'POST') return await kirimLaporan(request, env, cors);
+        if (request.method === 'POST') return await kirimLaporan(request, env, cors, ctx);
         return jawab({ ok: false, error: 'Metode tidak didukung.' }, 405, Object.assign({}, cors, { Allow: 'GET, POST, OPTIONS' }));
       }
 

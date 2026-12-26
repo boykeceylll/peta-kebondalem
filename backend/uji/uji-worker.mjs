@@ -379,6 +379,83 @@ try {
     globalThis.fetch = fetchAsli;
   }
 
+  // 9f) Pemberitahuan Telegram
+  {
+    const TOKEN = '123456:token-bot-uji';
+    const envTg = Object.assign({}, env, {
+      TELEGRAM_BOT_TOKEN: TOKEN,
+      TELEGRAM_CHAT_ID: '42',
+      ADMIN_URL: 'https://contoh.example/admin',
+    });
+    const kiriman = [];
+    const log = [];
+    let balas = async () => new Response('{"ok":true}');
+    const warnAsli = console.warn;
+    globalThis.fetch = async (url, init) => {
+      kiriman.push({ url: String(url), isi: JSON.parse(init.body) });
+      return balas(url);
+    };
+    console.warn = (...x) => log.push(x.join(' '));
+    let n = 0;
+    const lapor = (e, ubah, ctx) =>
+      worker.fetch(
+        new Request(API + '/api/laporan', {
+          method: 'POST',
+          headers: { Origin: ORIGIN, 'Content-Type': 'application/json', 'CF-Connecting-IP': '192.0.2.' + ++n },
+          body: JSON.stringify(laporanSah(ubah)),
+        }),
+        e,
+        ctx
+      );
+    try {
+      assert.equal((await lapor(env)).status, 201);
+      assert.equal((await lapor(Object.assign({}, envTg, { TELEGRAM_CHAT_ID: '' }))).status, 201);
+      assert.equal(kiriman.length, 0);
+      cek(true, 'tanpa secret lengkap tidak menghubungi Telegram');
+
+      assert.equal((await lapor(envTg, { deskripsi: 'Air <b>naik</b>' })).status, 201);
+      assert.equal(kiriman.length, 1);
+      assert.equal(kiriman[0].url, 'https://api.telegram.org/bot' + TOKEN + '/sendMessage');
+      const isi = kiriman[0].isi;
+      assert.equal(isi.chat_id, '42');
+      assert.ok(!('parse_mode' in isi));
+      for (const t of ['Posyandu RW 1', 'Air <b>naik</b>', 'Kebondalem', 'mlat=-6.932700&mlon=110.205600', envTg.ADMIN_URL]) {
+        assert.ok(isi.text.includes(t), 'pesan memuat ' + t);
+      }
+      assert.ok(!isi.text.includes('192.0.2.') && !isi.text.includes(env.ADMIN_TOKEN));
+      cek(true, 'pesan Telegram berisi laporan, tanpa IP');
+
+      await lapor(envTg, { lat: null, lon: null, location_text: 'depan balai desa' });
+      assert.ok(kiriman[1].isi.text.includes('depan balai desa') && !kiriman[1].isi.text.includes('openstreetmap'));
+      cek(true, 'pesan laporan patokan tanpa tautan peta');
+
+      assert.equal((await lapor(envTg, { lat: -7.5 })).status, 400);
+      assert.equal(kiriman.length, 2);
+      cek(true, 'laporan yang ditolak tidak dikabarkan');
+
+      balas = async () => new Response('{"ok":false}', { status: 401 });
+      assert.equal((await lapor(envTg)).status, 201);
+      balas = async (url) => { throw new Error('gagal ' + url); };
+      assert.equal((await lapor(envTg)).status, 201);
+      assert.equal(log.length, 2);
+      assert.ok(!log.join().includes(TOKEN));
+      cek(true, 'Telegram gagal: laporan tetap tersimpan, token tidak masuk log');
+
+      // Respons tidak menunggu Telegram.
+      let lepas;
+      const tertunda = [];
+      balas = () => new Promise((ok) => { lepas = () => ok(new Response('{}')); });
+      assert.equal((await lapor(envTg, {}, { waitUntil: (p) => tertunda.push(p) })).status, 201);
+      assert.equal(tertunda.length, 1);
+      lepas();
+      await tertunda[0];
+      cek(true, 'respons dikirim tanpa menunggu Telegram');
+    } finally {
+      globalThis.fetch = fetchAsli;
+      console.warn = warnAsli;
+    }
+  }
+
   // 9b) Empat cara pilih lokasi
   const cara = [
     ['gps', { location_method: 'gps', accuracy_m: 12.6 }, { location_method: 'gps', accuracy_m: 13, lat: -6.9327 }],

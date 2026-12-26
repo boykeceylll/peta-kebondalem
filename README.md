@@ -409,6 +409,26 @@ ditulis/hari, 5 GB penyimpanan, 10 database. Polling 25 detik hanya saat tab
 terlihat (sekitar 1.152 request per 8 jam per tab aktif) dan laporan lama
 dibersihkan cron agar kuota aman untuk situs lingkungan.
 
+### Pemberitahuan Telegram (opsional)
+
+Setiap laporan baru dikirim ke chat Telegram pengelola: judul, keterangan,
+kelurahan, tautan peta, dan tautan `/admin` (`ADMIN_URL` di
+`backend/wrangler.toml`). IP dan hash IP tidak ikut. Bila Telegram gagal,
+laporan tetap tersimpan. Tanpa kedua secret di bawah, fitur ini mati.
+
+1. Di Telegram, buka **@BotFather**, kirim `/newbot`, simpan token yang diberikan.
+2. Buka bot baru itu dan kirim `/start` (bot tidak bisa menyapa lebih dulu).
+3. Dari folder `backend/`, jalankan perintah berikut. Token diketik tersembunyi;
+   angka pada `"chat":{"id":...` adalah ID chat Anda:
+
+```bash
+read -rs -p "Token bot: " T; echo
+curl -s "https://api.telegram.org/bot$T/getUpdates"; echo; unset T
+npx wrangler secret put TELEGRAM_BOT_TOKEN
+npx wrangler secret put TELEGRAM_CHAT_ID
+npx wrangler deploy
+```
+
 ### Lokasi laporan
 
 Pengguna memilih salah satu cara: **Lokasi saya** (GPS akurasi tinggi dengan

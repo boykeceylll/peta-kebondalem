@@ -3,7 +3,8 @@
 # Jalankan perintah wrangler dari folder backend/ ini.
 #
 # Rahasia TIDAK ditulis di sini; gunakan `npx wrangler secret put NAMA`:
-#   ADMIN_TOKEN, IP_HASH_SALT, TURNSTILE_SECRET (bila Turnstile aktif)
+#   ADMIN_TOKEN, IP_HASH_SALT, TURNSTILE_SECRET (bila Turnstile aktif),
+#   TELEGRAM_BOT_TOKEN dan TELEGRAM_CHAT_ID (bila pemberitahuan Telegram aktif)
 
 name = "peta-kebondalem-laporan"
 main = "src/index.js"
@@ -16,6 +17,8 @@ workers_dev = true
 #   "https://USERNAME.github.io,https://peta-kebondalem.pages.dev"
 # Untuk uji lokal sementara tambahkan http://127.0.0.1:8080 atau http://localhost:8080.
 ALLOWED_ORIGINS = "https://peta-kebondalem.pages.dev"
+# Tautan "Tinjau" di pemberitahuan Telegram.
+ADMIN_URL = "https://peta-kebondalem.pages.dev/admin"
 LAPORAN_TTL_JAM = "48"
 RATE_LIMIT_JENDELA_MENIT = "10"
 RATE_LIMIT_MAKS_JENDELA = "3"

@@ -3,3 +3,5 @@
 ADMIN_TOKEN=ganti-dengan-token-admin-acak-panjang
 IP_HASH_SALT=ganti-dengan-garam-acak-panjang
 # TURNSTILE_SECRET=isi-secret-turnstile-dari-dashboard-cloudflare
+# TELEGRAM_BOT_TOKEN=token-bot-dari-BotFather
+# TELEGRAM_CHAT_ID=id-chat-pengelola
