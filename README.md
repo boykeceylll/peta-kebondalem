@@ -239,6 +239,28 @@ terkini.
   diverifikasi, jadi tidak dicantumkan (tidak dikarang). Jangan menampilkan
   data ini sebagai peringatan dini resmi. Untuk darurat hubungi 112/110/113/119.
 
+## Data BMKG (tab Siaga, sub-tab BMKG)
+
+Diambil langsung oleh browser dari data terbuka BMKG, tanpa API key dan tanpa
+lewat Worker. Batas BMKG: 60 permintaan per menit per IP.
+
+| Isi | Alamat (`https://www.bmkg.go.id/...`) | Dimuat ulang |
+|---|---|---|
+| Peringatan dini cuaca | `alerts/nowcast/id` atau `en` (RSS), lalu berkas CAP Jawa Tengah | 5 menit, selama halaman terlihat |
+| Prakiraan cuaca | `publik/cuaca/{kode kelurahan}` | 60 menit, saat sub-tab terbuka |
+| Gempa terbaru | `publik/gempa` | 5 menit, saat sub-tab terbuka |
+
+- Kode kelurahan diambil dari `data/administrasi-kendal.geojson`. Tanpa pilihan
+  kelurahan, prakiraan memakai Kebondalem (33.24.15.1006).
+- Peringatan tampil bila titik tengah salah satu dari 20 kelurahan masuk poligon
+  CAP dan masa berlakunya belum habis. Pita peringatan juga muncul di atas peta.
+- Bila BMKG gagal dihubungi atau formatnya berubah, halaman menulis bahwa
+  peringatan belum bisa diperiksa, bukan "tidak ada peringatan".
+- Alamat lama `api.bmkg.go.id/publik/prakiraan-cuaca` dan
+  `data.bmkg.go.id/DataMKG/TEWS/autogempa.json` sudah dialihkan ke alamat di atas.
+- Ketentuan BMKG: wajib menulis "Sumber: BMKG"; penggunaan komersial butuh izin
+  tertulis.
+
 ## Batas kelurahan (`data/administrasi-kendal.geojson`)
 
 Sumber: **Badan Informasi Geospasial (BIG)**, layanan `BATAS_DESAKEL_AR` edisi
@@ -471,7 +493,7 @@ alur salin/GitHub/Google Form/email.
 - `manifest.webmanifest` + `icons/icon-{180,192,512}.png` (dibuat dengan
   `python skrip/buat-ikon.py`).
 - `sw.js` menyimpan app shell & semua data ke cache `peta-kebondalem-v<N>`
-  (saat ini `peta-kebondalem-v42`). Saat aktivasi, cache versi lama milik situs
+  (saat ini `peta-kebondalem-v43`). Saat aktivasi, cache versi lama milik situs
   ini dihapus, lalu `skipWaiting()` dan `clients.claim()` membuat versi baru
   langsung menggantikan yang lama.
 - **Navigasi halaman** (request `mode: navigate`) dilayani **network-first**:
@@ -490,7 +512,7 @@ alur salin/GitHub/Google Form/email.
   worker (baik lintas-origin ke Worker maupun `/api/laporan` same-origin bila
   dipasang reverse proxy); permintaan API selalu langsung ke jaringan.
 - **Setiap kali mengubah file situs**, naikkan `CACHE_VERSION` di `sw.js`
-  (mis. jadi `peta-kebondalem-v43`) agar cache lama diganti. Perubahan file
+  (mis. jadi `peta-kebondalem-v44`) agar cache lama diganti. Perubahan file
   di `backend/` (Worker) tidak membutuhkan kenaikan versi cache frontend.
 - Tile peta, style OpenFreeMap, OSRM, dan API laporan tidak di-cache (butuh
   internet).

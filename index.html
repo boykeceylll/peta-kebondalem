@@ -28,6 +28,7 @@
     <div class="header-status">
       <p class="hint status-note" id="locNote" role="status" aria-live="polite" hidden></p>
       <p id="actionLive" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></p>
+      <button type="button" id="bmkgNote" class="bmkg-note" hidden></button>
       <p class="hint" id="offlineNote" hidden data-teks="umum.offline"></p>
     </div>
 
@@ -115,6 +116,7 @@
           <button type="button" role="tab" id="tabLaporan" aria-controls="siagaLaporan" aria-selected="true" data-teks="laporan.tab"></button>
           <button type="button" role="tab" id="tabRisiko" aria-controls="siagaRisiko" aria-selected="false" tabindex="-1" data-teks="risiko.tab"></button>
           <button type="button" role="tab" id="tabTitik" aria-controls="siagaTitik" aria-selected="false" tabindex="-1" data-teks="risiko.titik"></button>
+          <button type="button" role="tab" id="tabBmkg" aria-controls="siagaBmkg" aria-selected="false" tabindex="-1" data-teks="bmkg.tab"></button>
         </div>
         <div id="siagaLaporan" role="tabpanel" aria-labelledby="tabLaporan">
           <label class="pilihan"><span data-teks="daftar.kelurahan"></span>
@@ -124,6 +126,14 @@
         </div>
         <div id="siagaRisiko" role="tabpanel" aria-labelledby="tabRisiko" hidden></div>
         <div id="siagaTitik" role="tabpanel" aria-labelledby="tabTitik" hidden></div>
+        <div id="siagaBmkg" role="tabpanel" aria-labelledby="tabBmkg" hidden>
+          <div id="bmkgPeringatan"></div>
+          <label class="pilihan"><span data-teks="daftar.kelurahan"></span>
+            <select id="kelurahanBmkg" data-kelurahan><option value="" data-teks="daftar.semuaKelurahan"></option></select>
+          </label>
+          <div id="bmkgCuaca"></div>
+          <div id="bmkgGempa"></div>
+        </div>
       </section>
 
       <section id="panelInfo" role="tabpanel" aria-labelledby="tabInfo" hidden>

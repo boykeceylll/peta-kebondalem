@@ -377,6 +377,35 @@ window.PETA_BAHASA.en = {
   'bahaya.gunung': 'Volcanic eruption',
   'risiko.titikCatatan': 'Places to be careful at, based on map data. Not current incidents.', // PERLU DITINJAU
 
+  // BMKG
+  'bmkg.tab': 'BMKG',
+  'bmkg.pita': 'BMKG warning: {judul}, until {sampai} WIB. View', // PERLU DITINJAU
+  'bmkg.peringatan': 'Weather warnings',
+  'bmkg.peringatanKosong': 'No BMKG weather warning covers Kendal District right now.', // PERLU DITINJAU
+  'bmkg.peringatanGagal': 'Weather warnings could not be checked. Check the BMKG website directly.', // PERLU DITINJAU
+  'bmkg.berlaku': 'Includes Kendal District. In effect from {mulai} to {sampai}.', // PERLU DITINJAU
+  'bmkg.selengkapnya': 'Full text from BMKG',
+  'bmkg.cuacaDi': 'Weather forecast for {nama}',
+  'bmkg.cuacaCatatan': 'Three-hourly forecast, times in WIB (UTC+7). Actual conditions may differ.', // PERLU DITINJAU
+  'bmkg.cuacaLama': 'Could not update. This is the last forecast loaded.', // PERLU DITINJAU
+  'bmkg.rincian': 'Humidity {lembap}%, wind {angin} km/h from the {arah}',
+  'bmkg.arahN': 'north',
+  'bmkg.arahNE': 'north-east',
+  'bmkg.arahE': 'east',
+  'bmkg.arahSE': 'south-east',
+  'bmkg.arahS': 'south',
+  'bmkg.arahSW': 'south-west',
+  'bmkg.arahW': 'west',
+  'bmkg.arahNW': 'north-west',
+  'bmkg.gempa': 'Latest earthquake in Indonesia',
+  'bmkg.gempaLama': 'Could not update. There may have been a more recent earthquake.', // PERLU DITINJAU
+  'bmkg.magnitudo': 'Magnitude {m}, depth {dalam}',
+  'bmkg.jarak': 'About {jarak} from Kendal District.',
+  'bmkg.dirasakan': 'Felt (MMI scale):',
+  'bmkg.diambil': 'retrieved {waktu}',
+  'bmkg.memuat': 'Loading BMKG data…',
+  'bmkg.gagal': 'BMKG data could not be loaded. It will be retried automatically.',
+
   // Batas kelurahan
   'batas.judul': 'Area boundaries',
   'batas.sumber': 'Source: Geospatial Information Agency of Indonesia (BIG), 2026',
@@ -463,6 +492,6 @@ window.PETA_BAHASA.en = {
   'info.lokasiIsi': 'Turn on GPS and allow location for this site. Results are often less accurate indoors.',
   'info.tampilan': 'Map view',
   'info.sumber': 'Data sources',
-  'info.sumberIsi': 'Places and roads from OpenStreetMap, with some places from Overture Maps and Kemendikdasmen. Disaster risk from InaRISK BNPB.',
+  'info.sumberIsi': 'Places and roads from OpenStreetMap, with some places from Overture Maps and Kemendikdasmen. Disaster risk from InaRISK BNPB. Weather, warnings and earthquakes from BMKG.',
   'info.batasIsi': 'Source: Geospatial Information Agency of Indonesia (BIG), 2026. These boundaries are indicative only. Do not use them for land or legal matters.', // PERLU DITINJAU
 };

@@ -24,6 +24,13 @@ lalu hapus tanda `PERLU DITINJAU` pada baris yang sudah benar.
 | `risiko.menampilkan` | Menampilkan {nama} di peta. Bukan kondisi saat ini. | Showing {nama} on the map. Not current conditions. |
 | `risiko.tahun` | Angka tingkat kabupaten tahun {tahun}, bukan kondisi hari ini. | Figures for the whole regency in {tahun}, not today's conditions. |
 | `risiko.titikCatatan` | Lokasi yang perlu diwaspadai menurut data peta, bukan kejadian saat ini. | Places to be careful at, based on map data. Not current incidents. |
+| `bmkg.pita` | Peringatan BMKG: {judul}, sampai {sampai} WIB. Lihat | BMKG warning: {judul}, until {sampai} WIB. View |
+| `bmkg.peringatanKosong` | Tidak ada peringatan dini BMKG yang mencakup Kecamatan Kendal saat ini. | No BMKG weather warning covers Kendal District right now. |
+| `bmkg.peringatanGagal` | Peringatan dini belum bisa diperiksa. Cek langsung di situs BMKG. | Weather warnings could not be checked. Check the BMKG website directly. |
+| `bmkg.berlaku` | Kecamatan Kendal termasuk. Berlaku {mulai} sampai {sampai}. | Includes Kendal District. In effect from {mulai} to {sampai}. |
+| `bmkg.cuacaCatatan` | Prakiraan per tiga jam, jam dalam WIB. Kondisi sebenarnya bisa berbeda. | Three-hourly forecast, times in WIB (UTC+7). Actual conditions may differ. |
+| `bmkg.cuacaLama` | Belum bisa diperbarui. Ini prakiraan terakhir yang dimuat. | Could not update. This is the last forecast loaded. |
+| `bmkg.gempaLama` | Belum bisa diperbarui. Mungkin sudah ada gempa yang lebih baru. | Could not update. There may have been a more recent earthquake. |
 | `batas.catatan` | Batas ini hanya perkiraan (indikatif). Jangan dipakai untuk urusan tanah atau hukum. | These boundaries are indicative only. Do not use them for land or legal matters. |
 | `batas.catatanJumlah` | {n} kelurahan. Batas ini hanya perkiraan (indikatif). Jangan dipakai untuk urusan tanah atau hukum. | {n} kelurahan (urban villages). These boundaries are indicative only. Do not use them for land or legal matters. |
 | `kamera.catatan` | Hanya kamera resmi milik pemerintah. Jangan dipakai untuk memantau orang. | Official government cameras only. Do not use them to monitor people. |

@@ -1755,3 +1755,20 @@ dialog h2:focus { outline: none; }
 #daftar :is(button, a, input, select, summary) { scroll-margin-block: 7.5rem 1rem; }
 #daftar .panel-head button { scroll-margin-block: 0; }
 .maplibregl-popup-content a, .leaflet-popup-content a, .camera-popup-link, footer a, .siaga-source a { padding: 12px 0; }
+
+/* ---------- BMKG ---------- */
+.bmkg-note { display: block; width: 100%; min-height: var(--control-height); margin: 0 0 var(--space-2); padding: 10px 12px; border: 0; border-radius: var(--radius-sm); background: var(--color-danger-bg); color: var(--color-danger); font-size: var(--text-caption); font-weight: 600; line-height: 1.45; text-align: left; }
+.bmkg-note[hidden] { display: none; }
+#siagaBmkg > .pilihan { margin-top: var(--space-4); }
+.bmkg-peringatan { margin-top: var(--space-2); }
+.bmkg-peringatan > p { margin: 4px 0 0; }
+.bmkg-peringatan .lipat { border-bottom: 0; }
+.bmkg-peringatan .lipat p { color: inherit; font-weight: 400; }
+.bmkg-isi { white-space: pre-line; overflow-wrap: anywhere; }
+.lipat .bmkg-daftar { list-style: none; margin: 0 0 var(--space-3); padding: 0; }
+.bmkg-jam { display: grid; grid-template-columns: 3.25rem minmax(0, 1fr) auto; align-items: start; gap: var(--space-2); padding: var(--space-2) 0; }
+.bmkg-cuaca { display: grid; }
+.bmkg-cuaca strong, .bmkg-suhu { color: var(--color-text); font-weight: 600; }
+.bmkg-pukul, .bmkg-suhu { font-variant-numeric: tabular-nums; }
+.bmkg-gempa { margin-top: var(--space-2); }
+.bmkg-gempa p { margin: 4px 0 0; }

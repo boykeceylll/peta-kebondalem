@@ -990,6 +990,7 @@
       t.tabIndex = aktif ? 0 : -1;
       $(t.getAttribute('aria-controls')).hidden = !aktif;
     });
+    segarkanBmkg();
   }
 
   function bukaPanel(id) {
@@ -1751,22 +1752,23 @@
 
   var LUAR_KECAMATAN = 'di luar Kecamatan Kendal'; // sama dengan backend/src/index.js
 
+  function dalamRing(ring, lat, lon) {
+    var dalam = false;
+    for (var i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      var a = ring[i];
+      var b = ring[j];
+      if (a[1] > lat !== b[1] > lat && lon < ((b[0] - a[0]) * (lat - a[1])) / (b[1] - a[1]) + a[0]) dalam = !dalam;
+    }
+    return dalam;
+  }
+
   // Nama kelurahan, LUAR_KECAMATAN, atau '' bila data batas belum dimuat.
   function namaKelurahan(lat, lon) {
     if (!state.admin) return '';
-    function dalamRing(ring) {
-      var dalam = false;
-      for (var i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-        var a = ring[i];
-        var b = ring[j];
-        if (a[1] > lat !== b[1] > lat && lon < ((b[0] - a[0]) * (lat - a[1])) / (b[1] - a[1]) + a[0]) dalam = !dalam;
-      }
-      return dalam;
-    }
     var cocok = state.admin.features.find(function (f) {
       var g = f.geometry;
       return (g.type === 'Polygon' ? [g.coordinates] : g.coordinates).some(function (p) {
-        return dalamRing(p[0]) && !p.slice(1).some(dalamRing);
+        return dalamRing(p[0], lat, lon) && !p.slice(1).some(function (r) { return dalamRing(r, lat, lon); });
       });
     });
     return cocok ? cocok.properties.nama : LUAR_KECAMATAN;
@@ -1792,6 +1794,7 @@
       render();
     }
     renderSiagaLaporan();
+    segarkanBmkg();
     var f = state.admin && state.admin.features.find(function (x) { return x.properties.nama === nama; });
     var kotak = f && hitungBoundsGeometri(f.geometry);
     if (kotak) map.fitBounds(new GL.LngLatBounds(kotak[0], kotak[1]), { padding: 30, maxZoom: 15, duration: reducedMotion ? 0 : 600 });
@@ -4526,6 +4529,335 @@
       });
   }
 
+  // ---------- BMKG: peringatan dini, prakiraan cuaca, gempa ----------
+  // Data terbuka BMKG (https://www.bmkg.go.id/data), diambil langsung oleh browser
+  // dan tidak di-cache service worker. Kegagalan selalu ditulis sebagai gagal,
+  // tidak pernah sebagai "tidak ada peringatan".
+
+  var BMKG = 'https://www.bmkg.go.id/';
+  var BMKG_ULANG_GAGAL_MS = 60000;
+  var BMKG_KODE_BAWAAN = { nama: 'Kebondalem', kode: '33.24.15.1006' };
+  var ARAH_ANGIN = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+  var bmkg = {
+    peringatan: { umur: 5 * 60000 },
+    gempa: { umur: 5 * 60000 },
+    cuaca: {}, // per kode kelurahan
+    tampil: {}, // kunci isi yang sedang tampil, agar rincian yang dibuka tidak tertutup lagi
+    diumumkan: '',
+  };
+
+  function ambilBmkg(alamat, sebagaiJson) {
+    var pemutus = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    var timer = setTimeout(function () { if (pemutus) pemutus.abort(); }, 20000);
+    return fetch(BMKG + alamat, { credentials: 'omit', signal: pemutus ? pemutus.signal : undefined })
+      .then(function (res) {
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return sebagaiJson ? res.json() : res.text();
+      })
+      .then(function (isi) { clearTimeout(timer); return isi; }, function (err) { clearTimeout(timer); throw err; });
+  }
+
+  // Memuat satu sumber bila sudah basi. Data lama dipertahankan saat gagal.
+  function muatBmkg(sumber, ambil, gambar) {
+    var umur = sumber.gagal ? BMKG_ULANG_GAGAL_MS : sumber.umur;
+    if (sumber.memuat || (sumber.dicoba && Date.now() - sumber.dicoba < umur)) return;
+    sumber.memuat = true;
+    sumber.dicoba = Date.now();
+    ambil().then(function (data) {
+      sumber.data = data;
+      sumber.waktu = Date.now();
+      sumber.gagal = false;
+    }).catch(function (err) {
+      sumber.gagal = true;
+      console.warn('[bmkg] ' + ((err && err.message) || err));
+    }).then(function () {
+      sumber.memuat = false;
+      gambar();
+    });
+  }
+
+  function bacaXml(teks) {
+    var doc = new DOMParser().parseFromString(teks, 'application/xml');
+    if (doc.getElementsByTagName('parsererror').length) throw new Error('XML tidak bisa dibaca');
+    return doc;
+  }
+
+  function isiXml(el, nama) {
+    var n = el.getElementsByTagName(nama)[0];
+    return n ? n.textContent.trim() : '';
+  }
+
+  // Titik uji: tengah tiap kelurahan, atau pusat kecamatan bila batas belum dimuat.
+  function kenaKecamatan(poligon) {
+    var ring = poligon.trim().split(/\s+/).map(function (p) {
+      var a = p.split(',').map(Number);
+      return [a[1], a[0]]; // CAP menulis lintang dulu
+    });
+    if (ring.length < 4 || ring.some(function (p) { return !isFinite(p[0]) || !isFinite(p[1]); })) {
+      throw new Error('poligon peringatan tidak dikenal');
+    }
+    var titik = state.admin
+      ? state.admin.features.map(function (f) { return f.properties.titik_label; })
+      : [CENTER_LNGLAT];
+    return titik.some(function (t) { return dalamRing(ring, t[1], t[0]); });
+  }
+
+  function bacaPeringatan(teks) {
+    var alert = bacaXml(teks).documentElement;
+    if (alert.localName !== 'alert') throw new Error('format CAP tidak dikenal');
+    if (!isiXml(alert, 'status') || !isiXml(alert, 'msgType')) throw new Error('isi CAP tidak lengkap');
+    if (isiXml(alert, 'status') !== 'Actual' || isiXml(alert, 'msgType') === 'Cancel') return null;
+    var p = {
+      judul: isiXml(alert, 'headline') || isiXml(alert, 'event'),
+      isi: isiXml(alert, 'description'),
+      mulai: Date.parse(isiXml(alert, 'effective')),
+      sampai: Date.parse(isiXml(alert, 'expires')),
+      poligon: Array.prototype.map.call(alert.getElementsByTagName('polygon'), function (el) { return el.textContent; }),
+    };
+    if (!p.judul || !isFinite(p.mulai) || !isFinite(p.sampai) || !p.poligon.length) throw new Error('isi CAP tidak lengkap');
+    return p;
+  }
+
+  function ambilPeringatan() {
+    return ambilBmkg('alerts/nowcast/' + (T.bahasa === 'en' ? 'en' : 'id')).then(function (teks) {
+      var doc = bacaXml(teks);
+      if (!doc.getElementsByTagName('channel').length) throw new Error('format RSS tidak dikenal');
+      var tautan = Array.prototype.filter.call(doc.getElementsByTagName('item'), function (item) {
+        // Satu peringatan berlaku beberapa jam; yang terbit lebih dari sehari lalu dilewati.
+        var terbit = Date.parse(isiXml(item, 'pubDate'));
+        return /Jawa Tengah\s*$/.test(isiXml(item, 'title')) && !(Date.now() - terbit > 86400000);
+      }).map(function (item) {
+        var m = /^https:\/\/www\.bmkg\.go\.id\/(alerts\/nowcast\/(?:id|en)\/[A-Za-z0-9_]+\.xml)$/.exec(isiXml(item, 'link'));
+        if (!m) throw new Error('tautan peringatan tidak dikenal');
+        return m[1];
+      });
+      var gagal = {};
+      var galat = null;
+      return Promise.all(tautan.map(function (t) {
+        return ambilBmkg(t).then(bacaPeringatan).then(function (p) {
+          if (p) p.tautan = t;
+          return p;
+        }).catch(function (err) {
+          gagal[t] = true;
+          galat = err;
+          return null;
+        });
+      })).then(function (semua) {
+        var terbaca = semua.filter(Boolean);
+        if (!galat) return terbaca;
+        // Satu berkas gagal tidak boleh menyembunyikan peringatan lain yang terbaca.
+        bmkg.peringatan.data = terbaca.concat((bmkg.peringatan.data || []).filter(function (p) { return gagal[p.tautan]; }));
+        throw galat;
+      });
+    });
+  }
+
+  function peringatanAktif() {
+    return (bmkg.peringatan.data || []).filter(function (p) {
+      return p.sampai > Date.now() && p.poligon.some(kenaKecamatan);
+    }).sort(function (a, b) { return a.mulai - b.mulai; });
+  }
+
+  function ambilGempa() {
+    return ambilBmkg('publik/gempa', true).then(function (data) {
+      var g = data && data.Infogempa && data.Infogempa.gempa;
+      var titik = g ? String(g.Coordinates).split(',').map(Number) : [];
+      var waktu = g ? Date.parse(g.DateTime) : NaN;
+      if (titik.length !== 2 || !isFinite(titik[0]) || !isFinite(titik[1]) || !isFinite(waktu) || !g.Magnitude) {
+        throw new Error('format gempa tidak dikenal');
+      }
+      return {
+        waktu: waktu,
+        magnitudo: Number(g.Magnitude),
+        kedalaman: String(g.Kedalaman || '-'),
+        wilayah: String(g.Wilayah || ''),
+        potensi: String(g.Potensi || ''),
+        dirasakan: String(g.Dirasakan || ''),
+        jarak: haversineM(DEFAULT_CENTER, titik),
+      };
+    });
+  }
+
+  function kelurahanCuaca() {
+    var f = state.kelurahan && state.admin && state.admin.features.find(function (x) {
+      return x.properties.nama === state.kelurahan;
+    });
+    return f ? f.properties : BMKG_KODE_BAWAAN;
+  }
+
+  function sumberCuaca() {
+    var kode = kelurahanCuaca().kode;
+    if (!bmkg.cuaca[kode]) bmkg.cuaca[kode] = { umur: 60 * 60000 };
+    return bmkg.cuaca[kode];
+  }
+
+  function ambilCuaca(kode) {
+    return ambilBmkg('publik/cuaca/' + kode, true).then(function (data) {
+      if (!data || !data.lokasi || data.lokasi.adm4 !== kode) throw new Error('lokasi prakiraan tidak cocok');
+      var baris = [].concat.apply([], data.data[0].cuaca).filter(function (c) {
+        return c && isFinite(Date.parse(c.datetime)) && typeof c.t === 'number' && c.weather_desc;
+      });
+      if (!baris.length) throw new Error('prakiraan kosong');
+      return baris;
+    });
+  }
+
+  // Semua jam BMKG ditulis dalam WIB, apa pun zona waktu perangkat.
+  function formatWib(ms, opsi) {
+    opsi.timeZone = 'Asia/Jakarta';
+    return new Intl.DateTimeFormat(T.lokal, opsi).format(new Date(ms));
+  }
+  function jamWib(ms) { return formatWib(ms, { hour: '2-digit', minute: '2-digit', hour12: false }); }
+  function waktuWib(ms) {
+    return formatWib(ms, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false }) + ' WIB';
+  }
+
+  function gambarUlang(id, kunci, isi) {
+    if (bmkg.tampil[id] === kunci) return;
+    bmkg.tampil[id] = kunci;
+    var box = $(id);
+    box.textContent = '';
+    isi(box);
+  }
+
+  function sumberBmkg(box, alamat, sumber) {
+    var p = risikoEl('p', 'siaga-source', T('umum.sumberLabel') + ' ');
+    var a = risikoEl('a', '', 'BMKG');
+    a.href = BMKG + alamat;
+    a.target = '_blank';
+    a.rel = 'noopener';
+    p.appendChild(a);
+    if (sumber.waktu) p.appendChild(document.createTextNode(', ' + T('bmkg.diambil', { waktu: waktuWib(sumber.waktu) })));
+    box.appendChild(p);
+  }
+
+  function teksResmi(tag, kelas, teks) {
+    var el = risikoEl(tag, kelas, teks);
+    el.lang = 'id'; // teks asli BMKG, tidak diterjemahkan
+    return el;
+  }
+
+  function renderPeringatan() {
+    var s = bmkg.peringatan;
+    var aktif = peringatanAktif();
+    var pertama = aktif[0];
+    var note = $('bmkgNote');
+    note.hidden = !pertama;
+    note.textContent = pertama ? T('bmkg.pita', { judul: pertama.judul, sampai: jamWib(pertama.sampai) }) : '';
+    if (pertama && bmkg.diumumkan !== note.textContent) {
+      bmkg.diumumkan = note.textContent;
+      actionStatus(note.textContent);
+    }
+    gambarUlang('bmkgPeringatan', JSON.stringify([s.waktu, s.gagal, aktif.map(function (p) { return p.tautan; })]), function (box) {
+      box.appendChild(risikoEl('h3', '', T('bmkg.peringatan')));
+      if (s.gagal) box.appendChild(risikoEl('p', 'siaga-alert', T('bmkg.peringatanGagal')));
+      else if (!s.waktu) box.appendChild(risikoEl('p', 'siaga-note', T('bmkg.memuat')));
+      else if (!aktif.length) box.appendChild(risikoEl('p', '', T('bmkg.peringatanKosong')));
+      aktif.forEach(function (p) {
+        var kartu = risikoEl('div', 'siaga-alert bmkg-peringatan');
+        kartu.appendChild(risikoEl('strong', '', p.judul));
+        kartu.appendChild(risikoEl('p', '', T('bmkg.berlaku', { mulai: waktuWib(p.mulai), sampai: waktuWib(p.sampai) })));
+        var rinci = risikoEl('details', 'lipat');
+        rinci.appendChild(risikoEl('summary', '', T('bmkg.selengkapnya')));
+        rinci.appendChild(risikoEl('p', 'bmkg-isi', p.isi));
+        kartu.appendChild(rinci);
+        box.appendChild(kartu);
+      });
+      sumberBmkg(box, 'peringatan-dini/curah-hujan/nowcasting', s);
+    });
+  }
+
+  function barisCuaca(c) {
+    var li = risikoEl('li', 'bmkg-jam');
+    li.appendChild(risikoEl('span', 'bmkg-pukul', jamWib(Date.parse(c.datetime))));
+    var isi = risikoEl('span', 'bmkg-cuaca');
+    isi.appendChild(risikoEl('strong', '', (T.bahasa === 'en' && c.weather_desc_en) || c.weather_desc));
+    var arah = ARAH_ANGIN.indexOf(c.wd) >= 0 ? T('bmkg.arah' + c.wd) : String(c.wd || '-');
+    isi.appendChild(risikoEl('span', 'siaga-item-meta', T('bmkg.rincian', { lembap: angka(c.hu, 0), angin: angka(c.ws, 0), arah: arah })));
+    li.appendChild(isi);
+    li.appendChild(risikoEl('span', 'bmkg-suhu', angka(c.t, 0) + '°C'));
+    return li;
+  }
+
+  function renderCuaca() {
+    var wilayah = kelurahanCuaca();
+    var s = sumberCuaca();
+    // Setiap baris berlaku tiga jam; yang sudah lewat tidak ditampilkan.
+    var baris = (s.data || []).filter(function (c) { return Date.parse(c.datetime) + 3 * 3600000 > Date.now(); });
+    gambarUlang('bmkgCuaca', JSON.stringify([wilayah.kode, s.waktu, s.gagal, baris.length]), function (box) {
+      box.appendChild(risikoEl('h3', '', T('bmkg.cuacaDi', { nama: wilayah.nama })));
+      if (s.gagal) box.appendChild(risikoEl('p', 'siaga-note', T(baris.length ? 'bmkg.cuacaLama' : 'bmkg.gagal')));
+      else if (!s.waktu) box.appendChild(risikoEl('p', 'siaga-note', T('bmkg.memuat')));
+      else if (!baris.length) box.appendChild(risikoEl('p', 'siaga-note', T('bmkg.gagal')));
+      else box.appendChild(risikoEl('p', 'siaga-note', T('bmkg.cuacaCatatan')));
+      var hari = '';
+      var daftar = null;
+      baris.forEach(function (c) {
+        var h = formatWib(Date.parse(c.datetime), { weekday: 'long', day: 'numeric', month: 'long' });
+        if (h !== hari) {
+          var rinci = risikoEl('details', 'lipat');
+          rinci.open = !hari; // hanya hari pertama yang terbuka
+          rinci.appendChild(risikoEl('summary', '', h));
+          daftar = risikoEl('ul', 'bmkg-daftar');
+          rinci.appendChild(daftar);
+          box.appendChild(rinci);
+          hari = h;
+        }
+        daftar.appendChild(barisCuaca(c));
+      });
+      sumberBmkg(box, 'cuaca/prakiraan-cuaca/' + wilayah.kode, s);
+    });
+  }
+
+  function renderGempa() {
+    var s = bmkg.gempa;
+    gambarUlang('bmkgGempa', JSON.stringify([s.waktu, s.gagal]), function (box) {
+      box.appendChild(risikoEl('h3', '', T('bmkg.gempa')));
+      if (s.gagal) box.appendChild(risikoEl('p', 'siaga-note', T(s.data ? 'bmkg.gempaLama' : 'bmkg.gagal')));
+      else if (!s.waktu) box.appendChild(risikoEl('p', 'siaga-note', T('bmkg.memuat')));
+      var g = s.data;
+      if (g) {
+        var kartu = risikoEl('div', 'siaga-stat bmkg-gempa');
+        kartu.appendChild(risikoEl('strong', '', T('bmkg.magnitudo', { m: angka(g.magnitudo, 1), dalam: g.kedalaman })));
+        kartu.appendChild(risikoEl('p', '', waktuWib(g.waktu)));
+        kartu.appendChild(teksResmi('p', '', g.wilayah));
+        kartu.appendChild(risikoEl('p', '', T('bmkg.jarak', { jarak: formatAngka(g.jarak / 1000) + ' km' })));
+        if (g.potensi) kartu.appendChild(teksResmi('p', '', g.potensi));
+        if (g.dirasakan) {
+          var rasa = risikoEl('p', '', T('bmkg.dirasakan') + ' ');
+          rasa.appendChild(teksResmi('span', '', g.dirasakan));
+          kartu.appendChild(rasa);
+        }
+        box.appendChild(kartu);
+      }
+      sumberBmkg(box, 'gempabumi', s);
+    });
+  }
+
+  // Peringatan selalu dipantau; cuaca dan gempa hanya saat sub-tab BMKG terbuka.
+  function segarkanBmkg() {
+    if (!tabTerlihat()) return;
+    renderPeringatan();
+    muatBmkg(bmkg.peringatan, ambilPeringatan, renderPeringatan);
+    if ($('panelSiaga').hidden || $('siagaBmkg').hidden) return;
+    var kode = kelurahanCuaca().kode;
+    renderCuaca();
+    renderGempa();
+    muatBmkg(sumberCuaca(), function () { return ambilCuaca(kode); }, renderCuaca);
+    muatBmkg(bmkg.gempa, ambilGempa, renderGempa);
+  }
+
+  function mulaiBmkg() {
+    segarkanBmkg();
+    setInterval(segarkanBmkg, 60000);
+    document.addEventListener('visibilitychange', segarkanBmkg);
+    window.addEventListener('online', segarkanBmkg);
+    $('bmkgNote').addEventListener('click', function () {
+      pilihTab('tabBmkg');
+      bukaPanel('tabSiaga');
+    });
+  }
+
   // ---------- Peta administrasi Kecamatan Kendal (20 kelurahan) ----------
   // Data: data/administrasi-kendal.geojson (dibangun skrip/ambil-batas.mjs dari data BIG).
 
@@ -4733,6 +5065,7 @@
         applyOverlayVisibility();
         renderWilayah();
         isiPilihanKelurahan();
+        segarkanBmkg();
         if (state.data) {
           renderChips();
           render();
@@ -5072,6 +5405,7 @@
   loadRisiko();
   loadAdministrasi();
   mulaiLaporan();
+  mulaiBmkg();
 
   // File opsional: kegagalannya tidak boleh menggagalkan data utama.
   function optionalJson(url) {
